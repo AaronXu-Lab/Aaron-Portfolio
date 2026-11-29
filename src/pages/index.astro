@@ -255,7 +255,7 @@ const badgeTone = { dark: 'badge-dark', accent: 'badge-accent' } as const;
               </a>
               <div class="work-text">
                 <span class="work-kicker">{w.kicker}</span>
-                <h3 class="work-title">
+                <h3 class:list={['work-title', { 'keep-break': w.keepTitleBreak }]}>
                   {w.title[0]}
                   <br />
                   {w.title[1]}
@@ -1572,6 +1572,9 @@ const badgeTone = { dark: 'badge-dark', accent: 'badge-accent' } as const;
     font-weight: 800;
   }
 
+  .work-text:has(.keep-break) { container-type: inline-size; }
+  .work-title.keep-break { font-size: min(30px, 5.4cqi); white-space: nowrap; }
+
   .work-desc {
     font-size: 16px;
     line-height: 1.75;
@@ -1589,7 +1592,7 @@ const badgeTone = { dark: 'badge-dark', accent: 'badge-accent' } as const;
       order: 0;
     }
 
-    .work-title br {
+    .work-title:not(.keep-break) br {
       display: none;
     }
   }

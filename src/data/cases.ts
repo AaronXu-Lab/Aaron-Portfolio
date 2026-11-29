@@ -56,7 +56,24 @@ export interface CaseEntry {
   nextLine: string;
 }
 
+export const shuyaTitle: [string, string] = ['Soiawork', '搭建 Design Agent，加快产品设计迭代'];
+
+export const shuyaWork = {
+  slug: 'shuya-work',
+  kind: 'featured',
+  featured: true,
+  category: '设计工程',
+  title: shuyaTitle.join(' '),
+  summary: '在企业 AI 工作台里，我用 Design Agent 把方案搭成可操作的原型，再把打磨好的组件、交互和动效迁回正式前端。',
+  tags: ['Design Agent', 'AaronUI', '设计工程'],
+  media: { label: '树芽工作 · 工作台界面' },
+  footerLabel: '树芽工作',
+  nextHint: '精选案例',
+  nextLine: shuyaTitle.join(' '),
+} satisfies CaseEntry;
+
 export const cases: CaseEntry[] = [
+  shuyaWork,
   {
     slug: 'followup-ai',
     kind: 'featured',

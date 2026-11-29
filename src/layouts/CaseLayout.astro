@@ -16,7 +16,7 @@ interface Props {
   description?: string;
   index: string; // 案例编号，如 "01"
   category: string; // 分类，如 "AI 产品设计"
-  heading: string;
+  heading: string | [string, string];
   summary: string;
   meta?: Meta[];
   /** 当前案例的 slug(用于自动生成下一个案例卡) */
@@ -41,7 +41,9 @@ const nextCase = !hasCustomNext && order >= 0 ? (cases[order + 1] ?? null) : nul
           <span class="mono-accent index">{index}</span>
           <span class="badge">{category}</span>
         </div>
-        <h1 class="display reveal" style="--d:.06s">{heading}</h1>
+        <h1 class:list={['display', 'reveal', { 'two-line': Array.isArray(heading) }]} style="--d:.06s">
+          {Array.isArray(heading) ? <>{heading[0]}<br /><span>{heading[1]}</span></> : heading}
+        </h1>
         <p class="lead reveal" style="--d:.12s" set:html={summary} />
         {
           meta.length > 0 && (
@@ -130,6 +132,9 @@ const nextCase = !hasCustomNext && order >= 0 ? (cases[order + 1] ?? null) : nul
     max-width: 20ch;
     margin-bottom: 26px;
   }
+
+  h1.two-line { max-width: none; container-type: inline-size; }
+  .two-line span { font-size: min(1em, 5.4cqi); white-space: nowrap; }
 
   .lead {
     max-width: 62ch;

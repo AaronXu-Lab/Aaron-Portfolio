@@ -1,0 +1,85 @@
+---
+import CaseLayout from '../../layouts/CaseLayout.astro';
+import SectionHead from '../../components/SectionHead.astro';
+import TextLink from '../../components/TextLink.astro';
+import { shuyaWork, shuyaTitle } from '../../data/cases';
+
+const entries = [
+  { href: '/404/', title: '体验产品原型', detail: '聊天工作台 · 示例数据，入口待补' },
+  { href: 'https://www.xuweinan.com/aaronui/', title: '查看 AaronUI 设计系统', detail: '在 Gallery 中试用前端组件' },
+];
+---
+
+<CaseLayout slug={shuyaWork.slug} title={`${shuyaWork.title} - Aaron Xu`}
+  heading={shuyaTitle} index="Case Study" category={shuyaWork.category}
+  description={shuyaWork.summary}
+  summary="树芽工作是一个已上线的企业 AI 工作台。员工从聊天进入，与 AI 协作完成任务，也可以使用工作流。过去大半年，我负责产品设计，并直接参与前端实现。">
+  <nav class="container entries reveal" aria-label="项目入口">
+    {entries.map(({ href, title, detail }) => (
+      <a class="entry card" href={href}>
+        <strong>{title} <span aria-hidden="true">↗</span></strong>
+        <small>{detail}</small>
+      </a>
+    ))}
+  </nav>
+
+  <section id="pace" class="container case-section">
+    <SectionHead num="01" zh="为什么要为设计提速" en="Context" />
+    <div class="copy reveal">
+      <h2>开发要加快，设计怎么跟上？</h2>
+      <p>项目刚开始，团队就在准备把 AI 引入开发。我预判开发的迭代周期会缩短，想早点解决一个很实际的问题：新需求来了，我能多快拿出一版大家可以亲手试的方案？</p>
+      <p>我给 Design Agent 的第一版定了个「60 分」的目标。用户能走通关键流程，明显的可用性问题由 Skill 先检查一遍。有了这个起点，我就能把时间花在判断方案和打磨细节上。</p>
+      <p>此前我试过用 DESIGN.md 约束 AI 的视觉风格。到了树芽工作，还得往前走一步：用产品真正会用的组件，把新的交互逻辑搭出来。</p>
+      <TextLink href="/work/ai-design-system/">阅读早期的设计系统探索</TextLink>
+    </div>
+  </section>
+
+  <section id="agent" class="container case-section">
+    <SectionHead num="02" zh="Design Agent 怎么工作" en="Workflow" />
+    <div class="copy reveal">
+      <h2>从一个工作空间创建弹窗说起</h2>
+      <p>我的「设计工作流协调」Skill 把几个步骤串在一起：先和我确定方向，用真实组件做出界面，再模拟用户把流程走一遍。</p>
+      <h3>设计方向塑形</h3>
+      <p>内测时，用户要去单独的页面选模板、创建工作空间。流程能跑通，但我们反复收到「找不到按钮」的反馈。直接让 AI 出方案，它也倾向于铺开一整个页面。我先定了一个约束：选模板和确认创建放在同一个模态弹窗里。这样一个小任务，用户可以留在当前的工作环境里完成。</p>
+      <p>塑形时，我会先看几个草稿方向。早期这个 Skill 调用 Codex Visualize，我常常要换几轮。后来改用 Claude Design，第一轮就更容易出现值得往下做的方向。</p>
+      <h3>组件使用顾问</h3>
+      <p>定下弹窗后，Agent 通过 MCP 读取 AaronUI 的组件用法，以及我写给 AI 的设计规范。它从我维护的前端组件库里选出合适的模态组件，安排模板选项、操作区和文案。最后再从用户视角走查：能否找到入口、选中模板并完成创建。</p>
+      <TextLink href="/skills/">查看我写的设计 Skill</TextLink>
+    </div>
+  </section>
+
+  <section id="delivery" class="container case-section">
+    <SectionHead num="03" zh="从设计原型到正式前端" en="Delivery" />
+    <div class="copy reveal">
+      <h2>在独立工作区里，代码有来有回</h2>
+      <p>我保留了一份独立的设计工作区，可以并排试几个方向，也能随时放弃临时方案。为了在这里判断真实体验，我把两个方向的工作分别交给两个 Skill。</p>
+      <h3>从产品接进来</h3>
+      <p>我把真实项目里需要的逻辑和后端 API 接到内部原型。点一次操作，就能看到数据怎样变化、界面怎样响应。公开演示则使用示例数据。</p>
+      <h3>把定下来的设计迁回去</h3>
+      <p>方案定下来，我把原型里的 UI、交互和动效迁回正式前端，在产品环境里亲自校验还原效果。具体怎么合入，取决于这次改动涉及哪些代码。</p>
+      <TextLink href="/blog/在-ai-时代设计与开发尝试并存/">延伸阅读《在 AI 时代，设计与开发尝试并存》</TextLink>
+    </div>
+  </section>
+
+  <section id="outcome" class="container case-section">
+    <SectionHead num="04" zh="这套方式省下了什么" en="Outcome" />
+    <div class="copy reveal">
+      <h2>把调好的侧边栏一起交付</h2>
+      <p>在侧边栏里，用户可以拖动项目、置顶和重排。我在原型里亲手调这些动作的衔接，一边拖一边看项目换位时的反馈。等手感调顺了，我把这段实现迁回正式前端，校验并通过测试后，就可以直接合入上线。</p>
+      <p>以前，这样的动效要先讲给开发听，等实现后我再上手试，把差异指出来，一轮轮修。这次，我交付的代码里已经包含了调好的细节。Agent 帮我更早拿到可以试的第一版，代码迁移则把后续打磨的结果也留在了产品里。</p>
+    </div>
+  </section>
+</CaseLayout>
+
+<style>
+  .entries { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: var(--post-intro-gap); }
+  .entry { display: grid; gap: .5em; padding: var(--post-intro-gap); }
+  .entry strong { display: flex; align-items: center; justify-content: space-between; }
+  .entry small, .copy p { color: var(--text-2); }
+  .entry:hover, .entry:focus-visible { border-color: var(--accent-border); }
+  .entry:active { background: var(--surface-accent); }
+  .copy { max-width: var(--w-prose); }
+  .copy h2 { font-size: clamp(1.6rem, 4vw, 2.8rem); line-height: 1.25; }
+  .copy h3 { margin-block-start: var(--post-head-gap); font-size: 1.25rem; }
+  .copy p { margin-block: 1em; line-height: 1.85; }
+</style>

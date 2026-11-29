@@ -7,7 +7,7 @@
  *  · skillPicks：三个代表 Skill（首页 02、/products/ 04）
  *  · designSystems：设计系统（/products/ 05）
  */
-import { historical } from './cases';
+import { historical, shuyaWork, shuyaTitle } from './cases';
 import { products, type ProductEntry } from './products';
 import { skills as agentSkills } from './skills';
 import { figmaLikes, figmaUsers, githubStars } from './stats';
@@ -19,18 +19,20 @@ export interface WorkEntry {
   desc: string;
   tags: string[];
   href: string;
+  keepTitleBreak?: boolean;
   newTab?: boolean;
   media: { label: string; src?: string };
 }
 
 export const works: WorkEntry[] = [
   {
-    kicker: 'AI 时代的工作方式',
-    title: ['我的 Design Agent：', '让 AI 稳定产出可上线的设计稿'],
-    desc: '把设计系统、DESIGN.md 和一组自写的 Agent Skill 组合成一个设计 Agent，让 AI 的产出可执行、可校验，并能和开发并行协作。',
-    tags: ['DESIGN.md', 'Agent Skills', 'Claude Code'],
-    href: '/work/ai-design-system/',
-    media: { label: 'Design Agent 封面：Agent 工作流 / 产出设计稿' },
+    kicker: '企业 AI 工作台',
+    title: shuyaTitle,
+    keepTitleBreak: true,
+    desc: shuyaWork.summary,
+    tags: shuyaWork.tags,
+    href: `/work/${shuyaWork.slug}/`,
+    media: shuyaWork.media,
   },
   {
     kicker: 'Followup.AI',
