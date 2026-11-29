@@ -1,0 +1,1 @@
+import{c as s}from"./vanilla-DtBHub2h.js";var r=(e=>(e.normal="normal",e.wrongVersion="wrongVersion",e.unpublished="unpublished",e.noCurrent="noCurrent",e.workflowAccess="workflowAccess",e.fileAccess="fileAccess",e.updateAccess="updateAccess",e))(r||{});const a=s(()=>({environments:{}}));export{r as E,a as w};

@@ -1,0 +1,1 @@
+const t=["legal_commitment","identity_verification","access_control","sensitive_data","financial_transaction","external_communication","business_decision","data_runtime_change","system_security","automation_device_control"];export{t as I};

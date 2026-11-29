@@ -1,0 +1,1 @@
+function o(c){const e=n=>c(`composer_voice_canvas.labels.${n}`);return{start:e("start"),stop:e("stop"),cancel:e("cancel"),listening:c("composer_voice_canvas.runtime.recording"),loading:c("composer_voice_canvas.runtime.transcribing")}}export{o as v};

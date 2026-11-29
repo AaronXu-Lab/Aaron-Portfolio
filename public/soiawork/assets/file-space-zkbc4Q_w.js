@@ -1,0 +1,1 @@
+var o=(r=>(r.folder="folder",r.document="document",r.sheet="sheet",r.image="image",r.audio="audio",r.video="video",r.archive="archive",r.other="other",r))(o||{}),e=(r=>(r.personalProject="personal_project",r.tenantRoot="tenant_root",r.sharedProject="shared_project",r))(e||{});export{e as E,o as a};

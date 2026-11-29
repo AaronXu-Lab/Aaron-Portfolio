@@ -1,0 +1,1 @@
+import{c as a}from"./vanilla-DtBHub2h.js";const n=a((s,e)=>({scenarios:[],register(i){const o=new Set(i.map(r=>r.id));return s({scenarios:[...e().scenarios.filter(r=>!o.has(r.id)),...i]}),()=>s({scenarios:e().scenarios.filter(r=>!o.has(r.id))})}}));export{n as d};

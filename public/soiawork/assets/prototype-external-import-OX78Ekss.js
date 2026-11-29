@@ -1,0 +1,1 @@
+var d=(D=>(D.pending="PENDING",D.running="RUNNING",D.succeeded="SUCCEEDED",D.skipped="SKIPPED",D.failed="FAILED",D.alreadyAdded="ALREADY_ADDED",D.restoreRequired="RESTORE_REQUIRED",D.cancelled="CANCELLED",D))(d||{}),R=(D=>(D.folder="FOLDER",D.document="DOCUMENT",D.file="FILE",D))(R||{}),A=(D=>(D.feishu="FEISHU",D.dingtalk="DINGTALK",D))(A||{});export{R as E,A as a,d as b};

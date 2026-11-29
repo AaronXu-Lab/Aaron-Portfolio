@@ -1,0 +1,1 @@
+import{j as t,d as r}from"./useTranslation-CiOO24qS.js";import{t as s}from"./CaretLeft.es-CeNxP26l.js";function m({children:i,disabled:o=!1,icon:e,onClick:n}){return t.jsxs(r,{type:"button",variant:"ghost",size:"sm",contentType:"iconText",disabled:o,onClick:n,children:[e??t.jsx(s,{weight:"bold","aria-hidden":!0}),i]})}export{m as L};

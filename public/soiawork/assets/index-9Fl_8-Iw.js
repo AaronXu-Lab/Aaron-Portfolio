@@ -1,0 +1,1 @@
+import{u as o,j as n,y as e}from"./useTranslation-CiOO24qS.js";const s="index-module__websiteButton___z98jo",r={websiteButton:s},i="index-module__loading___UcgCq",a={loading:i};function d(){const{t}=o();return n.jsx("div",{className:a.loading,children:n.jsx(e,{label:t("auth.flow.entering")})})}export{d as W,r as e};

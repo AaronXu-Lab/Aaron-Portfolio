@@ -1,0 +1,1 @@
+import{j as t}from"./useTranslation-CiOO24qS.js";import{S as e}from"./index-qk_Y5sXq.js";import"./_commonjsHelpers-BosuxZz1.js";import"./i18nInstance-C81hCH34.js";import"./index-BlvV2Qh_.js";import"./index-xpmPj70v.js";import"./Briefcase.es-hFbkxoAI.js";function f({state:r,onChange:o}){return t.jsx(e,{onOpen:()=>o({...r,opened:!0})})}export{f as default};

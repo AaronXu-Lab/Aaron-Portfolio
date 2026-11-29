@@ -1,0 +1,1 @@
+import{j as a,r as c}from"./useTranslation-CiOO24qS.js";import{a as p,u as i}from"./store-4IlISVzh.js";import{g as n}from"./scope-C0MAg6JG.js";import{u as t}from"./react-C-yK4Xdb.js";function g({children:o}){const r=t(p,n),s=t(i,e=>e.scope);return a.jsx(c.Fragment,{children:o},JSON.stringify([r,s]))}export{g as U};
