@@ -26,3 +26,6 @@ output/playwright/
 
 # 博客编辑器：由 npm run build:blog 复制
 /public/vendor/vditor/
+
+# Local Claude worktrees
+/.claude/worktrees/
