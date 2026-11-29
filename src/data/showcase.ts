@@ -85,6 +85,7 @@ export const earlyWorks: EarlyWork[] = [
     org: '小鹏汇天',
     mark: 'XPENG',
     href: figmaOf('智能座舱度量体系'),
+    img: '/media/other/cockpit-metrics.png',
   },
   {
     name: 'ColorOS 跨屏互联',
@@ -94,6 +95,7 @@ export const earlyWorks: EarlyWork[] = [
     logo: '/media/products/coloros-icon.png',
     mark: 'OPPO',
     href: figmaOf('跨屏互联创新项目'),
+    img: '/media/other/coloros-cross-device.png',
   },
   {
     name: 'OPPO 车机设计洞察',
@@ -102,6 +104,7 @@ export const earlyWorks: EarlyWork[] = [
     org: 'OPPO',
     mark: 'OPPO',
     href: figmaOf('OPPO 车机设计洞察'),
+    img: '/media/other/oppo-car-insights.png',
   },
   {
     name: '腾讯公益课件 AI 配图',
@@ -110,6 +113,7 @@ export const earlyWorks: EarlyWork[] = [
     org: '腾讯公益',
     mark: '腾讯',
     href: figmaOf('腾讯公益课件 AI 配图'),
+    img: '/media/other/tencent-public-welfare.png',
   },
 ];
 

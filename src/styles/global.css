@@ -31,6 +31,8 @@
 
   /* 深色带区（两种主题下都保持深色，保证案例页的明暗节奏） */
   --band-bg: oklch(0.205 0.012 264);
+  --comfyui-canvas: #212121;
+  --design-process-canvas: #090909;
   --band-surface: oklch(0.235 0.012 264);
   --band-border: oklch(0.32 0.012 264);
   --band-text: oklch(0.95 0.003 264);

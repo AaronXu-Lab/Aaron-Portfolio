@@ -73,17 +73,17 @@ const aiTools = [
   <!-- 概览 -->
   <div class="container case-section">
     <div class="overview-media">
-      <div class="reveal"><MediaSlot label="App 截图 · 书架" ratio="4 / 3" src="/media/comic/shelf.jpg" /></div>
+      <div class="reveal"><MediaSlot label="手持 iPad 上的漫漫书架" ratio="4 / 3" src="/media/comic/subtly-improve-the-tablet.jpg" /></div>
       <div class="reveal" style="--d:.08s">
         <MediaSlot label="App 截图 · 阅读" ratio="4 / 3" src="/media/comic/reading.jpg" />
       </div>
       <div class="reveal" style="--d:.16s">
-        <MediaSlot label="AI 重绘概念界面" node="539:9344" ratio="4 / 3" src="/media/temporary/comic-redraw.png" temporary />
+        <MediaSlot class="redraw-workflow" label="AI 重绘的 ComfyUI 工作流" ratio="4 / 3" src="/media/comic/ai-redraw-workflow.png" />
       </div>
     </div>
     <div class="truth-note reveal">
       <span class="mono-label">Note</span>
-      <p>标有「AI 临时生成 · 待替换」的图片仅为概念示意，其余页面为真实实现效果。</p>
+      <p>重绘时，ComfyUI 先从漫画页提取图像标签，再用 ControlNet 的线稿和深度信息约束构图，按指定画风生成新图。</p>
     </div>
   </div>
 
@@ -105,8 +105,10 @@ const aiTools = [
           都融入其中。我还希望后面能借助这个 APP 来做一些 AI 方面的尝试，来更好地理解
           AI。
         </p>
+      </div>
+      <div class="reveal" style="--d:.1s">
+        <h3 class="mono-label catalog-title">Content Catalog</h3>
         <ol class="catalog">
-          <div class="mono-label catalog-title">Content Catalog</div>
           {
             catalog.map((c, i) => (
               <li>
@@ -116,13 +118,6 @@ const aiTools = [
             ))
           }
         </ol>
-      </div>
-      <div class="motive-media reveal" style="--d:.1s">
-        <MediaSlot label="iPad 实机视觉" node="539:9296" ratio="4 / 3" />
-        <div class="motive-media-pair">
-          <MediaSlot label="iPad 视觉 · 书页" ratio="1 / 1" src="/media/comic/bookpage.jpg" />
-          <MediaSlot label="iPad 视觉 · 收藏" ratio="1 / 1" src="/media/comic/collection.jpg" />
-        </div>
       </div>
     </div>
   </section>
@@ -172,9 +167,9 @@ const aiTools = [
     </div>
 
     <div class="media-pair">
-      <div class="reveal"><MediaSlot label="设计过程视觉" ratio="4 / 3" src="/media/comic/design-process.jpg" /></div>
+      <div class="reveal"><MediaSlot fit="contain" background="var(--design-process-canvas)" label="设计过程视觉" ratio="4 / 3" src="/media/comic/design-process.jpg" /></div>
       <div class="reveal" style="--d:.08s">
-        <MediaSlot label="组件拆分视觉" node="539:9286" ratio="4 / 3" />
+        <MediaSlot label="漫漫书架的封面缩略图、列表、输入框与按钮变体" ratio="4 / 3" src="/media/comic/component-breakdown.webp" />
       </div>
     </div>
   </section>
@@ -272,6 +267,14 @@ const aiTools = [
 </CaseLayout>
 
 <style>
+  .overview-media :global(.redraw-workflow) {
+    background: var(--comfyui-canvas);
+  }
+
+  .overview-media :global(.redraw-workflow img) {
+    object-fit: contain;
+  }
+
   .overview-media {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
@@ -320,12 +323,12 @@ const aiTools = [
 
   .catalog {
     list-style: none;
-    margin: 34px 0 0;
+    margin: 0;
     padding: 0;
   }
 
   .catalog-title {
-    margin-bottom: 8px;
+    margin: 0 0 8px;
   }
 
   .catalog li {
@@ -340,18 +343,6 @@ const aiTools = [
 
   .catalog li:first-of-type {
     border-top: 1px solid var(--border);
-  }
-
-  .motive-media {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-
-  .motive-media-pair {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 14px;
   }
 
   /* Research */

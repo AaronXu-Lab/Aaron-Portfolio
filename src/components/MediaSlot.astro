@@ -13,14 +13,16 @@ interface Props {
   src?: string;
   /** AI 临时示意图，水印由 HTML 覆盖，替换真实素材时移除此属性 */
   temporary?: boolean;
+  fit?: 'cover' | 'contain';
+  background?: string;
 }
-const { label, node, ratio = '16 / 9', class: className, src, temporary = false } = Astro.props;
+const { label, node, ratio = '16 / 9', class: className, src, temporary = false, fit, background } = Astro.props;
 ---
 
 {
   src ? (
-    <figure class:list={['media-slot', 'media-filled', className]} style={`aspect-ratio: ${ratio};`}>
-      <img src={src} alt={temporary ? `${label}（AI 临时生成示意图）` : label} loading="lazy" />
+    <figure class:list={['media-slot', 'media-filled', className]} style={`aspect-ratio: ${ratio}; ${background ? `background: ${background};` : ''}`}>
+      <img style={fit && `object-fit: ${fit};`} src={src} alt={temporary ? `${label}（AI 临时生成示意图）` : label} loading="lazy" />
       {temporary && <figcaption class="temporary-watermark">AI 临时生成 · 待替换</figcaption>}
     </figure>
   ) : (
