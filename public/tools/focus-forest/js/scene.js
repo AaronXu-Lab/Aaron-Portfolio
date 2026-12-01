@@ -1,27 +1,51 @@
 /**
  * 专注森林 · 3D 场景层 —— 只负责场景与动画，不承载任何界面文字。
  *
- * 植物不是离散的阶段模型,而是一份「生长脚本」:整株按部件登记(anchor, birth,
- * span, retire)排期,setProgress(0–1) 连续驱动。每个部件只做一件事 —— 从自己的
- * 「挂点」等比缩放:枝干挂在基点上,所以是从基点抽长变粗;叶 / 叶团 / 花挂在树干或
- * 主冠内部,所以是从那里鼓出来再推到就位 —— 幼小时贴着母体,不会在半空凭空出现一个
- * 缩小版的自己;幼叶到期沿原路缩回挂点谢幕。
- * 方法论与新增植物样式的步骤见 workflows/focus-forest-plants.md。
+ * 植物是「接力」生长的,setProgress(0–1) 连续驱动:
+ * - 开场(种子 → 破土 → 子叶)仍是手搭的「生长脚本」:部件按 (anchor, birth, span, retire)
+ *   排期,从自己的挂点等比缩放;子叶到期沿原路缩回挂点谢幕。
+ * - 树本身交给 tree.js(stylized 风格):按 session id 派生的 Seed 长出一棵独一无二的树,
+ *   进度映射成它的 Growth uniform,收尾段把 Season 拨回早春，满树开花。
+ *   森林里每棵树用自己记录的 id 重新长出同一棵 —— 不用落库。
+ * 方法论见 workflows/focus-forest-plants.md。
  *
  * 环境动感：画面静止时视角仍在极缓慢地摆动，全场树木像被轻风吹拂一样轻晃。
  * 代价是可见时会持续渲染(不再「静止即停 rAF」),所以只剩环境动画时限到 30fps ——
  * 这么慢的摆动 30 帧和 120 帧肉眼分不出，GPU 与电量却省掉大半;拖动 / 进出场 / 收起等
  * 真动作仍跑满帧。低性能与 prefers-reduced-motion 下环境动画整体关掉，页面不可见时完全停渲染。
  *
- * three 走 vendor/three.forest.min.js:由 scripts/build-forest-three.mjs 按本文件用到的
- * `THREE.Xxx` 从完整构建里摇树生成 —— 这里新用一个类，记得重跑 npm run build:forest。
+ * three(WebGPURenderer,无 WebGPU 时自动退到 WebGL2)与 tree.js 都走 vendor/forest3d.min.js:
+ * 由 scripts/build-forest-three.mjs 按本文件用到的 `THREE.Xxx` / `TREE.xxx` 摇树生成 ——
+ * 这里新用一个类或函数，记得重跑 npm run build:forest。
  */
 
-import * as THREE from '../vendor/three.forest.min.js';
-import { forestSpot, hash01 } from './core.js';
+import * as THREE from '../vendor/forest3d.min.js';
+import { TREE } from '../vendor/forest3d.min.js';
+import { forestSpot, hash01, speciesOf } from './core.js';
 
-/** 单页森林上限，超过就分页 —— 也是 clone 方案的适用上限。 */
+/** 单页森林上限，超过就分页。 */
 const FOREST_LIMIT = 30;
+/** 森林的树按 id 缓存的上限(约三页);进场时每帧最多现生成几棵。 */
+const TREE_CACHE = 90;
+const BUILD_PER_FRAME = 2;
+
+/**
+ * 接力：手搭的种子与子叶管开场,tree.js 的树从 HANDOFF 起接手,Growth 线性映射到 1。
+ * tree.js 在 Growth 0–0.15 只是一根看不见的细棍，正好藏在破土的芽里。
+ */
+const HANDOFF = 0.14;
+/**
+ * Season(0 = 早春):专注中停在该树种的「绿」，收尾段(SEASON_FROM → 1)拨到它的「完成」——
+ * 会开花的满树开花，结果的挂果，其余转秋色。两个值都按树种自己的 Season Profile 算(seasonsOf)。
+ * 森林里的树就定格在「完成」这一刻。
+ */
+const SEASON_FROM = 0.82;
+/** 「绿」前后要留的余量(Season 单位),盖住 tree.js 按 Seed 做的季节错位。 */
+const SEASON_MARGIN = 0.06;
+/** tree.js 的树按真实尺寸生成，这里统一缩进这个框(高 × 冠幅)，与旧版成株同高、不出岛。 */
+const TREE_BOX = { height: 2.2, width: 2.5 };
+/** 轻风强度(0–1),只给叶子一点活气;环境动画关掉时归零。 */
+const WIND = { direction: [1, 0, -0.4], strength: 0.14 };
 
 /**
  * 相机锁死在两套取景里,只让用户转动视角(不能缩放 / 平移 / 自由移动)。
@@ -94,34 +118,144 @@ const BUMP = { amp: 0.06, dur: 0.18 };
  */
 const SHIFT_TAU = 0.12;
 
+/**
+ * WebGPURenderer 优先用 WebGPU,没有就退到 WebGL2 —— 它不支持 WebGL1,
+ * 所以两样都没有的设备直接走 2D 简版。
+ */
 export function isWebGLAvailable() {
   try {
-    const canvas = document.createElement('canvas');
-    return !!(canvas.getContext('webgl2') || canvas.getContext('webgl'));
+    if ('gpu' in navigator) return true;
+    return !!document.createElement('canvas').getContext('webgl2');
   } catch {
     return false;
   }
 }
-
-/** 木质化：芽是嫩绿的，树干是木色的，同一根枝干在生长中间过渡过去。 */
-const SPROUT_GREEN = new THREE.Color(0x63a95c);
-const BARK_BROWN = new THREE.Color(0x8a6244);
-/** 过渡区间：破土后不久开始上色，抽到半高时已完全木质化。 */
-const WOOD = { from: 0.12, span: 0.38 };
 
 function makeMaterials() {
   const lambert = (color) => new THREE.MeshLambertMaterial({ color, flatShading: true });
   return {
     soil: lambert(0x9a6f52),
     grass: lambert(0x7cc46b),
-    bark: lambert(BARK_BROWN),
+    sprout: lambert(0x63a95c),
     leaf: lambert(0x8ad272),
     leafDeep: lambert(0x5faa54),
-    blossom: lambert(0xf6a8c0),
     seed: lambert(0x6d4a33),
     rock: lambert(0x7a5640),
   };
 }
+
+/** id → tree.js 的整数 Seed。同一条记录永远长出同一棵树。 */
+const seedOf = (id) => Math.floor(hash01(String(id)) * 2147483647);
+
+/**
+ * 树种档案：定义(Species 套 stylized 风格;classic = 最早那棵 stylized 阔叶樱花)、
+ * 缩放、两个季节。每个树种只算一次。
+ */
+const profiles = new Map();
+function profileOf(species) {
+  const key = speciesOf(species);
+  let prof = profiles.get(key);
+  if (!prof) {
+    const def = key === 'classic' ? TREE.stylized.broadleaf : TREE.stylized.apply(TREE.SPECIES_BY_NAME[key]);
+    prof = { def, scale: 0, ...seasonsOf(def.season) };
+    profiles.set(key, prof);
+  }
+  return prof;
+}
+
+function makeTree(id, species, growth, season) {
+  const prof = profileOf(species);
+  const tree = TREE.createTree(prof.def, { seed: seedOf(id), growth, season });
+  if (!prof.scale) {
+    // 按第一棵的成品包围盒(树干 + 叶)缩进 TREE_BOX;同树种的其余 Seed 差不太多，共用
+    const box = new THREE.Box3();
+    for (const mesh of [tree.wood, tree.leaves]) {
+      mesh.geometry.computeBoundingBox();
+      if (!mesh.geometry.boundingBox.isEmpty()) box.union(mesh.geometry.boundingBox);
+    }
+    const size = box.getSize(new THREE.Vector3());
+    prof.scale = Math.min(
+      TREE_BOX.height / Math.max(0.01, box.max.y),
+      TREE_BOX.width / Math.max(0.01, size.x, size.z)
+    );
+  }
+  tree.scale.setScalar(prof.scale);
+  return tree;
+}
+
+/** 关键帧轨道 [{ t, value }] 在 t 处的线性插值;没有轨道给 fallback。 */
+function sample(track, t, fallback) {
+  if (!track?.length) return fallback;
+  if (t <= track[0].t) return track[0].value;
+  for (let i = 1; i < track.length; i++) {
+    const b = track[i];
+    if (t > b.t) continue;
+    const a = track[i - 1];
+    return a.value + ((b.value - a.value) * (t - a.t)) / Math.max(1e-6, b.t - a.t);
+  }
+  return track[track.length - 1].value;
+}
+
+/** 叶色有多「绿」:g 通道比 r、b 中较大者高出多少(0–1),秋色是负的。 */
+function greenness(track, t) {
+  if (!track?.length) return 1;
+  let k = track.findIndex((key) => key.t >= t);
+  if (k < 0) k = track.length - 1;
+  const hex = String(track[Math.max(0, k)].value).replace('#', '');
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  return g - Math.max(r, b);
+}
+
+/**
+ * 从树种的 Season Profile 推出两个季节:
+ * - end(完成):花期最盛(花 ≥ 0.6 的树种)→ 否则挂果最盛(有果的)→ 否则叶子掉落前的最后一刻(秋色)。
+ * - green(专注中):叶满、无花无果、叶色偏绿的时刻里，离 end 最近的那个 ——
+ *   收尾段从 green 线性拨到 end,离得近才不会半路经过别的花期 / 果期。
+ */
+function seasonsOf(season = {}) {
+  const ts = Array.from({ length: 100 }, (_, i) => i / 100);
+  const bloom = ts.map((t) => sample(season.blossom, t, 0));
+  const fruit = ts.map((t) => (season.fruit ? sample(season.fruit, t, 0) : 0));
+  const cover = ts.map((t) => sample(season.leafCoverage, t, 1));
+  /** 峰值所在那一段连续平台的中点。 */
+  const peak = (values) => {
+    const max = Math.max(...values);
+    let i = values.findIndex((v) => v >= max - 0.02);
+    let j = i;
+    while (j + 1 < values.length && values[j + 1] >= max - 0.02) j++;
+    return { max, t: (ts[i] + ts[j]) / 2 };
+  };
+  let end;
+  const flower = peak(bloom);
+  const crop = peak(fruit);
+  if (flower.max >= 0.6) end = flower.t;
+  else if (crop.max >= 0.5) end = crop.t;
+  else {
+    // 秋色：0.5–0.95 里叶子还挂满的最后一刻
+    const last = ts.filter((t, i) => t >= 0.5 && t <= 0.95 && cover[i] >= 0.95).pop();
+    end = last ?? 0.3;
+  }
+  // 每棵树的 Seed 会把季节前后错开一点(variation.season),所以「绿」要在前后 SEASON_MARGIN 内都成立，
+  // 否则个别树在专注中途就提前冒花 / 挂果
+  const ok = (i, strict) =>
+    cover[i] >= 0.95 &&
+    bloom[i] < 0.05 &&
+    (!strict || (fruit[i] < 0.05 && greenness(season.leafColor, ts[i]) > 0.02));
+  const span = Math.round(SEASON_MARGIN * 100);
+  const calm = (strict) =>
+    ts.filter((t, i) => {
+      for (let k = Math.max(0, i - span); k <= Math.min(ts.length - 1, i + span); k++) if (!ok(k, strict)) return false;
+      return true;
+    });
+  const pool = calm(true).length ? calm(true) : calm(false);
+  const green = pool.length ? pool.reduce((a, t) => (Math.abs(t - end) < Math.abs(a - end) ? t : a)) : 0.3;
+  return { green, end };
+}
+
+/** 专注进度 → tree.js 的 Growth / Season(按树种档案)。 */
+const growthAt = (p) => clamp((p - HANDOFF) / (1 - HANDOFF), 0, 1);
+const seasonAt = (p, prof) =>
+  prof.green + (prof.end - prof.green) * smooth(clamp((p - SEASON_FROM) / (1 - SEASON_FROM), 0, 1));
 
 /** 阴影贴图：64px 的径向渐变,中心实、边缘全透明,全场共用一张。 */
 function makeShadowTexture() {
@@ -163,15 +297,12 @@ function shadowOf(mat, [x, y, z], r) {
 
 /**
  * 全场共用的几何体：每种基元只造一次，靠 scale / position 复用。
- * 精度比初版高一档:圆柱类的分段数直接翻倍;多面体族的面数是 base × (detail+1)²,
- * 所以树冠 80→180(×2.25,最接近「翻倍」的一档),叶 / 花 20→80,石 36→144。
- * 成熟株因此从 736 升到 1864 三角面,仍远低于 20k 预算;每帧只改 transform,
- * 面数只压 GPU 光栅化,不影响 CPU 帧耗时。
+ * 多面体族的面数是 base × (detail+1)²;开场的手搭部件只剩几十个面，树的面数看 tree.js
+ *(stylized 一棵约 6.4k)。
  */
 const GEO = {
   stem: new THREE.CylinderGeometry(0.55, 1, 1, 12, 1),
   leaf: new THREE.IcosahedronGeometry(1, 1),
-  blob: new THREE.IcosahedronGeometry(1, 2),
   soil: new THREE.CylinderGeometry(2.5, 2.15, 0.72, 36),
   grass: new THREE.CylinderGeometry(2.54, 2.5, 0.2, 36),
   // 浮岛下半截：段数故意少,收窄成一块倒挂的岩石,刻面感和上面的圆柱土层拉开
@@ -211,10 +342,6 @@ function part(geo, mat, [x, y, z], [sx, sy, sz], rot) {
 
 /** 叶片：压扁的二十面体。 */
 const leafOf = (mat, pos, size, rot) => part(GEO.leaf, mat, pos, [size, size * 0.62, size], rot);
-/** 树冠团块：稍微不规则的球,细分一级,面数仍很低。 */
-const blobOf = (mat, pos, r, rot) => part(GEO.blob, mat, pos, [r, r * 0.86, r * 0.94], rot);
-/** 花：小球。 */
-const bloomOf = (mat, pos, r) => part(GEO.leaf, mat, pos, [r, r, r], [r * 9, r * 5, r * 3]);
 
 /**
  * 生长脚本:整株植物是一张部件清单,每个部件登记 anchor(挂点)、birth(出生进度)、
@@ -223,8 +350,8 @@ const bloomOf = (mat, pos, r) => part(GEO.leaf, mat, pos, [r, r, r], [r * 9, r *
  * 枝干挂在自己的基点上,缩放即从基点抽长变粗(幼年主干天然又细又矮,就是芽);
  * 叶 / 叶团 / 花挂在树干或主冠内部,缩放同时把它从挂点推到就位,所以是「从母体鼓出来」。
  * 挂点不能省:几何中心就是终点位置,只缩放的话幼小时是一个悬在终点半空的缩小版自己。
- * 排期约束:birth 必须晚于挂点可达的进度(树干长过挂点高度),否则挂点本身就是悬空的。
- * 成品(p=1)silhouette 与原成熟株一致:约 740 三角面、5 种材质、零贴图。
+ * 排期约束:birth 必须晚于挂点可达的进度(茎长过挂点高度),否则挂点本身就是悬空的。
+ * 接力后只剩开场这一段(种子 / 嫩芽 / 子叶),p ≥ 0.52 时全部谢幕，树交给 tree.js。
  */
 function buildPlant(mat) {
   const root = new THREE.Group();
@@ -248,53 +375,31 @@ function buildPlant(mat) {
   const pop = (mesh, anchor, birth, span, retire) =>
     enroll(mesh, anchor, birth, span, backOut01, retire);
   /** 枝干:直接给基点与末端,挂点即基点,不必再手算欧拉角与中点。 */
-  const limb = (base, tip, thick, birth, span) => {
+  const limb = (base, tip, thick, birth, span, retire) => {
     const from = new THREE.Vector3(...base);
     const dir = new THREE.Vector3(...tip).sub(from);
     const len = dir.length();
     const g = new THREE.Group();
     g.position.copy(from);
     g.quaternion.setFromUnitVectors(UP, dir.normalize());
-    g.add(part(GEO.stem, mat.bark, [0, len / 2, 0], [thick, len, thick]));
+    g.add(part(GEO.stem, mat.sprout, [0, len / 2, 0], [thick, len, thick]));
     // 组本身就落在基点上,缩放天然从基点起算,不需要额外的挂点
-    return enroll(g, null, birth, span, smooth);
+    return enroll(g, null, birth, span, smooth, retire);
   };
 
-  // 0–0.25 种子:一摊土 + 半埋的豆,主干破壳而出后缩回土里(挂点在地面)
-  pop(part(GEO.rock, mat.soil, [0, 0.02, 0], [0.44, 0.085, 0.44], [0, 0.4, 0]), [0, 0, 0], -0.01, 0.01, [0.16, 0.14]);
+  // 0–0.3 种子:一摊土 + 半埋的豆,芽破壳而出后缩回土里(挂点在地面)
+  pop(part(GEO.rock, mat.soil, [0, 0.02, 0], [0.44, 0.085, 0.44], [0, 0.4, 0]), [0, 0, 0], -0.01, 0.01, [0.18, 0.14]);
   pop(part(GEO.leaf, mat.seed, [0, 0.115, 0], [0.17, 0.13, 0.17], [0.4, 0.3, 0.2]), [0, 0, 0], -0.01, 0.01, [0.1, 0.12]);
 
-  // 0.02–0.52 主干:从细芽到树干始终是同一根,自地面抽长
-  limb([0, 0, 0], [0, 1.7, 0], 0.15, 0.02, 0.5);
+  // 0.02–0.24 嫩芽:一根绿茎自地面抽长;tree.js 的树干在里面长粗后,沿原路缩回土里交棒
+  limb([0, 0, 0], [0, 0.62, 0], 0.06, 0.02, 0.22, [0.36, 0.14]);
 
-  // 初叶与中层叶:挂点沿树干由低到高,各自等树干长过挂点才出现;树冠成形前后依次缩回树干
-  pop(leafOf(mat.leaf, [-0.11, 0.28, 0.04], 0.14, [0, 0.4, 0.6]), [0, 0.24, 0], 0.15, 0.08, [0.46, 0.14]);
-  pop(leafOf(mat.leaf, [0.13, 0.33, 0.01], 0.17, [0, 0, -0.55]), [0, 0.28, 0], 0.17, 0.08, [0.5, 0.14]);
-  pop(leafOf(mat.leafDeep, [0.02, 0.42, -0.08], 0.11, [0.4, 0, 0.1]), [0, 0.38, 0], 0.19, 0.08, [0.54, 0.14]);
-  pop(leafOf(mat.leafDeep, [-0.2, 0.5, -0.06], 0.17, [0, 0.5, 0.55]), [0, 0.46, 0], 0.21, 0.1, [0.58, 0.16]);
-  pop(leafOf(mat.leaf, [0.22, 0.6, 0.05], 0.2, [0, 0, -0.5]), [0, 0.55, 0], 0.23, 0.1, [0.62, 0.16]);
-
-  // 0.24–0.55 分枝:基点埋在树干里(末端不动,只把根挪进去),树干长过基点后依次萌出;0.42 起根盘鼓出
-  limb([0.01, 0.58, 0.02], [0.33, 0.95, 0.15], 0.05, 0.24, 0.14);
-  limb([0.02, 0.74, 0.01], [0.52, 1.22, 0.06], 0.07, 0.29, 0.14);
-  limb([-0.02, 0.92, -0.02], [-0.44, 1.34, 0.02], 0.06, 0.34, 0.14);
-  limb([-0.02, 1.2, -0.03], [-0.27, 1.59, -0.12], 0.048, 0.41, 0.13);
-  pop(part(GEO.rock, mat.bark, [0, 0.05, 0], [0.25, 0.11, 0.25], [0, 0.6, 0]), [0, 0, 0], 0.42, 0.16);
-
-  // 0.5–0.88 树冠:第一团自树干顶端鼓出,其余五团从主冠内部推出去,一团一团鼓起来
-  pop(blobOf(mat.leaf, [0, 2.05, 0], 0.56), [0, 1.66, 0], 0.5, 0.18);
-  pop(blobOf(mat.leaf, [0.5, 1.76, 0.12], 0.38, [0, 0.7, 0.2]), [0.05, 1.85, 0.02], 0.56, 0.16);
-  pop(blobOf(mat.leafDeep, [-0.47, 1.86, -0.14], 0.34, [0.3, 0, 0.4]), [-0.05, 1.9, -0.02], 0.61, 0.16);
-  pop(blobOf(mat.leafDeep, [0.27, 1.6, 0.33], 0.27, [0.2, 0.5, 0]), [0.04, 1.8, 0.05], 0.66, 0.15);
-  pop(blobOf(mat.leaf, [-0.22, 2.0, -0.34], 0.26, [0, 0.9, 0.3]), [-0.03, 1.98, -0.05], 0.7, 0.15);
-  pop(blobOf(mat.leafDeep, [0.1, 1.66, -0.24], 0.22, [0.4, 0, 0.2]), [0.02, 1.82, -0.04], 0.74, 0.14);
-
-  // 0.84–1 开花:各自从贴着的那团叶子里挤出来,最后一朵恰好在 1.0 长完
-  pop(bloomOf(mat.blossom, [0.28, 2.52, 0.1], 0.075), [0.2, 2.38, 0.07], 0.84, 0.07);
-  pop(bloomOf(mat.blossom, [0.72, 1.82, 0.24], 0.068), [0.55, 1.8, 0.18], 0.87, 0.07);
-  pop(bloomOf(mat.blossom, [-0.66, 1.98, -0.06], 0.062), [-0.5, 1.94, -0.05], 0.9, 0.07);
-  pop(bloomOf(mat.blossom, [0.34, 1.62, 0.56], 0.058), [0.26, 1.66, 0.42], 0.93, 0.06);
-  pop(bloomOf(mat.blossom, [-0.3, 2.36, -0.3], 0.055), [-0.22, 2.26, -0.22], 0.96, 0.04);
+  // 子叶:挂点沿茎由低到高,等茎长过挂点才出现;树长出自己的叶子后依次缩回茎上
+  pop(leafOf(mat.leaf, [-0.11, 0.28, 0.04], 0.14, [0, 0.4, 0.6]), [0, 0.24, 0], 0.12, 0.08, [0.32, 0.12]);
+  pop(leafOf(mat.leaf, [0.13, 0.33, 0.01], 0.17, [0, 0, -0.55]), [0, 0.28, 0], 0.14, 0.08, [0.34, 0.12]);
+  pop(leafOf(mat.leafDeep, [0.02, 0.42, -0.08], 0.11, [0.4, 0, 0.1]), [0, 0.38, 0], 0.17, 0.08, [0.36, 0.12]);
+  pop(leafOf(mat.leafDeep, [-0.2, 0.5, -0.06], 0.17, [0, 0.5, 0.55]), [0, 0.46, 0], 0.2, 0.08, [0.38, 0.12]);
+  pop(leafOf(mat.leaf, [0.17, 0.58, 0.05], 0.18, [0, 0, -0.5]), [0, 0.55, 0], 0.23, 0.08, [0.4, 0.12]);
 
   applyGrowth(parts, 1);
   return { root, parts };
@@ -311,44 +416,6 @@ function applyGrowth(parts, p) {
     // 挂点在别处的部件:缩放的同时把位置从挂点插到终点,等价于「轴心在挂点上」
     if (it.anchor) it.node.position.lerpVectors(it.anchor, it.home, s);
   }
-}
-
-/**
- * 森林里的树不需要生长动画，所以把定格的一株烘成单个网格:二十多个部件 → 1 次绘制。
- * 30 株的森林因此从 ~600 次 draw call 降到 ~60(含阴影片),射线拾取也只用测 30 个包围球。
- * 颜色写进顶点色，全场共用一份 vertexColors 材质;材质色本来就是线性空间，原样搬过去。
- */
-function bakePlant(root) {
-  root.updateMatrixWorld(true);
-  const inverse = new THREE.Matrix4().copy(root.matrixWorld).invert();
-  const local = new THREE.Matrix4();
-  const normalMatrix = new THREE.Matrix3();
-  const v = new THREE.Vector3();
-  const position = [];
-  const normal = [];
-  const color = [];
-  root.traverseVisible((node) => {
-    if (!node.isMesh) return;
-    local.multiplyMatrices(inverse, node.matrixWorld);
-    normalMatrix.getNormalMatrix(local);
-    const { index, attributes } = node.geometry;
-    const { r, g, b } = node.material.color;
-    const count = index ? index.count : attributes.position.count;
-    for (let i = 0; i < count; i++) {
-      const k = index ? index.getX(i) : i;
-      v.fromBufferAttribute(attributes.position, k).applyMatrix4(local);
-      position.push(v.x, v.y, v.z);
-      v.fromBufferAttribute(attributes.normal, k).applyMatrix3(normalMatrix).normalize();
-      normal.push(v.x, v.y, v.z);
-      color.push(r, g, b);
-    }
-  });
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(position), 3));
-  geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(normal), 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(color), 3));
-  geo.computeBoundingSphere();
-  return geo;
 }
 
 function buildIsland(mat, scale) {
@@ -371,16 +438,23 @@ const backOut = (x) => 1 + 2.2 * (x - 1) ** 3 + 1.4 * (x - 1) ** 2;
 const backOut01 = (x) => 1 + 2.70158 * (x - 1) ** 3 + 1.70158 * (x - 1) ** 2;
 const smooth = (x) => x * x * (3 - 2 * x);
 
-export function createScene(canvas, { motion = true, onQuality } = {}) {
+/**
+ * bare:只画树(不画浮岛与影子),给 scripts/build-forest-thumbs.mjs 截树种缩略图用(?thumb)。
+ */
+export async function createScene(canvas, { motion = true, onQuality, bare = false } = {}) {
   // 透明画布：天空由 CSS 的 --sky 提供，深浅色与「离开页面变暗」都归样式表管，不在这里再存一份颜色
   // MSAA 一律打开:这点面数在手机上也不构成负担,关掉的锯齿感远比开销显眼
-  // 不要 high-performance:双显卡笔记本会为这点面数专门唤醒独显，白白耗电发热
-  const renderer = new THREE.WebGLRenderer({
+  // 不要 high-performance:双显卡笔记本会为这点面数专门唤醒独显，白白耗电发热。
+  // 也不能写 'default':WebGPU 的 requestAdapter 只认 low-power / high-performance,
+  // 传 'default' 会初始化失败，悄悄退到 WebGL2。
+  // tree.js 的材质是 TSL 节点材质，只有 WebGPURenderer 画得了;没有 WebGPU 时它自己退到 WebGL2
+  const renderer = new THREE.WebGPURenderer({
     canvas,
     alpha: true,
     antialias: true,
-    powerPreference: 'default',
+    powerPreference: 'low-power',
   });
+  await renderer.init();
   renderer.shadowMap.enabled = false;
 
   const scene = new THREE.Scene();
@@ -401,9 +475,16 @@ export function createScene(canvas, { motion = true, onQuality } = {}) {
 
   const plantView = new THREE.Group();
   const plant = buildPlant(activeMat);
+  // 活株的树：首页预览用固定 Seed,开始专注后换成这次 session 的(trackProgress 带进来)
+  let treeKey = 'preview|classic';
+  plant.prof = profileOf('classic');
+  plant.tree = makeTree('preview', 'classic', growthAt(1), seasonAt(1, plant.prof));
+  plant.root.add(plant.tree);
   // 活株的阴影不挂在植株上：种子下落、庆祝回弹时影子应该钉在地上，只随生长变大
   const plantShadow = shadowOf(plantShadowMat, [0, 0.083, 0], 1);
-  plantView.add(buildIsland(activeMat, 0.66), plantShadow, plant.root);
+  const plantIsland = buildIsland(activeMat, 0.66);
+  plantView.add(plantIsland, plantShadow, plant.root);
+  if (bare) plantIsland.visible = plantShadow.visible = false;
   scene.add(plantView);
 
   const forestView = new THREE.Group();
@@ -411,19 +492,10 @@ export function createScene(canvas, { motion = true, onQuality } = {}) {
   forestView.add(buildIsland(baseMat, 2.6));
   scene.add(forestView);
 
-  // 森林里的植株：定格的一株烘成单网格(见 bakePlant),按画质各烘一份、用到才烘
-  const forestTemplate = buildPlant(baseMat);
-  const forestMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
-  const baked = {};
-  const bakedAt = (p) => {
-    if (!baked[p]) {
-      applyGrowth(forestTemplate.parts, p);
-      baked[p] = bakePlant(forestTemplate.root);
-    }
-    return baked[p];
-  };
+  // 轻风交给 tree.js:只写 uniform,GPU 上摆叶子;环境动画关掉时归零(截图稳定)
+  TREE.sceneWind.set({ direction: WIND.direction, strength: motion ? WIND.strength : 0 });
+
   const forestPlants = [];
-  let forestRecords = [];
 
   const particles = makeParticles();
   scene.add(particles.points);
@@ -494,14 +566,12 @@ export function createScene(canvas, { motion = true, onQuality } = {}) {
   const exiting = [];
   let bump = null;
 
-  /**
-   * 活株的生长：部件排期 + 木质化。
-   * 木质化只改活株那份材质副本（森林里的树定格在成品，一直是木色）。
-   */
+  /** 活株的生长：开场的部件排期 + 接力后 tree.js 的 Growth / Season(都只写 uniform)。 */
   function grow(p) {
     applyGrowth(plant.parts, p);
-    const k = smooth(clamp((p - WOOD.from) / WOOD.span, 0, 1));
-    activeMat.bark.color.lerpColors(SPROUT_GREEN, BARK_BROWN, k);
+    plant.tree.growth = growthAt(p);
+    plant.tree.season = seasonAt(p, plant.prof);
+    plant.tree.visible = p > HANDOFF;
     // 影子跟着树冠铺开：种子时只是脚下一小圈，成树时罩住整个冠幅
     const crown = smooth(clamp((p - 0.3) / 0.6, 0, 1));
     plantShadow.scale.set(0.26 + 0.8 * crown, 1, 0.26 + 0.8 * crown);
@@ -653,8 +723,12 @@ export function createScene(canvas, { motion = true, onQuality } = {}) {
 
     if (fade < 1) {
       fade = Math.max(0, fade - dt / 0.8);
-      for (const m of Object.values(activeMat)) {
-        m.transparent = true;
+      for (const m of plantMaterials()) {
+        // 节点材质切透明要重建管线:只在头一帧切一次,之后每帧只改 opacity(uniform)
+        if (!m.transparent) {
+          m.transparent = true;
+          m.needsUpdate = true;
+        }
         m.opacity = fade;
       }
       plantShadowMat.opacity = SHADOW.plant * fade;
@@ -720,8 +794,7 @@ export function createScene(canvas, { motion = true, onQuality } = {}) {
       // 环境动画停在中位,别把树留在歪着的姿态上
       plant.root.rotation.set(0, 0, 0);
       for (const g of forestPlants) g.rotation.set(0, g.rotation.y, 0);
-      // 低画质换更简单的森林植株(PRD:远处/大量植株用简化模型)
-      if (was !== next && forestRecords.length) showForest(forestRecords, onPick);
+      TREE.sceneWind.set({ strength: 0 });
     }
     if (was !== next) onQuality?.(next);
     resize();
@@ -759,7 +832,8 @@ export function createScene(canvas, { motion = true, onQuality } = {}) {
    * 跟随模式：把整段专注的起止时间交给场景，进度由渲染循环每帧按真实时间插值。
    * 后台回来、刷新、时钟漂移都自动对齐 —— 目标始终从时间戳算，不靠累加。
    */
-  function trackProgress(startedAt, endsAt) {
+  function trackProgress(startedAt, endsAt, id, species) {
+    setTree(id, species);
     span = { startedAt, endsAt };
     start();
   }
@@ -775,11 +849,44 @@ export function createScene(canvas, { motion = true, onQuality } = {}) {
     start();
   }
 
+  /** 活株的全部材质：手搭部件 + tree.js 那棵树的木 / 叶 / 果(放弃时一起淡出)。 */
+  function plantMaterials() {
+    const { wood, leaves, fruit } = plant.tree;
+    return [...Object.values(activeMat), wood.material, leaves.material, fruit.material];
+  }
+
+  /**
+   * 换一棵树：同一个 id + 树种永远长出同一棵，所以完成后森林里那棵就是你刚才看着长大的这棵。
+   * 新树种先异步编好着色器再换上(见 warm),期间旧树照常显示。
+   */
+  async function setTree(id, species) {
+    if (!id) return;
+    const sp = speciesOf(species);
+    const key = `${id}|${sp}`;
+    if (key === treeKey) return;
+    treeKey = key;
+    await warm([sp]);
+    if (treeKey !== key) return; // 等编译时又换了一棵
+    const prof = profileOf(sp);
+    const next = makeTree(id, sp, growthAt(shown), seasonAt(shown, prof));
+    next.visible = plant.tree.visible;
+    plant.tree.dispose();
+    plant.tree = next;
+    plant.prof = prof;
+    plant.root.add(next);
+    if (fade < 1) for (const m of plantMaterials()) m.opacity = fade;
+    grow(shown);
+    requestRender();
+  }
+
   function resetPlant() {
     fade = 1;
     drop = 0;
-    for (const m of Object.values(activeMat)) {
-      m.transparent = false;
+    for (const m of plantMaterials()) {
+      if (m.transparent) {
+        m.transparent = false;
+        m.needsUpdate = true;
+      }
       m.opacity = 1;
     }
     plantShadowMat.opacity = SHADOW.plant;
@@ -840,36 +947,79 @@ export function createScene(canvas, { motion = true, onQuality } = {}) {
   }
 
   /**
-   * 渲染一页森林（≤30 株）:同株型 clone,共享几何体与材质。
-   * 换页 / 清空时旧的一批按 stagger 缩回后移除,新的一批同样一株一株长出来 ——
-   * 整片树一帧内换掉太突兀,而缩放是这里唯一安全的手段(材质是共享的,改 opacity 会牵连全场)。
+   * 渲染一页森林（≤30 株）:每条记录用自己的 id 当 Seed 重新长出那棵树(定格在开花这一刻)。
+   * 换页 / 清空时旧的一批按 stagger 缩回后移除并释放,新的一批同样一株一株长出来 ——
+   * 整片树一帧内换掉太突兀。
    */
+  /**
+   * 树种第一次出场时要编着色器：同步编(第一次 render 里顺手编)会把主线程卡住，
+   * 24 个新树种的森林实测卡 1.3 秒。所以先用 compileAsync 异步编好，再上场。
+   * 每个树种留一棵「看门」的树(不进场景、不释放),它的材质活着，编好的管线就不会随着
+   * 森林里的树被释放而一起回收。
+   */
+  /**
+   * three 的 compileAsync 不可重入：两次同时跑会撞上内部的 _precompilationState(实测
+   * 直接抛错、整个 3D 退到 2D 简版)。所以所有异步编译都排进这一条队列，一个接一个。
+   */
+  let compiling = Promise.resolve();
+  const compile = (object, target = null) =>
+    (compiling = compiling.then(() => renderer.compileAsync(object, camera, target)).catch(() => {}));
+
+  const keepers = new Map();
+  const warming = new Map(); // 树种 → 它那次编译的 Promise,同时来两次就等同一个
+  function warm(list) {
+    const ids = [...new Set(list.map(speciesOf))];
+    const todo = ids.filter((sp) => !keepers.has(sp));
+    if (todo.length) {
+      const g = new THREE.Group();
+      for (const sp of todo) {
+        const t = makeTree('keeper', sp, 1, profileOf(sp).end);
+        keepers.set(sp, t);
+        g.add(t);
+      }
+      // 编不了(compile 已吞掉错误)就留给第一次 render 去编
+      const job = compile(g, scene).then(() => g.clear());
+      for (const sp of todo) warming.set(sp, job);
+    }
+    return Promise.all(ids.map((sp) => warming.get(sp)));
+  }
+
+  let forestToken = 0;
   function showForest(records, pick) {
     onPick = pick || null;
-    forestRecords = records;
+    const token = ++forestToken;
+    const list = records.slice(-FOREST_LIMIT);
+    const fresh = list.some((r) => !keepers.has(speciesOf(r.species)));
+    if (!fresh) return layoutForest(list);
+    // 新树种先编好再换页;旧的一页在此期间照常显示
+    warm(list.map((r) => r.species)).then(() => {
+      if (token === forestToken) layoutForest(list);
+    });
+  }
+
+  function layoutForest(list) {
     const animate = ambient();
 
     // 旧的一批交给退场队列(不动 forestPlants 之外的东西,拾取只认新的)
     for (const g of forestPlants) {
-      if (!animate) forestView.remove(g);
+      if (!animate) release(g);
       else exiting.push({ g, base: g.scale.x, wait: 0, t: 0 });
     }
     if (animate) stagger(exiting, 0);
     else {
       // 不做动效时把还挂在退场队列里的旧植株一并清干净
-      for (const it of exiting) forestView.remove(it.g);
+      for (const it of exiting) release(it.g);
       exiting.length = 0;
     }
     forestPlants.length = 0;
     entering.length = 0;
     bump = null;
 
-    // 低画质把模板定格在 0.66(相当于旧「成长期」株型),可见部件少约三分之一
-    const geo = bakedAt(quality === 'low' ? 0.66 : 1);
-    const list = records.slice(-FOREST_LIMIT);
     list.forEach((record, i) => {
       const g = new THREE.Group();
-      g.add(shadowOf(forestShadowMat, [0, 0.03, 0], 0.95), new THREE.Mesh(geo, forestMat));
+      g.add(shadowOf(forestShadowMat, [0, 0.03, 0], 0.95));
+      // 有进场动画时，树等轮到它冒出来那一帧才生成(见 advance),打开森林不卡一下
+      if (!animate) plantTree(g, record.id, record.species);
       const seed = hash01(record.id);
       const [x, z] = forestSpot(i);
       // 草皮顶面在 0.312(岛缩放 2.6),树根略微压进去一点,根盘露在外面
@@ -899,21 +1049,59 @@ export function createScene(canvas, { motion = true, onQuality } = {}) {
    * back = true 时是缩回（1 → 0），放完从场里移除。返回队列这一帧是否还活着。
    */
   function advance(queue, dt, dur, ease, back = false) {
+    let built = 0;
     for (let i = queue.length - 1; i >= 0; i--) {
       const it = queue[i];
       if (it.wait > 0) {
         it.wait -= dt;
         continue;
       }
+      // 进场的树现生成：每帧最多 BUILD_PER_FRAME 棵，其余顺延到下一帧
+      if (!back && !it.g.userData.tree) {
+        if (built >= BUILD_PER_FRAME) continue;
+        plantTree(it.g, it.g.userData.record.id, it.g.userData.record.species);
+        built++;
+      }
       it.t = Math.min(1, it.t + dt / dur);
       const k = back ? 1 - ease(it.t) : ease(it.t);
       it.g.scale.setScalar(Math.max(0.001, it.base * k));
       if (it.t < 1) continue;
-      if (back) forestView.remove(it.g);
+      if (back) release(it.g);
       else it.g.scale.setScalar(it.base);
       queue.splice(i, 1);
     }
     return queue.length > 0;
+  }
+
+  /**
+   * 森林的树按记录 id 缓存：换页翻回来、完成一棵后重排，都不必重新生成。
+   * 缓存只留最近 TREE_CACHE 棵，超出的(且不在场上的)释放几何体与材质。
+   */
+  const treeCache = new Map();
+  function plantTree(g, id, species) {
+    let tree = treeCache.get(id);
+    // 同一棵树正挂在退场中的旧组上(同一页重排时会撞上)就另生成一棵,不去抢
+    if (!tree || tree.parent) tree = makeTree(id, species, 1, profileOf(species).end);
+    treeCache.delete(id);
+    treeCache.set(id, tree); // 重新插入 = 标记为最近使用
+    g.add(tree);
+    g.userData.tree = tree;
+  }
+
+  /** 移出场景;树摘下来留在缓存里，缓存超额时释放最久没用、且不在场上的。 */
+  function release(g) {
+    forestView.remove(g);
+    const tree = g.userData.tree;
+    if (tree) {
+      g.remove(tree);
+      g.userData.tree = null;
+    }
+    for (const [id, t] of treeCache) {
+      if (treeCache.size <= TREE_CACHE) break;
+      if (t.parent) continue;
+      t.dispose();
+      treeCache.delete(id);
+    }
   }
 
   /** 按黄金角螺旋的落点顺序（中心 → 外圈）排队，整批不超过 POP.window。 */
@@ -931,7 +1119,7 @@ export function createScene(canvas, { motion = true, onQuality } = {}) {
 
   /**
    * 鼠标划过森林里的树时给 pointer 光标 —— 那是唯一可点的东西,不给指针没人知道能点。
-   * 射线检测不便宜(30 株 × 十几个 mesh),所以只对鼠标做,并按 80ms 节流。
+   * 射线检测不便宜(30 株,每株上千个面),所以只对鼠标做,并按 80ms 节流。
    */
   let hovering = false;
   let hoverAt = 0;
@@ -1064,6 +1252,16 @@ export function createScene(canvas, { motion = true, onQuality } = {}) {
     onPick(node.userData.record);
   }
 
+  /*
+   * WebGPU 的管线是异步编译的：不先编好，第一次 render 会整帧空白好几秒，
+   * 而静止时(?qa / reduced-motion)没有循环来补画。森林的岛和树此刻不可见，
+   * 先临时打开一并编进去(森林的树与活株同一套材质图),再关回去。
+   */
+  forestView.visible = true;
+  compile(scene);
+  await warm(['classic']);
+  forestView.visible = false;
+
   new ResizeObserver(resize).observe(canvas);
   setQuality('auto');
   // 后台标签页里 rAF 不会回调,别在那时候排帧(排了也只会留个假 id)
@@ -1075,6 +1273,8 @@ export function createScene(canvas, { motion = true, onQuality } = {}) {
     setBand,
     setProgress,
     trackProgress,
+    /** 首页预览换树种(专注中不调)。 */
+    setSpecies: (species) => setTree('preview', species),
     setDim,
     setMode,
     showForest,
@@ -1106,22 +1306,34 @@ function clamp(v, min, max) {
   return Math.min(max, Math.max(min, v));
 }
 
-/** 完成时的一小把粒子：单个 Points,48 个点，1.6 秒内落幕。 */
+/**
+ * 完成时的一小把粒子:48 颗小多面体的 InstancedMesh(1 次绘制),1.6 秒内落幕。
+ * 不用 Points:WebGPU 的点恒为 1 像素，画不出有大小的光点。
+ */
 function makeParticles() {
   const COUNT = 48;
+  const SIZE = 0.045;
   const positions = new Float32Array(COUNT * 3);
   const velocities = new Float32Array(COUNT * 3);
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  const material = new THREE.PointsMaterial({
+  const material = new THREE.MeshBasicMaterial({
     color: 0xfff0b8,
-    size: 0.11,
     transparent: true,
     depthWrite: false,
   });
-  const points = new THREE.Points(geometry, material);
+  const points = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), material, COUNT);
+  points.frustumCulled = false; // 实例散在包围球之外，别被整体裁掉
+  points.raycast = () => {};
   points.visible = false;
+  const m = new THREE.Matrix4();
   let life = 0;
+
+  function write() {
+    for (let i = 0; i < COUNT; i++) {
+      m.makeScale(SIZE, SIZE, SIZE).setPosition(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]);
+      points.setMatrixAt(i, m);
+    }
+    points.instanceMatrix.needsUpdate = true;
+  }
 
   return {
     points,
@@ -1139,7 +1351,7 @@ function makeParticles() {
       life = 1;
       points.visible = true;
       material.opacity = 1;
-      geometry.attributes.position.needsUpdate = true;
+      write();
     },
     clear() {
       life = 0;
@@ -1154,7 +1366,7 @@ function makeParticles() {
         positions[i * 3 + 1] += velocities[i * 3 + 1] * dt;
         positions[i * 3 + 2] += velocities[i * 3 + 2] * dt;
       }
-      geometry.attributes.position.needsUpdate = true;
+      write();
       material.opacity = life;
       if (life === 0) points.visible = false;
       return true;

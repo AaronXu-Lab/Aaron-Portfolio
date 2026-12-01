@@ -430,6 +430,193 @@ button {
   font-weight: 600;
 }
 
+/* ---------- 树种入口：一颗胶囊，左边是当前树种的缩略图 ---------- */
+.species-entry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 400px;
+  padding: 5px 12px 5px 5px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card-solid);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  transition: border-color 0.2s var(--ease), transform 0.14s var(--ease);
+}
+
+.species-entry img {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 3px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--sky), var(--sky-low));
+  object-fit: contain;
+}
+
+.species-change {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.species-change svg {
+  width: 14px;
+  height: 14px;
+}
+
+.species-entry:active {
+  transform: scale(0.98);
+}
+
+/* ---------- 树种 sheet:底部滑出，缩略图网格 ---------- */
+.sheet {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: 560px;
+  max-height: min(82dvh, 680px);
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r) var(--r) 0 0;
+  background: var(--card-solid);
+  color: var(--ink);
+  box-shadow: 0 -10px 40px color-mix(in oklch, var(--shade) 22%, transparent);
+  overflow: hidden;
+}
+
+.sheet::backdrop {
+  background: color-mix(in oklch, var(--shade) 38%, transparent);
+}
+
+.sheet[open] {
+  animation: sheet-in 0.34s var(--ease);
+}
+
+.sheet[open]::backdrop {
+  animation: sheet-fade 0.34s var(--ease);
+}
+
+.sheet.closing {
+  animation: sheet-out 0.22s ease-in forwards;
+}
+
+.sheet.closing::backdrop {
+  animation: sheet-fade 0.22s ease-in reverse forwards;
+}
+
+@keyframes sheet-in {
+  from {
+    translate: 0 100%;
+  }
+}
+
+@keyframes sheet-out {
+  to {
+    translate: 0 100%;
+  }
+}
+
+@keyframes sheet-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.sheet-body {
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+}
+
+.sheet-head {
+  position: relative;
+  flex: none;
+  padding: 22px 56px 12px;
+  text-align: center;
+}
+
+/* 顶部的小把手：一看就知道是从底下拉上来的一张卡 */
+.sheet-head::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--line);
+  translate: -50% 0;
+}
+
+.sheet-head h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.sheet-sub {
+  margin: 4px 0 0;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+.sheet-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+  gap: 4px 6px;
+  padding: 4px 14px calc(18px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sp-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 5px 5px 7px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: none;
+  color: var(--ink-2);
+  font-size: 12px;
+  transition: background 0.2s var(--ease), border-color 0.2s var(--ease), color 0.2s var(--ease),
+    transform 0.14s var(--ease);
+}
+
+.sp-card img {
+  width: 100%;
+  height: auto; /* 盖掉 img 的 height 属性，否则 aspect-ratio 不生效 */
+  aspect-ratio: 1;
+  padding: 6px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  background: linear-gradient(180deg, var(--sky), var(--sky-low));
+  object-fit: contain;
+}
+
+.sp-card.is-on {
+  border-color: color-mix(in oklch, var(--leaf) 55%, transparent);
+  background: color-mix(in oklch, var(--leaf) 12%, transparent);
+  color: var(--leaf-deep);
+  font-weight: 600;
+}
+
+.sp-card:active {
+  transform: scale(0.96);
+}
+
 /* ---------- 卡片角落的 ghost 图标按钮 + hover tooltip ---------- */
 .corner {
   position: absolute;
@@ -556,6 +743,20 @@ button.danger.armed {
 @media (hover: hover) {
   .seg:hover {
     color: var(--ink);
+  }
+
+  .species-entry:hover {
+    border-color: color-mix(in oklch, var(--leaf) 55%, transparent);
+  }
+
+  .sp-card:hover {
+    background: color-mix(in oklch, var(--line) 35%, transparent);
+    color: var(--ink);
+  }
+
+  .sp-card.is-on:hover {
+    background: color-mix(in oklch, var(--leaf) 16%, transparent);
+    color: var(--leaf-deep);
   }
 
   .corner:hover {
@@ -781,4 +982,15 @@ body.qa .panel {
   body.ui-min .panel {
     transition-delay: 0s !important;
   }
+}
+
+/* ---------- ?thumb:截树种缩略图，只留透明背景上的那棵树 ---------- */
+html.thumb body {
+  background: none;
+}
+
+html.thumb .shell,
+html.thumb #flat,
+html.thumb body::after {
+  display: none;
 }

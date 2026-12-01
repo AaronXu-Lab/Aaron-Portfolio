@@ -17,8 +17,8 @@ output/playwright/
 /public/tools/wardrobe/heic-decoder-notice.txt
 /public/tools/wardrobe/chunks/
 
-# 专注森林：由 npm run build:forest 从完整 three 构建摇树生成
-/public/tools/focus-forest/vendor/three.forest.min.js
+# 专注森林：由 npm run build:forest 从 three(WebGPU)+ tree.js 摇树生成
+/public/tools/focus-forest/vendor/forest3d.min.js
 
 # Prompt 擂台：由 npm run build:prompt-lab 生成
 /public/tools/prompt-lab/model-menu.js

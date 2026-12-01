@@ -26,6 +26,7 @@
     "build:wardrobe": "node scripts/build-wardrobe.mjs",
     "build:prompt-lab": "node scripts/build-prompt-lab.mjs",
     "build:forest": "node scripts/build-forest-three.mjs",
+    "build:forest-thumbs": "node scripts/build-forest-thumbs.mjs",
     "test:wardrobe": "node --test tests/wardrobe-core.test.mjs tests/wardrobe-wake-lock.test.mjs tests/wardrobe-worker.test.mjs",
     "check:wardrobe": "tsc -p tsconfig.wardrobe.json && npm run test:wardrobe",
     "test:ninja": "node --test tests/flying-ninja-cat/*.test.cjs",
@@ -53,12 +54,14 @@
     "vditor": "^4.0.1"
   },
   "devDependencies": {
+    "@casmo/tree.js": "0.9.0",
     "@phosphor-icons/core": "^2.1.1",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "esbuild": "^0.28.2",
     "github-slugger": "^2.0.0",
     "gray-matter": "^4.0.3",
+    "three": "0.187.0",
     "typescript": "^5.9.3",
     "wrangler": "^4.129.0"
   }

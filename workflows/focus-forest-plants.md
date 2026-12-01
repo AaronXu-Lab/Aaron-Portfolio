@@ -1,9 +1,39 @@
-# 专注森林 · 植物生长脚本方法论
+# 专注森林 · 植物生长方法论
 
-如何让一株 3D 植物随 progress（0–1）无缝长大，以及如何据此新增其他植物样式。
-落地文件：`public/tools/focus-forest/js/scene.js`（`buildPlant` / `applyGrowth` / `setProgress`）。
+如何让一株 3D 植物随 progress（0–1）无缝长大。
+落地文件：`public/tools/focus-forest/js/scene.js`（`buildPlant` / `applyGrowth` / `makeTree` / `setProgress`）。
 
-## 核心方法：生长脚本（Growth Script）
+## 接力：手搭开场 + tree.js 长树
+
+一次专注的生长分两棒：
+
+| 进度 | 谁负责 | 内容 |
+| --- | --- | --- |
+| 0 – 0.3 | 手搭生长脚本（下文） | 种子落土 → 嫩芽破土 → 子叶 |
+| `HANDOFF`(0.14)– 1 | [tree.js](https://github.com/casmo/tree.js) 所选树种（stylized 风格） | Growth 线性映射 0 → 1:抽枝、长冠 |
+| `SEASON_FROM`(0.82)– 1 | tree.js 的 Season | 从该树种的「绿」拨到它的「完成」：开花 / 挂果 / 秋色 |
+
+## 树种
+
+29 种可选：`classic`（最早那棵 stylized 阔叶樱花，没有 `species` 字段的旧记录也按它画）+ tree.js 自带的 28 个 Species。
+
+- **目录在 `core.js` 的 `SPECIES`**（id、中文名），顺序即树种 sheet 里网格的顺序。首页只有一个入口（当前树种的缩略图 + 名字），点开底部 sheet（原生 `<dialog>`）用缩略图网格挑。id 与 tree.js 的 `SPECIES_BY_NAME` 键一致（kebab-case,如 `douglas-fir`）。树种跟着 session 落进记录（`species` 字段）,认不出的一律退回 `classic`(`speciesOf`)。
+- **定义**:`profileOf(species)` = `TREE.stylized.apply(Species)`（classic 用 `TREE.stylized.broadleaf`）,每个树种算一次并缓存。
+- **尺寸**:第一棵按树干 + 叶的包围盒缩进 `TREE_BOX`（高 2.2 × 冠幅 2.5）,同树种共用。
+- **两个季节**（`seasonsOf`,从树种自己的 Season Profile 推）:「完成」= 花期最盛（花 ≥ 0.6）→ 否则挂果最盛 → 否则落叶前最后一刻（秋色）;「绿」= 叶满、无花无果、叶色偏绿，且前后 `SEASON_MARGIN`(0.06)内都成立的时刻里离「完成」最近的那个。余量是为了盖住 tree.js 按 Seed 做的季节错位(`variation.season` 0.05),否则个别树会在专注中途提前开花。
+- **编译**:新树种第一次出场前用 `compileAsync` 异步编好(`warm`),并留一棵不进场景的「看门树」保住编好的管线；不这样做，第一次画一片 24 个新树种的森林会同步卡主线程约 1.3 秒。`compileAsync` 不可重入（并发两次会抛错，整个 3D 退到 2D），所以一律走 `compile()` 排队。
+- **缩略图**:`img/species/<id>.webp`（240px，约 11 KB/张，已提交）。`npm run build:forest-thumbs` 用本机 Chrome 无头打开 `?thumb&qa&p=1&species=<id>`（`?thumb` = 只画长成的树、透明背景、无界面），sharp 裁边转 webp。Cloudflare 没有 Chrome，不在线上生成；改了树的样子（风格、`TREE_BOX`、`seasonsOf`）要重跑。
+- 面数差别大：birch 约 7k、oak 约 17k、olive 约 21k 三角面；一页 30 棵橡树级别的森林在 50 万面上下。
+
+为什么不整个交给 tree.js:它在 Growth 0–0.15 只是一根几乎看不见的细棍，25 分钟的专注前几分钟屏幕上什么都没有。手搭的种子与子叶补的就是这段反馈。交棒处的约束：
+
+- tree.js 的树从 `HANDOFF` 起可见，此时它还细到藏在绿茎里；嫩芽与子叶在 0.32–0.52 依次缩回挂点（茎缩回土里），这时 tree.js 已经长出自己的枝叶。
+- Growth / Season 都只写 uniform,每帧改也不重建几何、不重编译。
+- **Seed 来自 session id**(`seedOf(id)` = `hash01(id)` 取整):专注开始时 `trackProgress(startedAt, endsAt, id)` 换上这次的树；森林里每条记录用同一个 id 重新生成，所以森林里那棵就是你看着长大的那棵，不需要多存字段。首页预览用固定 id `preview`。
+- 树按真实尺寸生成，按树种缩进 `TREE_BOX`（见下文「树种」）。
+- 放弃时的淡出要连 tree.js 的三份材质一起改 opacity;节点材质切 `transparent` 必须 `needsUpdate = true`,只在第一帧切一次。
+
+## 手搭部分：生长脚本（Growth Script）
 
 不做离散阶段模型，也不做顶点级形变。整株植物只是一张部件清单，每个部件登记四件事：
 
@@ -61,26 +91,31 @@ function applyGrowth(parts, p) {
 
 ## 性能
 
-- 每帧只改 transform（visible + scale），**零几何重建**；progress 不变时一次都不算。
-- 森林 = 模板定格在某个 p 后整树 clone（共享几何体与材质）；低画质定格在 0.66，相当于旧「成长期」株型。
-- 预算口径不变：成品 ≤ 20k 三角面（现 1864）、≤ 5 材质、零贴图。面数只压 GPU 光栅化，不影响每帧的 CPU 开销。
+- 每帧只改 transform（visible + scale）与 tree.js 的 uniform，**零几何重建**；progress 不变时一次都不算。
+- 渲染器是 `WebGPURenderer`（tree.js 的 TSL 节点材质只有它画得了），无 WebGPU 时自动退 WebGL2；两者都没有的设备走 2D 简版（`isWebGLAvailable`）。
+- 森林 = 每条记录 `createTree` 一棵（stylized 约 6.4k 三角面，零贴图）。一棵约 10–20ms（桌面），所以进场时才现生成、每帧最多 `BUILD_PER_FRAME` 棵，并按 id 缓存最近 `TREE_CACHE` 棵；超额且不在场上的才 `dispose()`。
+- WebGPU 的管线异步编译：`createScene` 末尾先 `compileAsync` 一遍（含隐藏的森林），否则首帧空白数秒。`powerPreference` 只能给 `low-power` / `high-performance`，写 `'default'` 会让 WebGPU 初始化失败、悄悄退到 WebGL2。
+- 引擎产物 `vendor/forest3d.min.js` 约 890 KB（gzip 约 257 KB），旧 r185 WebGL 版是 575 KB / 148 KB。
+- 轻风交给 tree.js 的 `sceneWind`（强度 `WIND.strength`），环境动画关掉 / 低画质时归零。
 - 基元精度集中在 `GEO`：圆柱类可精确指定分段数；多面体族（Icosahedron / Dodecahedron）的面数是 `base × (detail + 1)²`，所以 detail 0→1 是 ×4，1→2 是 ×2.25 —— 想「翻倍」就挑后者那档。
 
-## 新增一种植物样式
+## 换树种 / 调树的样子
 
-1. **先以成品建模**（p=1 即成品，所有坐标按成品标定）：在 `scene.js` 里仿照 `buildPlant` 写 `buildXxx(mat)`，用现成 helper —— `limb(base, tip, thick, birth, span)` 造枝干，`pop(mesh, anchor, birth, span, retire?)` 造叶 / 叶团 / 花 / 种子。返回 `{ root, parts }`，收尾调一次 `applyGrowth(parts, 1)` 出厂。
-2. **给每个部件配挂点**：贴地的（种子、根盘）挂 `[0, 0, 0]`；着生在树干上的（幼叶、第一团树冠）挂树干轴线上略低于自身的那个点；从别的团里挤出来的（其余树冠、花）挂进那一团的内部。
-3. **排期**：参照本株的节奏表 —— 种子 0–0.25（含谢幕）、主干 0.02–0.52、幼叶 0.15–0.33（0.46–0.78 谢幕）、分枝 0.24–0.54、树冠 0.5–0.88、开花 0.84–1。每个 birth 都要拿「树干那时候多高」验一遍，最后一个部件应恰好在 1.0 长完。
+树本身来自 tree.js,不再手搭。常见改法都在 `scene.js` 顶部的常量与 `makeTree`:
+
+1. **增删树种**：改 `core.js` 的 `SPECIES`（测试断言了总数），同步 `sw.js` 预缓存里的 id 列表（测试会核对），再 `npm run build:forest-thumbs -- <id>` 生成缩略图并提交。**换风格**：改 `profileOf` 里的 `TREE.stylized`;新用的 tree.js 导出要在 `scripts/build-forest-three.mjs` 的插件里登记子路径（现在特判了 `stylized` 与 `SPECIES_*`）,然后 `npm run build:forest`。换完用 `?species=` 扫一遍。
+2. **调交棒**:`HANDOFF` 决定树何时接手；手搭的嫩芽 / 子叶的 `retire` 要落在树已经长出自己枝叶之后。
+3. **手搭开场**仍按上文的生长脚本方法：`limb(base, tip, thick, birth, span, retire?)` 造茎，`pop(mesh, anchor, birth, span, retire?)` 造种子 / 子叶。
 4. **调试**（两个开关，都只影响自己）：
-   - `?p=0.35` 把生长定格在任意进度（仅无进行中的专注时生效）；配 `?qa` 关动画，截图稳定。
+   - `?p=0.35` 把生长定格在任意进度（仅无进行中的专注时生效）；配 `?qa` 关动画与风，截图稳定。
+   - `?species=maple` 只换首页预览的树种（不写进偏好）,配 `?qa&p=` 逐种核对。
    - `?dev` 放出「15 秒」时长档，用来实时看完一整轮生长。不带 `?dev` 时该档从 DOM 里摘掉，访客看到的还是四档。
 
-   `npm run build && npm run preview`（dev server 下静态壳 404），从 0.05 到 1 扫几个点，检查悬空与穿插。挂点错了最容易在「刚出生那一小段」露馅，所以每个部件的 birth 附近都要单看一帧。
-5. **接入**：替换 `createScene` 里两处 `buildPlant(...)` 调用（活株 + 森林模板）。多样式并存时在这两处按需选构建函数即可。
-6. **2D 简版**（可选）：`index.html` 里的降级 SVG 仍是五阶段（`html[data-stage]` 驱动，阈值来自 `core.js` 的 `stageOf`）。新样式若差异大，同步改那五组 `<g class="f-stage">`。
+   `npm run build && npm run preview`（dev server 下静态壳 404），从 0.05 到 1 扫几个点：0.2 / 0.3 看子叶，0.4 / 0.55 看交棒有没有穿帮，0.9 / 1 看开花。
+5. **2D 简版**:`index.html` 里的降级 SVG 仍是五阶段（`html[data-stage]` 驱动，阈值来自 `core.js` 的 `stageOf`），它是旧株型的剪影，不跟随 Seed 变化。
 
 ## 边界
 
-- 不做顶点形变 / morph target：低多边形玩具风下，transform 级生长已经足够可信，成本低一个数量级。
-- 不做骨骼：部件级刚体缩放 + 轻风摆动（`breeze`）已覆盖需要的动感。
-- clone 上限 30 株（`FOREST_LIMIT`），再放开要换 InstancedMesh —— 与生长脚本不冲突，定格后的模板本来就是静态的。
+- 依赖版本精确锁定（three 0.187.0、tree.js 0.9.0,tree.js 还在 1.0 之前）；升级任何一个都要重扫上面的进度点，并升 `sw.js` 的 `CACHE`。
+- 手搭部分不做顶点形变 / 骨骼：只剩开场几十个面，transform 级缩放足够。
+- 单页上限 30 株(`FOREST_LIMIT`)。真要放开，改用 tree.js 的 `createForest`（实例化，但一页只有几个 Variant,失去「每棵对应一条记录」）。

@@ -1,12 +1,12 @@
 /*
  * 专注森林 PWA 的 Service Worker。
  *
- * 预缓存 = 界面 + three 核心 + 默认场景（植物是代码里的低多边形基元，没有额外模型要下）。
- * vendor/ 下是版本锁定的 three 构建产物，内容不变，走缓存优先，不必每次回源 560 KB;
- * 摇树产物 three.forest.min.js 会随 scene.js 用到的类变化，重新生成时要同步升 CACHE 版本号;
+ * 预缓存 = 界面 + 3D 引擎 + 默认场景（树由 tree.js 按 Seed 现场生成，没有额外模型或贴图要下）。
+ * vendor/forest3d.min.js 是版本锁定的 three(WebGPU)+ tree.js 摇树产物(约 1 MB),走缓存优先;
+ * 它会随 scene.js 用到的类变化，重新生成或升级依赖时要同步升 CACHE 版本号;
  * 其余同源资源走网络优先，断网回退缓存，发版即自动更新。
  */
-const CACHE = 'forest-v3';
+const CACHE = 'forest-v5';
 const SHELL = [
   '/tools/focus-forest/',
   '/tools/focus-forest/?source=pwa',
@@ -14,11 +14,43 @@ const SHELL = [
   '/tools/focus-forest/js/app.js',
   '/tools/focus-forest/js/core.js',
   '/tools/focus-forest/js/scene.js',
-  '/tools/focus-forest/vendor/three.forest.min.js',
+  '/tools/focus-forest/vendor/forest3d.min.js',
   '/tools/focus-forest/manifest.webmanifest',
   '/tools/focus-forest/icon-192.png',
   '/tools/focus-forest/icon.svg',
   '/tools/focus-forest/icon-512.png',
+  // 树种 sheet 的缩略图(约 11 KB/张):离线第一次打开 sheet 也要有图。与 core.js 的 SPECIES 同步，测试会核对
+  ...[
+    'classic',
+    'apple',
+    'maple',
+    'birch',
+    'pine',
+    'juniper',
+    'cherry',
+    'peach',
+    'plum',
+    'pear',
+    'almond',
+    'olive',
+    'oak',
+    'red-oak',
+    'white-oak',
+    'beech',
+    'ash',
+    'elm',
+    'chestnut',
+    'walnut',
+    'hickory',
+    'mahogany',
+    'teak',
+    'cedar',
+    'spruce',
+    'douglas-fir',
+    'hemlock',
+    'redwood',
+    'sequoia',
+  ].map((id) => `/tools/focus-forest/img/species/${id}.webp`),
 ];
 
 self.addEventListener('install', (event) => {

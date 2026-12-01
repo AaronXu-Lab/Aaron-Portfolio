@@ -22,7 +22,7 @@
 -->
 <link rel="modulepreload" href="js/core.js">
 <link rel="modulepreload" href="js/scene.js">
-<link rel="modulepreload" href="vendor/three.forest.min.js">
+<link rel="modulepreload" href="vendor/forest3d.min.js">
 </head>
 <body data-view="home">
 
@@ -87,6 +87,15 @@
   <!-- ============ 首页 ============ -->
   <section class="panel" id="view-home" aria-labelledby="home-title">
     <h1 id="home-title">种一棵树，做一件事</h1>
+    <div class="field">
+      <span id="species-label">树种</span>
+      <!-- 单一入口：点开底部 sheet,用缩略图网格挑树种(网格由 app.js 按 core.js 的 SPECIES 渲染) -->
+      <button id="species-open" class="species-entry" type="button" aria-haspopup="dialog" aria-labelledby="species-label species-name">
+        <img id="species-img" src="img/species/classic.webp" alt="" width="36" height="36">
+        <span id="species-name">樱花</span>
+        <span class="species-change">换一种<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg></span>
+      </button>
+    </div>
     <div class="field">
       <span id="dur-label">专注时长</span>
       <!-- 分段控件：滑块位置由 --i 决定,syncChips() 负责写 -->
@@ -154,6 +163,18 @@
     <span class="mono">FOCUS FOREST · XUWEINAN.COM</span>
   </footer>
 </div>
+
+<!-- 树种选择：原生 dialog(焦点圈定、Esc 关闭、背板点击关闭),样式做成底部 sheet -->
+<dialog id="species-sheet" class="sheet" aria-labelledby="sheet-title">
+  <div class="sheet-body">
+    <header class="sheet-head">
+      <h2 id="sheet-title">选择树种</h2>
+      <p class="sheet-sub" id="sheet-sub">专注完成那一刻，有的开花，有的挂果，有的转秋色</p>
+      <button id="sheet-close" class="corner right" type="button" aria-label="关闭" data-tip="关闭"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></svg></button>
+    </header>
+    <div class="sheet-grid" id="species-grid" role="radiogroup" aria-labelledby="sheet-title" aria-describedby="sheet-sub"></div>
+  </div>
+</dialog>
 
 <script type="module" src="js/app.js"></script>
 </body>

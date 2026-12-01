@@ -19,6 +19,55 @@ const KEY_ACTIVE = 'ff.v1.active';
 const MIN_MINUTES = 1;
 const MAX_MINUTES = 180;
 
+/**
+ * 可选树种。id 与 tree.js 的 Species 名一致(scene.js 据此取定义);classic 是最早那棵
+ * stylized 阔叶樱花,不属于任何 Species —— 没有 species 字段的旧记录也按它画。
+ * 顺序即树种 sheet 里网格的展示顺序;缩略图在 img/species/<id>.webp(npm run build:forest-thumbs 生成)。
+ */
+export const SPECIES = [
+  { id: 'classic', name: '樱花' },
+  { id: 'apple', name: '苹果' },
+  { id: 'maple', name: '枫树' },
+  { id: 'birch', name: '白桦' },
+  { id: 'pine', name: '松树' },
+  { id: 'juniper', name: '杜松' },
+  { id: 'cherry', name: '樱桃' },
+  { id: 'peach', name: '桃树' },
+  { id: 'plum', name: '李树' },
+  { id: 'pear', name: '梨树' },
+  { id: 'almond', name: '扁桃' },
+  { id: 'olive', name: '橄榄' },
+  { id: 'oak', name: '橡树' },
+  { id: 'red-oak', name: '红橡' },
+  { id: 'white-oak', name: '白橡' },
+  { id: 'beech', name: '山毛榉' },
+  { id: 'ash', name: '白蜡' },
+  { id: 'elm', name: '榆树' },
+  { id: 'chestnut', name: '栗树' },
+  { id: 'walnut', name: '胡桃' },
+  { id: 'hickory', name: '山核桃' },
+  { id: 'mahogany', name: '桃花心木' },
+  { id: 'teak', name: '柚木' },
+  { id: 'cedar', name: '雪松' },
+  { id: 'spruce', name: '云杉' },
+  { id: 'douglas-fir', name: '花旗松' },
+  { id: 'hemlock', name: '铁杉' },
+  { id: 'redwood', name: '红杉' },
+  { id: 'sequoia', name: '巨杉' },
+];
+export const DEFAULT_SPECIES = 'classic';
+const SPECIES_IDS = new Set(SPECIES.map((s) => s.id));
+
+/** 认不出的(旧记录、被改坏的、以后删掉的树种)一律退回默认那棵。 */
+export function speciesOf(value) {
+  return SPECIES_IDS.has(value) ? value : DEFAULT_SPECIES;
+}
+
+export function speciesName(value) {
+  const id = speciesOf(value);
+  return SPECIES.find((s) => s.id === id).name;
+}
+
 /** 预览档：唯一允许不足一分钟的时长（15 秒），用来快速看完整个生长过程。 */
 export const PREVIEW_MINUTES = 0.25;
 
@@ -36,10 +85,11 @@ export function clampMinutes(minutes) {
 }
 
 /** 开始一次专注：此刻即写入 endsAt,之后一切进度都从这两个时间戳推。 */
-export function createSession({ minutes, now, id }) {
+export function createSession({ minutes, now, id, species }) {
   const m = clampMinutes(minutes);
   return {
     id: id || `s${now.toString(36)}${Math.random().toString(36).slice(2, 7)}`,
+    species: speciesOf(species),
     minutes: m,
     startedAt: now,
     endsAt: now + m * 60000,
@@ -90,6 +140,7 @@ export function commit(sessions, session) {
     ...sessions,
     {
       id: session.id,
+      species: speciesOf(session.species),
       minutes: session.minutes,
       startedAt: session.startedAt,
       endedAt: session.endsAt,

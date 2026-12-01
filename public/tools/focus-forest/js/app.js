@@ -21,6 +21,9 @@ import {
   remainingMs,
   saveActive,
   saveSessions,
+  SPECIES,
+  speciesName,
+  speciesOf,
   stageOf,
   summary,
   timeLabel,
@@ -33,10 +36,16 @@ const qa = params.has('qa');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 if (qa) body.classList.add('qa');
+// 截树种缩略图用(scripts/build-forest-thumbs.mjs):只画长成的树，透明背景，没有界面
+const thumb = params.has('thumb');
+if (thumb) document.documentElement.classList.add('thumb');
 
 let sessions = loadSessions();
 let active = loadActive();
 let minutes = 25;
+const KEY_SPECIES = 'ff.v1.species';
+// 调树种用:?species=maple 只换首页预览，不写进偏好(配 ?qa&p= 截图核对)
+let species = speciesOf(params.get('species') || readPref(KEY_SPECIES));
 let scene = null;
 let ticker = 0;
 let pages = [];
@@ -51,13 +60,16 @@ async function mount3D() {
   try {
     const mod = await import('./scene.js');
     if (!mod.isWebGLAvailable()) throw new Error('WebGL unavailable');
-    scene = mod.createScene(canvas, {
-      motion: !reduced && !qa,
+    scene = await mod.createScene(canvas, {
+      motion: !reduced && !qa && !thumb,
+      bare: thumb,
       // 自动降到低画质时，样式表也跟着撤掉卡片的毛玻璃(它每帧都要对着动画画布重算)
       onQuality: (q) => body.classList.toggle('low-gpu', q === 'low'),
     });
     body.classList.remove('no-3d');
     $('flat').hidden = true;
+    // 首页预览就是「这次要种的」那个树种;专注中的树由 trackProgress 带着 session 的树种换上
+    if (!active) scene.setSpecies(species);
   } catch (err) {
     console.warn('[focus-forest] 3D 不可用，使用 2D 简版：', err);
     scene = null;
@@ -97,7 +109,7 @@ function syncGrowth() {
   if (!active) return applyProgress(progressShown, false);
   progressShown = progressOf(active, Date.now());
   document.documentElement.dataset.stage = String(stageOf(progressShown));
-  scene?.trackProgress(active.startedAt, active.endsAt);
+  scene?.trackProgress(active.startedAt, active.endsAt, active.id, active.species);
 }
 
 function syncMode() {
@@ -148,7 +160,7 @@ function show(view) {
 
 function beginFocus() {
   askNotify(); // 借这次点击(用户手势)申请通知权限,完成时才有资格提醒
-  const session = createSession({ minutes, now: Date.now() });
+  const session = createSession({ minutes, now: Date.now(), species });
   // 先落盘，再碰场景
   active = session;
   saveActive(active);
@@ -336,6 +348,7 @@ function showDetail(record) {
   }
   $('d-min').textContent = formatDuration(record.minutes);
   $('d-meta').textContent = [
+    speciesName(record.species),
     `${dayLabel(record.endedAt)} ${timeLabel(record.endedAt)}`,
     record.interruptions ? `中断 ${record.interruptions} 次` : '全程未离开',
   ].join(' · ');
@@ -380,6 +393,113 @@ for (const seg of segs) {
     syncChips();
   });
 }
+
+// ---------------------------------------------------------------- 树种选择
+
+/** 读写偏好:存不上 / 读不到都不影响功能。 */
+function readPref(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+const sheet = $('species-sheet');
+const grid = $('species-grid');
+const entry = $('species-open');
+const thumbOf = (id) => `img/species/${id}.webp`;
+
+/** 首页入口：当前树种的缩略图 + 名字。 */
+function syncSpeciesEntry() {
+  $('species-img').src = thumbOf(species);
+  $('species-name').textContent = speciesName(species);
+}
+
+/** 网格每次打开时重画一遍(29 张卡，便宜),选中态就不用另外维护。 */
+function renderGrid() {
+  grid.replaceChildren(
+    ...SPECIES.map((s) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sp-card';
+      b.setAttribute('role', 'radio');
+      b.dataset.species = s.id;
+      const on = s.id === species;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-checked', String(on));
+      const img = document.createElement('img');
+      img.src = thumbOf(s.id);
+      img.alt = '';
+      img.width = img.height = 120;
+      img.decoding = 'async';
+      const name = document.createElement('span');
+      name.textContent = s.name;
+      b.append(img, name);
+      return b;
+    })
+  );
+}
+
+function openSheet() {
+  if (sheet.open) return;
+  renderGrid();
+  sheet.showModal();
+  const on = grid.querySelector('.is-on');
+  on?.focus();
+  on?.scrollIntoView({ block: 'nearest' });
+}
+
+/**
+ * 关:先放完下滑动画再真正 close()。animationend 不一定来(后台标签页不跑动画、
+ * 动画被样式覆盖掉),所以再挂一个比动画略长的兜底计时，哪个先到算哪个。
+ */
+function closeSheet() {
+  if (!sheet.open || sheet.classList.contains('closing')) return;
+  sheet.classList.add('closing');
+  let timer = 0;
+  const finish = () => {
+    clearTimeout(timer);
+    sheet.removeEventListener('animationend', finish);
+    if (!sheet.classList.contains('closing')) return;
+    sheet.classList.remove('closing');
+    sheet.close();
+    entry.focus();
+  };
+  sheet.addEventListener('animationend', finish);
+  timer = setTimeout(finish, 320);
+}
+
+entry.addEventListener('click', openSheet);
+$('sheet-close').addEventListener('click', closeSheet);
+// Esc:接管原生的立刻关闭，走同一段下滑动画
+sheet.addEventListener('cancel', (e) => {
+  e.preventDefault();
+  closeSheet();
+});
+// 点背板关闭：dialog 内容铺满自身，所以 target 是 dialog 本身时只可能是点在 ::backdrop 上
+sheet.addEventListener('click', (e) => {
+  if (e.target === sheet) closeSheet();
+});
+
+grid.addEventListener('click', (e) => {
+  const b = e.target.closest('.sp-card');
+  if (!b) return;
+  species = speciesOf(b.dataset.species);
+  try {
+    localStorage.setItem(KEY_SPECIES, species);
+  } catch {
+    /* 存不上就不记住 */
+  }
+  for (const card of grid.children) {
+    const on = card === b;
+    card.classList.toggle('is-on', on);
+    card.setAttribute('aria-checked', String(on));
+  }
+  syncSpeciesEntry();
+  if (!active) scene?.setSpecies(species);
+  closeSheet();
+});
 
 // ---------------------------------------------------------------- 事件接线
 
@@ -547,5 +667,6 @@ if (!active && debugP !== null) {
   applyProgress(Math.min(1, Math.max(0, Number(debugP) || 0)), false);
 }
 
+syncSpeciesEntry();
 renderHomeStat();
 mount3D();

@@ -7,6 +7,10 @@ import {
   clampMinutes,
   commit,
   createSession,
+  DEFAULT_SPECIES,
+  SPECIES,
+  speciesName,
+  speciesOf,
   formatClock,
   formatDuration,
   isDone,
@@ -172,4 +176,32 @@ test('统计口径', () => {
     count: 2,
     minutes: 70,
   });
+});
+
+test('树种：29 种不重复，认不出的退回默认', () => {
+  assert.equal(SPECIES.length, 29);
+  assert.equal(new Set(SPECIES.map((s) => s.id)).size, 29);
+  assert.equal(speciesOf('maple'), 'maple');
+  assert.equal(speciesOf(undefined), DEFAULT_SPECIES);
+  assert.equal(speciesOf('baobab'), DEFAULT_SPECIES);
+  assert.equal(speciesName('douglas-fir'), '花旗松');
+  assert.equal(speciesName(null), '樱花');
+});
+
+test('树种跟着这次专注一路落进记录;旧记录没有树种也能读', () => {
+  const s = createSession({ minutes: 25, now: 1000, species: 'pine' });
+  assert.equal(s.species, 'pine');
+  assert.equal(commit([], s)[0].species, 'pine');
+  assert.equal(createSession({ minutes: 25, now: 1000, species: '???' }).species, DEFAULT_SPECIES);
+  const legacy = { id: 'old', minutes: 25, startedAt: 0, endsAt: 1500000, interruptions: 0 };
+  assert.equal(commit([], legacy)[0].species, DEFAULT_SPECIES);
+});
+
+test('每个树种都有缩略图，且都进了 Service Worker 的预缓存', async () => {
+  const { readFile, access } = await import('node:fs/promises');
+  const sw = await readFile(new URL('../public/tools/focus-forest/sw.js', import.meta.url), 'utf8');
+  for (const { id } of SPECIES) {
+    await access(new URL(`../public/tools/focus-forest/img/species/${id}.webp`, import.meta.url));
+    assert.ok(sw.includes(`'${id}'`), `sw.js 的预缓存漏了 ${id}`);
+  }
 });
