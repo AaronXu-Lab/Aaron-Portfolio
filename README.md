@@ -70,11 +70,11 @@ AI 上手必读：[AGENTS.md](AGENTS.md)（`CLAUDE.md` 指向同一文件）。
 
 已通过 Figma MCP 从 📝简历 文件(key `S01WbvJxrtsbrUqbaF7sdT`)批量导出并填充 **30 处**真实图片（存放于 `public/media/`,`MediaSlot` 组件传 `src` 即渲染真图）。旧清单指向的 `Playground` 文件(key `cpxGuEaNoMIHF4IZcmbUfx`)已失效，539 系列节点不存在。首页历史作品集 4 项的 Figma 链接也已精确到各自画板（`data-node-id` 见 `src/pages/index.astro` 的 `historical`）。
 
-### 仍待真实素材替换（5 张，其中 2 张已接入 AI 临时图）
+### 仍待真实素材替换（8 张，其中 2 张已接入 AI 临时图）
 
 | 页面 | 用途 | 比例 | 说明 |
 | --- | --- | --- | --- |
-| 首页及 /work/ | 树芽工作精选封面 | 4/3 | 等待公开原型截图 |
+| /work/soia-work-case/ | 工作空间创建弹窗对比 | 16/9 | 从独立选模板页收敛为模态弹窗的示意图/截图 |
 | /work/ai-design-system/ | 结果示例 A/B/C（3 处） | 4/5 | A 仪表盘已接入 temporary/dashboard.png 概念图，带 HTML 水印；B/C 仍为空占位，三张均需真实脱敏截图 |
 | / | 个人头像 | 4/5 | 已接入 temporary/portrait.png 虚构人物插画，带 HTML 水印；仍需本人照片 |
 

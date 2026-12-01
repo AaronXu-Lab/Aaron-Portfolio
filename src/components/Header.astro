@@ -32,11 +32,6 @@ const activeId = path.startsWith('/work')
       ? 'products'
       : null;
 const isHome = path === '/';
-const currentLabel = activeId
-  ? nav.find((item) => item.id === activeId)?.label
-  : isHome
-    ? '首页'
-    : '导航';
 ---
 
 <header class:list={['site-header', { 'is-home': isHome }]} data-scrollspy={scrollspy ? 'true' : undefined}>
@@ -59,16 +54,16 @@ const currentLabel = activeId
       }
       <a href="/#contact" data-nav="contact">联系我</a>
     </nav>
-    <span class="mobile-current" data-mobile-current>{currentLabel}</span>
     <button
       id="mobile-nav-toggle"
+      class="btn btn-ghost btn-sm btn-icon btn-capsule"
       type="button"
       aria-label="打开导航菜单"
       aria-controls="mobile-nav"
       aria-expanded="false"
     >
-      <span class="icon-menu"><Icon name="list" size={20} /></span>
-      <span class="icon-close"><Icon name="x" size={20} /></span>
+      <span class="icon-menu"><Icon name="list" size={16} /></span>
+      <span class="icon-close"><Icon name="x" size={16} /></span>
     </button>
   </div>
   <!-- 主题切换：放在 .inner 之外，定位到窗口右上角（胶囊的 backdrop-filter 会成为 .inner 内绝对定位的包含块，所以不能放里面） -->
@@ -85,7 +80,7 @@ const currentLabel = activeId
   <div id="mobile-nav" class="mobile-nav-layer" aria-hidden="true">
     <nav class="mobile-nav-menu" aria-label="移动端主导航">
       <div class="mobile-nav-primary">
-        <a href="/" class:list={{ active: isHome }} data-mobile-label="首页">
+        <a href="/" class:list={{ active: isHome }}>
           <span>首页</span><span class="mono-sm">HOME</span>
         </a>
         {
@@ -93,14 +88,13 @@ const currentLabel = activeId
             <a
               href={item.href}
               data-nav={item.id}
-              data-mobile-label={item.label}
               class:list={{ active: item.id === activeId }}
             >
               <span>{item.label}</span><span class="mono-sm">{item.id.toUpperCase()}</span>
             </a>
           ))
         }
-        <a href="/#contact" data-nav="contact" data-mobile-label="联系我">
+        <a href="/#contact" data-nav="contact">
           <span>联系我</span><span class="mono-sm">CONTACT</span>
         </a>
       </div>
@@ -109,7 +103,7 @@ const currentLabel = activeId
         <div class="mobile-home-links">
           {
             homeMenu.map((item) => (
-              <a href={item.href} data-nav={item.id} data-mobile-label={item.label}>
+              <a href={item.href} data-nav={item.id}>
                 {item.label}
               </a>
             ))
@@ -125,28 +119,32 @@ const currentLabel = activeId
     position: fixed;
     inset: 0 0 auto;
     z-index: 50;
-    border-bottom: 1px solid transparent;
-    transition: border-color 0.3s ease, background-color 0.3s ease;
     user-select: none;
     -webkit-user-select: none;
   }
 
-  .site-header.scrolled {
-    background: var(--header-bg);
-    -webkit-backdrop-filter: blur(14px);
-    backdrop-filter: blur(14px);
-    border-bottom-color: var(--border);
-  }
-
   .inner {
+    --header-content-width: var(--w-page);
     display: flex;
     align-items: center;
     gap: clamp(14px, 3vw, 32px);
-    height: 60px;
   }
 
   .inner.wide {
-    width: min(var(--w-wide), 100% - 2 * var(--gutter));
+    --header-content-width: var(--w-wide);
+  }
+
+  .inner.container {
+    --header-inset: max(var(--gutter), (100% - var(--header-content-width)) / 2);
+    --capsule-left: calc(var(--header-inset) - 20px);
+    /* 主题按钮宽 44px，距右 12px，胶囊与按钮之间留 8px。 */
+    --capsule-right: max(var(--capsule-left), 64px);
+    position: relative;
+    width: auto;
+    height: 52px;
+    margin-top: 8px;
+    margin-inline: var(--capsule-left) var(--capsule-right);
+    padding-inline: 20px;
   }
 
   .brand {
@@ -204,6 +202,7 @@ const currentLabel = activeId
     /* 胶囊按钮自带左右 padding，视觉间距已经够大，按钮之间不再额外留空 */
     gap: 0;
     margin-left: auto;
+    margin-right: -13px;
   }
 
   .desktop-nav a {
@@ -238,36 +237,19 @@ const currentLabel = activeId
   }
 
   /* 主题切换：标准 ghost 胶囊图标按钮（.btn.btn-ghost.btn-sm.btn-icon.btn-capsule，44px 正圆），这里只管定位与颜色 */
-  /* 窗口右上角：44px 按钮图标中心距顶、距右都是 30px，与 60px 顶栏的垂直中线对齐；
-     胶囊形态（顶栏下移 8px、高 52px，中线在 34px）时同步移到 34px */
+  /* 44px 按钮与胶囊中线对齐。 */
   #theme-toggle {
     position: absolute;
-    top: 8px;
-    right: 8px;
+    top: 12px;
+    right: 12px;
     z-index: 1;
     color: var(--text-2);
-    transition: top 0.3s var(--ease-out), right 0.3s var(--ease-out), background-color 0.2s ease, color 0.2s ease;
-  }
-
-  @media (min-width: 900px) and (pointer: fine) {
-    .site-header.scrolled #theme-toggle {
-      top: 12px;
-      right: 12px;
-    }
-  }
-
-  /* 导航按钮左右 padding 13px：右缘外推 13px，让「联系我」的文字（而不是按钮底）对齐内容区右缘，与左边品牌名对称。
-     给右上角按钮让位：内容区右缘离窗口边缘 R = (100vw - 内容宽) / 2，不足 72px 时导航左移补足 */
-  .desktop-nav {
-    margin-right: calc(max(0px, calc(72px - (100vw - min(var(--w-page), 100vw - 2 * var(--gutter))) / 2)) - 13px);
-  }
-
-  .inner.wide .desktop-nav {
-    margin-right: calc(max(0px, calc(72px - (100vw - min(var(--w-wide), 100vw - 2 * var(--gutter))) / 2)) - 13px);
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
 
   @media (hover: hover) and (pointer: fine) {
-    #theme-toggle:hover {
+    #theme-toggle:hover,
+    #mobile-nav-toggle:hover {
       color: var(--text);
     }
   }
@@ -289,7 +271,6 @@ const currentLabel = activeId
     display: none !important;
   }
 
-  .mobile-current,
   #mobile-nav-toggle,
   .mobile-nav-layer {
     display: none;
@@ -301,64 +282,58 @@ const currentLabel = activeId
     -webkit-user-drag: none;
   }
 
-  /* 滚动后顶栏收成胶囊（宽度 ≥900px 的精确指针才启用：更窄时品牌、导航、主题按钮已塞满，再内收 40px 会把按钮挤出胶囊；手机和触屏平板仍是整条顶栏）：
-     胶囊的左右边缘与内容区对齐（宽度仍是 .inner 的内容宽），内容向内收 20px；
-     胶囊整体下移 8px，顶部留出一点空隙；总高度仍是 60px，所以滚动时页面不会跳。
-     用 inset 阴影当描边，避免描边占位让内容在胶囊出现时偏移 1px。 */
+  .inner::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: var(--radius-pill);
+    background: var(--header-bg);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    box-shadow: inset 0 0 0 1px var(--border), var(--shadow-card);
+    opacity: 1;
+    pointer-events: none;
+    transition: opacity 0.3s var(--ease-out);
+  }
+
+  /* 宽屏在页首淡出背景，始终使用同一套控件布局。 */
   @media (min-width: 900px) and (pointer: fine) {
-    .inner {
-      border-radius: 999px;
-      box-shadow: inset 0 0 0 1px transparent;
-      transition: height 0.3s var(--ease-out), margin-top 0.3s var(--ease-out), padding 0.3s var(--ease-out),
-        background-color 0.3s ease, box-shadow 0.3s ease;
+    .site-header:not(.scrolled) .inner::before {
+      opacity: 0;
+    }
+  }
+
+  @media (720px < width < 900px) {
+    .inner.container {
+      margin-right: var(--capsule-left);
+      /* 主题按钮宽 44px，距胶囊右缘 4px。 */
+      padding-right: 48px;
     }
 
-    .site-header.scrolled {
-      background: transparent;
-      -webkit-backdrop-filter: none;
-      backdrop-filter: none;
-      border-bottom-color: transparent;
+    .desktop-nav {
+      margin-right: 0;
     }
 
-    .site-header.scrolled .inner {
-      height: 52px;
-      margin-top: 8px;
-      box-sizing: content-box;
-      /* 左右对称各外扩 20px：品牌名对齐内容区左缘，导航右端对齐内容区右缘 */
-      padding-inline: 20px;
-      background: var(--header-bg);
-      -webkit-backdrop-filter: blur(14px);
-      backdrop-filter: blur(14px);
-      box-shadow: inset 0 0 0 1px var(--border), var(--shadow-card);
-    }
-
-    /* 胶囊右缘在内容区外 20px，主题按钮（右 12px、宽 44px）再留 8px 间距：内容区右缘离窗口需 ≥ 84px，再加余量（100vw 含滚动条宽度） */
-    .site-header.scrolled .desktop-nav {
-      margin-right: calc(max(0px, calc(88px - (100vw - min(var(--w-page), 100vw - 2 * var(--gutter))) / 2)) - 13px);
-    }
-
-    .site-header.scrolled .inner.wide .desktop-nav {
-      margin-right: calc(max(0px, calc(88px - (100vw - min(var(--w-wide), 100vw - 2 * var(--gutter))) / 2)) - 13px);
+    #theme-toggle {
+      right: calc(var(--gutter) - 16px);
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .inner {
-      transition: none !important;
+    .inner::before {
+      transition: none;
     }
   }
 
   @media (max-width: 720px), (hover: none) and (pointer: coarse) {
-    .site-header,
-    .site-header.scrolled,
-    .site-header.menu-open {
-      background: var(--header-bg);
-      -webkit-backdrop-filter: blur(14px);
-      backdrop-filter: blur(14px);
-      border-bottom-color: var(--border);
+    .site-header {
+      --mobile-capsule-inset: clamp(8px, var(--gutter) - 20px, 16px);
     }
 
-    .inner {
+    .inner.container {
+      margin-inline: var(--mobile-capsule-inset);
+      padding-inline: 20px 4px;
       gap: 8px;
     }
 
@@ -366,44 +341,16 @@ const currentLabel = activeId
       display: none;
     }
 
-    /* 移动端：主题按钮贴在菜单按钮左侧，垂直居中于 60px 顶栏 */
+    /* 两个 44px 按钮在胶囊内相邻排列。 */
     #theme-toggle {
-      top: 8px;
-      right: calc(var(--gutter) + 44px + 4px);
-    }
-
-    .mobile-current {
-      display: block;
-      min-width: 0;
-      margin-left: auto;
-      margin-right: 48px;
-      overflow: hidden;
-      color: var(--text-3);
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      letter-spacing: 0.06em;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    #mobile-nav-toggle {
-      width: 44px;
-      height: 44px;
+      right: calc(var(--mobile-capsule-inset) + 48px);
     }
 
     #mobile-nav-toggle {
       flex: none;
       display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius);
-      background: transparent;
+      margin-left: auto;
       color: var(--text-2);
-    }
-
-    #mobile-nav-toggle:active {
-      transform: scale(0.94);
     }
 
     #mobile-nav-toggle .icon-menu,

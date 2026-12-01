@@ -101,7 +101,6 @@ if (header?.dataset.scrollspy) {
     group.push(link);
     links.set(link.dataset.nav, group);
   });
-  const mobileCurrent = header.querySelector('[data-mobile-current]');
   const sections = [...document.querySelectorAll('section[data-spy]')];
   if (sections.length) {
     const spy = new IntersectionObserver(
@@ -111,10 +110,6 @@ if (header?.dataset.scrollspy) {
           links.forEach((group) => group.forEach((link) => link.classList.remove('active')));
           const activeLinks = links.get(e.target.dataset.spy) ?? [];
           activeLinks.forEach((link) => link.classList.add('active'));
-          if (mobileCurrent) {
-            mobileCurrent.textContent = activeLinks.find((link) => link.dataset.mobileLabel)
-              ?.dataset.mobileLabel ?? '首页';
-          }
         }
       },
       { rootMargin: '-30% 0px -60% 0px' }

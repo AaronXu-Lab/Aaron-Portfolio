@@ -59,7 +59,7 @@ export interface CaseEntry {
 export const shuyaTitle: [string, string] = ['Soiawork', '搭建 Design Agent，加快产品设计迭代'];
 
 export const shuyaWork = {
-  slug: 'shuya-work',
+  slug: 'soia-work-case',
   kind: 'featured',
   featured: true,
   category: '设计工程',

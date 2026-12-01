@@ -1,0 +1,489 @@
+---
+/**
+ * 树芽工作（Soiawork）可交互原型舞台。
+ * 参考 Cursor 官网首屏的交互演示形态：在桌面窗口外壳内嵌同源真实原型，
+ * 放行会话切换与发消息体验，对工作台其他模块及消息上限弹出原型风格 Dialog 引导。
+ */
+import Icon from './Icon.astro';
+
+interface Props {
+  /** 嵌入原型地址 */
+  src?: string;
+  /** 完整体验页地址 */
+  fullHref?: string;
+  /** 加载完成前的静态兜底图 */
+  poster?: string;
+  /** 嵌入模式允许发送的最大消息轮次 */
+  maxMessages?: number;
+}
+
+const {
+  src = import.meta.env.DEV ? '/soiawork/index.html' : '/soiawork/',
+  fullHref = import.meta.env.DEV ? '/soiawork/index.html' : '/soiawork/',
+  poster = '/media/soia-work-case/home.webp',
+  maxMessages = 3,
+} = Astro.props;
+---
+
+<figure class="proto-stage" data-soia-stage data-max-messages={maxMessages} data-full-href={fullHref}>
+  <!-- 真实原型运行区 -->
+  <div class="proto-viewport">
+    <img class="proto-poster" src={poster} alt="树芽工作原型预览" loading="eager" />
+    <iframe
+      class="proto-frame"
+      data-soia-frame
+      src={src}
+      title="树芽工作可交互产品原型"
+      loading="lazy"
+    ></iframe>
+
+    <!-- 树芽工作 / AaronUI 风格的引导 Dialog（限定在原型容器内部） -->
+    <div class="soia-dialog-backdrop" data-soia-dialog hidden>
+      <div
+        class="soia-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="soia-dialog-title"
+        aria-describedby="soia-dialog-desc"
+        tabindex="-1"
+      >
+        <div class="soia-dialog-head">
+          <h3 id="soia-dialog-title" data-soia-dialog-title>在完整原型中继续体验</h3>
+          <button type="button" class="soia-dialog-close" data-soia-dialog-close aria-label="关闭弹窗">
+            <Icon name="x" size={16} />
+          </button>
+        </div>
+        <p id="soia-dialog-desc" class="soia-dialog-desc" data-soia-dialog-desc>
+          文章内的窗口聚焦于会话切换与对话交互。想体验完整能力，可以前往完整原型页。
+        </p>
+        <div class="soia-dialog-actions">
+          <button type="button" class="soia-btn soia-btn-outline" data-soia-dialog-close>
+            留在这里继续看
+          </button>
+          <a class="soia-btn soia-btn-primary" href={fullHref} target="_blank" rel="noopener noreferrer">
+            <span>前往完整原型</span>
+            <Icon name="arrow-up-right" size={14} />
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption class="proto-caption">
+    可直接切换左侧会话或在输入框发几句话体验交互；自动任务、工作流等模块可前往
+    <a class="proto-caption-link" href={fullHref} target="_blank" rel="noopener noreferrer">完整原型</a>
+    查看。
+  </figcaption>
+</figure>
+
+<script>
+  const LOCKED_NAV_LABELS: Record<string, string> = {
+    automations: '自动任务',
+    files: '文件空间',
+    wiki: '知识库',
+    workflows: '工作流',
+    connectors: '连接器',
+    skills: '技能',
+    workers: '设备',
+    search: '全局搜索',
+  };
+
+  function setupStage(stage: HTMLElement) {
+    const frame = stage.querySelector<HTMLIFrameElement>('[data-soia-frame]');
+    const backdrop = stage.querySelector<HTMLElement>('[data-soia-dialog]');
+    const dialogEl = backdrop?.querySelector<HTMLElement>('.soia-dialog');
+    const titleEl = stage.querySelector<HTMLElement>('[data-soia-dialog-title]');
+    const descEl = stage.querySelector<HTMLElement>('[data-soia-dialog-desc]');
+    if (!frame || !backdrop || !dialogEl || !titleEl || !descEl) return;
+
+    const maxMessages = Number(stage.dataset.maxMessages || '3');
+    let sentCount = 0;
+
+    const openDialog = (title: string, desc: string) => {
+      titleEl.textContent = title;
+      descEl.textContent = desc;
+      backdrop.hidden = false;
+      requestAnimationFrame(() => {
+        backdrop.classList.add('is-open');
+        dialogEl.focus();
+      });
+    };
+
+    const closeDialog = () => {
+      backdrop.classList.remove('is-open');
+      window.setTimeout(() => {
+        if (!backdrop.classList.contains('is-open')) backdrop.hidden = true;
+      }, 180);
+    };
+
+    stage.querySelectorAll('[data-soia-dialog-close]').forEach((btn) => {
+      btn.addEventListener('click', closeDialog);
+    });
+
+    backdrop.addEventListener('click', (event) => {
+      if (event.target === backdrop) closeDialog();
+    });
+
+    stage.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !backdrop.hidden) {
+        event.preventDefault();
+        closeDialog();
+      }
+    });
+
+    const attachIframeGuard = () => {
+      let doc: Document | null = null;
+      try {
+        doc = frame.contentDocument;
+      } catch {
+        return;
+      }
+      if (!doc || doc.documentElement.dataset.soiaEmbedGuarded === '1') return;
+      doc.documentElement.dataset.soiaEmbedGuarded = '1';
+
+      // 隐藏嵌入演示中不需要的 DEV 调试浮标
+      const style = doc.createElement('style');
+      style.textContent = `
+        button[aria-label="DEV"],
+        div:has(> div > button[aria-label="DEV"]) {
+          display: none !important;
+        }
+      `;
+      doc.head?.appendChild(style);
+
+      // 捕获阶段拦截：放行新任务、会话切换与聊天输入；拦截工作台其他模块与超限发送
+      doc.addEventListener(
+        'click',
+        (event) => {
+          const target = event.target as HTMLElement | null;
+          if (!target) return;
+
+          // 1) 拦截「工作台」下的自动任务 / 文件空间 / 知识库 / 工作流 / 连接器 / 技能 / 设备
+          const navRow = target.closest<HTMLElement>('[data-nav-row]');
+          if (navRow) {
+            const key = navRow.dataset.navRow || '';
+            const label = LOCKED_NAV_LABELS[key] || navRow.textContent?.trim() || '该模块';
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            openDialog(
+              `「${label}」需在完整原型中体验`,
+              '文章内的交互窗口聚焦于会话切换与消息体验。想查看自动任务、工作流及资源管理等完整能力，可以前往完整原型页。',
+            );
+            return;
+          }
+
+          // 2) 拦截顶栏全局搜索
+          const searchBtn = target.closest<HTMLElement>('[data-nav-header="search"], button[aria-label="搜索"]');
+          if (searchBtn) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            openDialog(
+              '「全局搜索」需在完整原型中体验',
+              '文章内的交互窗口聚焦于会话切换与消息体验。想试用全局搜索与快捷键能力，可以前往完整原型页。',
+            );
+            return;
+          }
+
+          // 3) 检查点击发送按钮是否超过体验上限
+          const sendBtn = target.closest<HTMLButtonElement>('button[aria-label="发送"]');
+          if (sendBtn && !sendBtn.disabled) {
+            if (sentCount >= maxMessages) {
+              event.preventDefault();
+              event.stopImmediatePropagation();
+              openDialog(
+                `文章内试玩已达 ${maxMessages} 轮对话上限`,
+                '你已经体验了发送消息与流式响应的交互细节。想继续多轮对话或探索工作流、自动任务等完整功能，可以前往完整原型页。',
+              );
+              return;
+            }
+            sentCount += 1;
+          }
+        },
+        true,
+      );
+
+      // 拦截在聊天输入框中按 Enter 发送超过上限
+      doc.addEventListener(
+        'keydown',
+        (event) => {
+          if (event.key === 'Escape' && !backdrop.hidden) {
+            event.preventDefault();
+            closeDialog();
+            return;
+          }
+
+          if (event.key !== 'Enter' || event.shiftKey || event.isComposing || event.metaKey || event.ctrlKey || event.altKey) {
+            return;
+          }
+
+          const target = event.target as HTMLElement | null;
+          const editor = target?.closest<HTMLElement>('[data-slot="composer-editor"]');
+          if (!editor) return;
+
+          const text = editor.textContent?.trim() || '';
+          if (!text) return;
+
+          if (sentCount >= maxMessages) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            openDialog(
+              `文章内试玩已达 ${maxMessages} 轮对话上限`,
+              '你已经体验了发送消息与流式响应的交互细节。想继续多轮对话或探索工作流、自动任务等完整功能，可以前往完整原型页。',
+            );
+            return;
+          }
+          sentCount += 1;
+        },
+        true,
+      );
+
+      // 拦截指针按下，防止在被锁定的侧边栏导航项上触发拖拽排序
+      doc.addEventListener(
+        'pointerdown',
+        (event) => {
+          const target = event.target as HTMLElement | null;
+          if (target?.closest('[data-nav-row]')) {
+            event.stopImmediatePropagation();
+          }
+        },
+        true,
+      );
+    };
+
+    const markReady = () => {
+      attachIframeGuard();
+      window.setTimeout(() => {
+        stage.classList.add('is-ready');
+      }, 260);
+    };
+
+    frame.addEventListener('load', markReady);
+    if (frame.contentDocument?.readyState === 'complete') {
+      markReady();
+    }
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-soia-stage]').forEach(setupStage);
+</script>
+
+<style>
+  .proto-stage {
+    margin: 0;
+  }
+
+  .proto-viewport {
+    position: relative;
+    width: 100%;
+    height: clamp(560px, 72vh, 720px);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    overflow: hidden;
+  }
+
+  .proto-poster {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top left;
+    transition: opacity 0.35s ease;
+    pointer-events: none;
+  }
+
+  .proto-stage.is-ready .proto-poster {
+    opacity: 0;
+  }
+
+  .proto-frame {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+    background: transparent;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+  }
+
+  .proto-stage.is-ready .proto-frame {
+    opacity: 1;
+  }
+
+  /* 原型风格 Dialog（贴合 AaronUI / Soiawork 视觉规范） */
+  .soia-dialog-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: color-mix(in srgb, var(--band-bg) 34%, transparent);
+    backdrop-filter: blur(2px);
+    opacity: 0;
+    transition: opacity 0.18s ease;
+  }
+
+  .soia-dialog-backdrop[hidden] {
+    display: none;
+  }
+
+  .soia-dialog-backdrop.is-open {
+    opacity: 1;
+  }
+
+  .soia-dialog {
+    width: min(100%, 420px);
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    padding: 20px;
+    box-shadow: var(--shadow-card);
+    display: grid;
+    gap: 12px;
+    transform: translateY(6px) scale(0.985);
+    transition: transform 0.2s var(--ease-out);
+  }
+
+  .soia-dialog-backdrop.is-open .soia-dialog {
+    transform: translateY(0) scale(1);
+  }
+
+  .soia-dialog:focus {
+    outline: none;
+  }
+
+  .soia-dialog-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .soia-dialog-head h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--text);
+  }
+
+  .soia-dialog-close {
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--text-3);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.18s ease, color 0.18s ease;
+  }
+
+  .soia-dialog-close:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  .soia-dialog-desc {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--text-2);
+  }
+
+  .soia-dialog-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 6px;
+  }
+
+  .soia-btn {
+    height: 36px;
+    padding: 0 16px;
+    border-radius: var(--radius-pill);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    cursor: pointer;
+    text-decoration: none;
+    transition:
+      background-color 0.18s ease,
+      border-color 0.18s ease,
+      color 0.18s ease,
+      transform 0.15s ease;
+  }
+
+  .soia-btn:active {
+    transform: scale(0.98);
+  }
+
+  .soia-btn-outline {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+  }
+
+  .soia-btn-outline:hover {
+    border-color: var(--text-3);
+    background: var(--surface-2);
+  }
+
+  .soia-btn-primary {
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    border: 1px solid var(--btn-bg);
+  }
+
+  .soia-btn-primary:hover {
+    opacity: 0.9;
+  }
+
+  .proto-caption {
+    margin: 14px 4px 0;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text-3);
+    text-align: center;
+  }
+
+  .proto-caption-link {
+    color: var(--text-2);
+    text-decoration: underline dashed var(--text-3);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+    transition: color 0.2s ease, text-decoration-color 0.2s ease;
+  }
+
+  .proto-caption-link:hover,
+  .proto-caption-link:active {
+    color: var(--accent-strong);
+    text-decoration-color: var(--accent-border);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .proto-poster,
+    .proto-frame,
+    .soia-dialog-backdrop,
+    .soia-dialog,
+    .soia-btn {
+      transition: none;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .proto-viewport {
+      height: 520px;
+    }
+  }
+</style>

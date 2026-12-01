@@ -2,3 +2,6 @@
 /components/ /design/ 301
 /components /design/ 301
 /components/* /design/components/:splat 301
+
+/work/shuya-work /work/soia-work-case/ 301
+/work/shuya-work/ /work/soia-work-case/ 301

@@ -19,10 +19,11 @@ interface Props {
   heading: string | [string, string];
   summary: string;
   meta?: Meta[];
+  metaCard?: boolean;
   /** 当前案例的 slug(用于自动生成下一个案例卡) */
   slug?: string;
 }
-const { title, description, index, category, heading, summary, meta = [], slug } = Astro.props;
+const { title, description, index, category, heading, summary, meta = [], metaCard = false, slug } = Astro.props;
 
 const hasCustomNext = Astro.slots.has('next');
 const order = slug ? cases.findIndex((c) => c.slug === slug) : -1;
@@ -47,10 +48,10 @@ const nextCase = !hasCustomNext && order >= 0 ? (cases[order + 1] ?? null) : nul
         <p class="lead reveal" style="--d:.12s" set:html={summary} />
         {
           meta.length > 0 && (
-            <dl class="meta reveal" style="--d:.18s">
+            <dl class:list={['meta', 'reveal', { card: metaCard, 'meta-card': metaCard }]} style="--d:.18s">
               {meta.map((m) => (
                 <div class="meta-item">
-                  <dt class="mono-label">{m.label}</dt>
+                  <dt class={metaCard ? 'mono-sm' : 'mono-label'}>{m.label}</dt>
                   <dd>{m.value}</dd>
                 </div>
               ))}
@@ -158,6 +159,42 @@ const nextCase = !hasCustomNext && order >= 0 ? (cases[order + 1] ?? null) : nul
     font-size: 15px;
     color: var(--text);
     font-weight: 500;
+  }
+
+  .meta.meta-card {
+    display: grid;
+    grid-template-columns: 1.45fr 1fr 1.25fr auto;
+    gap: var(--post-intro-gap);
+    padding: var(--post-intro-gap);
+    border-radius: var(--radius-card);
+  }
+
+  .meta-card dt {
+    color: var(--text-mono);
+  }
+
+  @media (max-width: 900px) {
+    .meta.meta-card {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 560px) {
+    .meta.meta-card {
+      grid-template-columns: 1fr;
+      gap: calc(var(--post-intro-gap) / 2);
+    }
+
+    .meta-card .meta-item {
+      display: grid;
+      grid-template-columns: 9ch 1fr;
+      align-items: baseline;
+      gap: calc(var(--post-intro-gap) / 2);
+    }
+
+    .meta-card dt {
+      margin: 0;
+    }
   }
 
   .case-next {
