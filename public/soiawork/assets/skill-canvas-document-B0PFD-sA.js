@@ -1,1 +1,0 @@
-import{r as o}from"./useTranslation-CiOO24qS.js";import"./_commonjsHelpers-BosuxZz1.js";import"./i18nInstance-C81hCH34.js";function e(){return o.useEffect(()=>{window.location.reload()},[]),null}export{e as default};

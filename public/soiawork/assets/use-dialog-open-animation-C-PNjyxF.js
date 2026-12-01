@@ -1,0 +1,1 @@
+import{r}from"./base-B9D_66zi.js";function o(e){const[n,t]=r.useState(!1);return r.useEffect(()=>{if(!e){t(!1);return}const a=window.requestAnimationFrame(()=>t(!0));return()=>window.cancelAnimationFrame(a)},[e]),e&&n}export{o as u};

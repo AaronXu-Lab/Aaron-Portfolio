@@ -1,0 +1,1 @@
+function u(e,n,r=Object.is){const{length:l}=e;if(l!==n.length)return!1;for(let t=0;t<l;t+=1)if(!r(e[t],n[t]))return!1;return!0}function a(e){return e==null?void 0:`${e}-label`}function f(e,n){return e??n}export{u as a,a as g,f as r};

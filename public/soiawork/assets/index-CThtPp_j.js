@@ -1,0 +1,1 @@
+import{j as d}from"./base-B9D_66zi.js";const t="DetailSectionDivider-module__divider___avz5J",a={divider:t};function o({className:i,...e}){return d.jsx("div",{"data-slot":"detail-section-divider",className:[a.divider,i].filter(Boolean).join(" "),"aria-hidden":"true",...e})}export{o as a};

@@ -1,0 +1,1 @@
+import{j as m}from"./base-B9D_66zi.js";import{g as a}from"./platform-symbols-CgRekZrZ.js";function i({type:o,size:r=18,alt:t="",...e}){return m.jsx("img",{src:a(o),alt:t,width:r,height:r,draggable:!1,...e})}export{i as W};

@@ -1,1 +1,0 @@
-var c=(e=>(e.file="file",e.knowledge="knowledge",e.skill="skill",e.connector="connector",e.device="device",e.session="session",e))(c||{});const l={async recent(){return[]},async search(e,t,n){return{records:[],total:0,pageNo:t,pageSize:n}}};export{c as E,l as e};

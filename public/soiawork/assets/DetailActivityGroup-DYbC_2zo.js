@@ -1,1 +1,0 @@
-import{j as e}from"./useTranslation-CiOO24qS.js";import{u as o}from"./index-CUXIALJD.js";function s({showLine:t=!0,className:i,...r}){return e.jsx("div",{"data-slot":"detail-activity-group",className:[o.group,t?null:o.noLine,i].filter(Boolean).join(" "),...r})}export{s as n};

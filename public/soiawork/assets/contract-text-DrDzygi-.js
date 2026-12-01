@@ -1,1 +1,0 @@
-import{u as r,r as c}from"./useTranslation-CiOO24qS.js";import{i as e}from"./brand-C8nir3Cm.js";function u(t,a){return e.t(`contract_staging.${t}`,{defaultValue:t,...a})}function i(){const{t}=r();return c.useCallback((a,n)=>t(`contract_staging.${a}`,{defaultValue:a,...n}),[t])}export{u as c,i as u};

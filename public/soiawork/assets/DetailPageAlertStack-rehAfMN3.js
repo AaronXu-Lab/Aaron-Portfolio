@@ -1,1 +1,0 @@
-import{j as e}from"./useTranslation-CiOO24qS.js";import{o}from"./DetailSectionDivider-46UH7zu8.js";function l({className:a,...t}){return e.jsx("div",{"data-slot":"detail-page-alert-stack",className:[o.alertStack,a].filter(Boolean).join(" "),"aria-label":"页面提示",...t})}export{l as i};

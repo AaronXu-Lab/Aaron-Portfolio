@@ -1,0 +1,1 @@
+import{j as i}from"./base-B9D_66zi.js";const o="DetailSectionList-module__sectionList___nCwnP",e={sectionList:o};function a({className:t,...s}){return i.jsx("div",{"data-slot":"detail-section-list",className:[e.sectionList,t].filter(Boolean).join(" "),...s})}export{a as n};

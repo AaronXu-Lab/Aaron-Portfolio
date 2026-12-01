@@ -1,0 +1,1 @@
+function o(r){return Array.isArray(r)?r.map(t=>o(t)).join(","):r==null?"":String(r)}const i=new Map;function a(r,t){const n=JSON.stringify({locale:o(r),options:t}),e=i.get(n);if(e)return e;const u=new Intl.NumberFormat(r,t);return i.set(n,u),u}function f(r,t,n){return r==null?"":a(t,n).format(r)}function s(r,t,n){return(r-t)*100/(n-t)}export{f,a as g,o as s,s as v};

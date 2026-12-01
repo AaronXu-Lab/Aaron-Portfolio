@@ -1,0 +1,1 @@
+import{r as s}from"./base-B9D_66zi.js";import{c as t}from"./index-BUDhAALv.js";import{a as f}from"./chunk-KS7C4IRE-XHaw2DJF.js";function a(e,o,r){const{key:c}=f();s.useEffect(()=>{r&&o&&t(e,o,c)},[e,o,r,c])}export{a as u};

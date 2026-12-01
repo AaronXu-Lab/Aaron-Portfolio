@@ -1,1 +1,0 @@
-import{a as t}from"./store-4IlISVzh.js";function c(n=t.getState()){var r,e,i;return JSON.stringify([n.session.loggedIn,((r=n.currentUser)==null?void 0:r.tenantId)??"",((e=n.currentUser)==null?void 0:e.userId)??"",((i=n.currentUser)==null?void 0:i.principalId)??"",n.session.currentMembershipId??"",n.authenticationEpoch,n.authenticationPending])}export{c as g};

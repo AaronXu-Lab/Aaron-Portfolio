@@ -1,1 +1,0 @@
-import{j as s}from"./useTranslation-CiOO24qS.js";import{o as i}from"./DetailSectionDivider-46UH7zu8.js";function r({className:t,...o}){return s.jsx("div",{"data-slot":"detail-section-list",className:[i.sectionList,t].filter(Boolean).join(" "),...o})}export{r as l};

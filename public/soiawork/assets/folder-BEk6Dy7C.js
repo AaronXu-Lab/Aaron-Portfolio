@@ -1,1 +1,0 @@
-import{g as o,a as i}from"./file-space-D3mfIzBF.js";async function m(a){const t=(await o(a,0,1)).breadcrumbs.map(e=>(e.displayName||e.name).trim()).filter(Boolean).join(" / ");if(t)return t;const r=await i(a);return(r.displayName||r.name).trim()}export{m as l};
