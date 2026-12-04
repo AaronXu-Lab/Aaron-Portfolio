@@ -1,0 +1,1 @@
+import{s as r,p as o}from"./store-DpGeKARI.js";import{F as i}from"./session-catalog-BBDyqMgp.js";function c(e){return e.trim()===i}const n=[{trigger:"触发连接器云端授权",connectorId:"aaa-cloud-oauth",method:"完成云端授权"}];function f(e){if(r(o.getState()))return n.find(t=>t.trigger===e.trim())}export{f as g,c as i};
