@@ -1,0 +1,1 @@
+import{N as t,E as i}from"./scenes-aJaP-HMv.js";let o;function n(e){const a=e.get("item");if(!(e.get("preview")!==t&&!Object.values(i).some(r=>a===`${t}-${r}`)))try{o=window.sessionStorage}catch{}}function S(){return o}export{n as captureNativeScopeTabStorage,S as getNativeScopeTabStorage};

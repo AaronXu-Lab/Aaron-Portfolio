@@ -1,0 +1,1 @@
+import{j as r}from"./base-BEt_a1ua.js";import{A as a}from"./index-BCueBO_U.js";function l({size:s="lg",leading:i="symbol",supporting:n="description",aux:t="none",showActions:e=!1,...p}){const o=s==="md";return r.jsx(a,{...p,layout:o?"panel":"page",size:o?void 0:"md",leading:i,supporting:n,aux:t,showActions:e})}export{l as p};

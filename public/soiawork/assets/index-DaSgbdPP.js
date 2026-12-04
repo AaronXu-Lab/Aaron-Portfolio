@@ -1,0 +1,1 @@
+import{r as s}from"./index-trswWasb.js";import{s as o,g as i}from"./utils-DOCrx_dZ.js";import{p}from"./store-CQNEpHMK.js";import{u as c}from"./react-jkwpzazY.js";function l({children:t}){const e=c(p,r=>r.contractStaging),n=s.useSyncExternalStore(o,i).split("/").includes("design-canvas"),a=window.self!==window.top;return e&&!n&&!a?t:null}export{l as C};

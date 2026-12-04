@@ -1,0 +1,1 @@
+import{g as n,E as t}from"./EService-BBc6bvwV.js";import{a as r}from"./brand-uERd-CwK.js";function a(){const e=n(t.IAccountService).getUserInfo();if(e!=null&&e.tenantId){if(!e.tenantTimezone)throw new Error(r.t("api.tenantTimezone.unavailable"));return e.tenantTimezone}}export{a as c};

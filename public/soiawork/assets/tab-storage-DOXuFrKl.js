@@ -1,1 +1,0 @@
-const e="native-execution-scope";var r=(t=>(t.editable="editable",t.readOnly="readOnly",t.unknown="unknown",t.legacy="legacy",t))(r||{});let i;function l(t){const n=t.get("item");if(!(t.get("preview")!==e&&!Object.values(r).some(o=>n===`${e}-${o}`)))try{i=window.sessionStorage}catch{}}export{l as captureNativeScopeTabStorage};

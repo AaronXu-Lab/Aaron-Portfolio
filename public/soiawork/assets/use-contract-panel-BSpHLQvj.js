@@ -1,1 +1,0 @@
-import{r as n}from"./base-FHO6midD.js";import{c as o,r as u,s as i,a,b as p}from"./registry-JfnsvERw.js";import{u as m}from"./react-BhXYSt1A.js";function g(e=!0,s=""){const t=n.useId(),c=m(o,r=>e&&r.open&&r.activeId===t);n.useEffect(()=>{if(e)return u(t)},[e,t]),n.useEffect(()=>{e&&i(t,s)},[e,t,s]);function f(r){r&&e?a(t):o.getState().activeId===t&&p()}return[c,f]}export{g as u};

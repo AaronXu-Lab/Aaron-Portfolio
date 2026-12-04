@@ -1,1 +1,0 @@
-import{j as e}from"./base-FHO6midD.js";const l="DetailPageAlertStack-module__alertStack___YyTkM",r={alertStack:l};function s({className:a,...t}){return e.jsx("div",{"data-slot":"detail-page-alert-stack",className:[r.alertStack,a].filter(Boolean).join(" "),role:"group","aria-label":"Page alerts",...t})}export{s as i};

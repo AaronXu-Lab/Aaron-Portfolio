@@ -1,1 +1,0 @@
-async function r(e,t,a,i){try{return{value:await a(e),recovered:!1}}catch(c){if(!e||!t()||!o(c))throw c;if(i(),t())return{value:await a(void 0),recovered:!0}}}function o(e){return!!e&&typeof e=="object"&&"code"in e&&e.code==="INVALID_CURSOR"}export{r};

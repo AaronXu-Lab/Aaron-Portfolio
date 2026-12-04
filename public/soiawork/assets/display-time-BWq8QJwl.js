@@ -1,1 +1,0 @@
-import{f as r,a as t}from"./format-time-6kum5LdT.js";import{c as m}from"./display-timezone-Dioau_3E.js";function s(a,e){return r(a,{...e,timeZone:e.timeZone??m()})}function f(a,e=Date.now()){return t(a,e,m())}export{f as a,s as f};

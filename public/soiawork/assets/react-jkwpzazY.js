@@ -1,0 +1,1 @@
+import{a as n}from"./index-trswWasb.js";import{c as o}from"./vanilla-DtBHub2h.js";const r=t=>t;function u(t,e=r){const s=n.useSyncExternalStore(t.subscribe,n.useCallback(()=>e(t.getState()),[t,e]),n.useCallback(()=>e(t.getInitialState()),[t,e]));return n.useDebugValue(s),s}const c=t=>{const e=o(t),s=a=>u(e,a);return Object.assign(s,e),s},l=t=>t?c(t):c;export{l as c,u};

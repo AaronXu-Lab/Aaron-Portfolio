@@ -1,1 +1,0 @@
-import{r}from"./base-FHO6midD.js";import{i as o}from"./brand-mlDzb9yX.js";import{u as c}from"./useTranslation-C8YaiRZr.js";function i(t,a){return o.t(`contract_staging.${t}`,{defaultValue:t,...a})}function f(){const{t}=c();return r.useCallback((a,n)=>t(`contract_staging.${a}`,{defaultValue:a,...n}),[t])}export{i as c,f as u};
