@@ -1,0 +1,1 @@
+import{b as c}from"./format-time-6kum5LdT.js";function r(t,f){var m;const a=(m=t==null?void 0:t.name)==null?void 0:m.trim();return a||((t==null?void 0:t.createdAt)==null||t.createdAt===""?f:c(t.createdAt))}export{r as w};

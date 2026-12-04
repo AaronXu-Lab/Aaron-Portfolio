@@ -1,0 +1,1 @@
+import{c as r}from"./vanilla-DtBHub2h.js";var a=(e=>(e.free="free",e.startup="startup",e.team="team",e.enterprise="enterprise",e))(a||{}),t=(e=>(e.loading="loading",e.ready="ready",e.failed="failed",e))(t||{});const n=r(()=>({scope:"",status:"loading",edition:null,permissions:[]}));export{t as E,a,n as e};

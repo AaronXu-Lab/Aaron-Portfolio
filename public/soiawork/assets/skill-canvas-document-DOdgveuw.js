@@ -1,1 +1,0 @@
-import{r as o}from"./base-B9D_66zi.js";import"./_commonjsHelpers-BosuxZz1.js";import"./i18nInstance-BcBLvbKd.js";function e(){return o.useEffect(()=>{window.location.reload()},[]),null}export{e as default};

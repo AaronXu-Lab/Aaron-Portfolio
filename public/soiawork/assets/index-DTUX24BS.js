@@ -1,0 +1,1 @@
+import{j as t}from"./base-FHO6midD.js";import{t as n}from"./CaretLeft.es-DUTaK1l0.js";import{v as s}from"./index-HKXmJ07l.js";function x({children:o,disabled:i=!1,icon:r,onClick:e}){return t.jsxs(s,{type:"button",variant:"ghost",size:"sm",contentType:"iconText",disabled:i,onClick:e,children:[r??t.jsx(n,{weight:"bold","aria-hidden":!0}),o]})}export{x as L};

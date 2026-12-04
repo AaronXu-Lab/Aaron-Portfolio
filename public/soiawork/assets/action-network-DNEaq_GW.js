@@ -1,0 +1,1 @@
+function e(n){if(!navigator.onLine)return!0;const t=n&&typeof n=="object"&&"code"in n?String(n.code):"";return["ERR_NETWORK","NETWORK_ERROR","ETIMEDOUT","ECONNABORTED","0001","0002"].includes(t)}export{e as i};

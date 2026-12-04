@@ -1,0 +1,1 @@
+import{g as e}from"./deployment-Lt7KxOQV.js";const o="/v1/webhooks/",r="/gateway-base/v1/webhooks/";function i(){const t=e();return t?new URL(t.publicUrl).origin+o+"...":o+"..."}function a(t){if(/^https?:\/\//i.test(t))return t;if(!t.startsWith(o)&&!t.startsWith(r))return;const n=e();if(n)return new URL(t,n.publicUrl).href}export{i as a,a as f};

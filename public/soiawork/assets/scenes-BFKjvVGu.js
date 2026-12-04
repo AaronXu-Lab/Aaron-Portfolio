@@ -1,0 +1,1 @@
+const r="automation-execution-scope";var o=(s=>(s.settings="settings",s.suggestion="source-confirmed",s.sourceExpired="source-expired",s.sourceDenied="source-denied",s.readOnly="read-only",s.legacy="legacy",s.uncertain="unknown-save",s.snapshot="run-snapshot",s))(o||{});export{o as E,r as I};

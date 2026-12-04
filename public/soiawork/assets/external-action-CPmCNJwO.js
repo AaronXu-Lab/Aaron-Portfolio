@@ -1,0 +1,1 @@
+var s=(e=>(e.sendMessage="im.messages.send",e.createBaseRecords="base.records.create",e.createAitableRecords="aitable.records.create",e.createCalendarEvent="calendar.events.create",e.createTodoTask="todo.tasks.create",e))(s||{}),a=(e=>(e.feishu="feishu",e.dingtalk="dingtalk",e.wecom="wecom",e))(a||{});export{s as E,a};

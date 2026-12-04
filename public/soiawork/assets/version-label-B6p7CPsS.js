@@ -1,1 +1,0 @@
-import{f as c}from"./format-time-CbdrpOao.js";function r(t,m){var f;const a=(f=t==null?void 0:t.name)==null?void 0:f.trim();return a||((t==null?void 0:t.createdAt)==null||t.createdAt===""?m:c(t.createdAt))}export{r as w};
