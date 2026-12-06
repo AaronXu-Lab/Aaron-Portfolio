@@ -84,6 +84,24 @@ const nextCase = !hasCustomNext && order >= 0 ? (cases[order + 1] ?? null) : nul
   </article>
 </Base>
 
+<script>
+  // 测量双行标题的实际行宽，让下方描述的右边缘与标题对齐
+  const fitLead = () => {
+    document.querySelectorAll<HTMLElement>('.case-hero h1.two-line').forEach((h1) => {
+      const lead = h1.nextElementSibling as HTMLElement | null;
+      if (!lead) return;
+      const range = document.createRange();
+      range.selectNodeContents(h1);
+      const widths = Array.from(range.getClientRects()).map((r) => r.width);
+      const w = Math.min(Math.max(0, ...widths), h1.clientWidth);
+      if (w > 0) lead.style.setProperty('--title-w', `${Math.ceil(w)}px`);
+    });
+  };
+  fitLead();
+  document.fonts?.ready.then(fitLead);
+  new ResizeObserver(fitLead).observe(document.documentElement);
+</script>
+
 <style>
   .case-hero {
     padding: clamp(112px, 15vw, 176px) 0 clamp(40px, 6vw, 64px);
@@ -139,6 +157,14 @@ const nextCase = !hasCustomNext && order >= 0 ? (cases[order + 1] ?? null) : nul
 
   .lead {
     max-width: 62ch;
+  }
+
+  /* 双行标题：描述宽度与标题实际宽度拉齐（--title-w 由下方脚本测量） */
+  h1.two-line + .lead {
+    max-width: var(--title-w, 62ch);
+    /* 中英混排行尾参差，两端对齐让每行右缘贴齐标题 */
+    text-align: justify;
+    text-justify: inter-character;
   }
 
   .meta {
