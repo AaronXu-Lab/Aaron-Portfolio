@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>黄金矿工</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: #19140f; color: #eddfcc; font: 16px system-ui; }
+main {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  justify-items: center;
+  height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  container-type: size;
+}
+canvas {
+  grid-area: 1 / 2;
+  display: block;
+  width: min(100cqw, 137.5cqh);
+  aspect-ratio: 11 / 8;
+  background: black;
+  touch-action: manipulation;
+}
+button {
+  grid-row: 1;
+  width: 112px; height: 112px;
+  border: 1px solid #a68a67; border-radius: 50%;
+  background: #3b3026eb; color: #fff4db;
+  font: bold 48px/1 system-ui; touch-action: manipulation; cursor: pointer;
+  user-select: none;
+}
+button:active { background: #725637; }
+#drop { grid-column: 1; }
+#bomb { grid-column: 3; }
+@container (orientation: landscape) and (width < calc(137.5cqh + 224px)) {
+  button { position: absolute; bottom: max(12px, env(safe-area-inset-bottom)); }
+  #drop { left: max(12px, env(safe-area-inset-left)); }
+  #bomb { right: max(12px, env(safe-area-inset-right)); }
+}
+@media (orientation: portrait) {
+  main { grid-template-columns: repeat(2, 1fr); grid-template-rows: auto 1fr; }
+  canvas { grid-area: 1 / 1 / 2 / 3; width: min(100cqw, calc((100cqh - 136px) * 1.375)); }
+  button { grid-row: 2; align-self: end; margin-bottom: 12px; }
+  #bomb { grid-column: 2; }
+}
+output { position: absolute; inset-inline: 0; top: 45%; text-align: center; pointer-events: none; }
+</style>
+</head>
+<body>
+<main>
+  <canvas width="550" height="400" aria-label="黄金矿工游戏舞台"></canvas>
+  <button id="drop" aria-label="放钩">↓</button>
+  <button id="bomb" aria-label="使用炸药">↑</button>
+  <output role="status"></output>
+</main>
+<script src="movie.js"></script><script src="actions.js"></script>
+<script src="engine.js"></script><script src="game.js?v=touch-controls"></script>
+</body></html>

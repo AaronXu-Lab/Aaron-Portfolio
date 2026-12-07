@@ -134,6 +134,26 @@ export const products: ProductEntry[] = [
 /** 小游戏（「玩个 Go」Section），字段与小工具同构 */
 export const games: ToolEntry[] = [
   {
+    slug: 'gold-miner',
+    name: '黄金矿工',
+    en: 'GOLD MINER',
+    description: '瞄准金块放钩，在倒计时结束前赚够目标金额。遇到沉重的石头，可以用炸药脱手。',
+    icon: '/tools/gold-miner/icon.webp',
+    iconAlt: '银发矿工头像',
+    pwa: false,
+    badge: 'HTML5',
+    status: 'shipped',
+    tags: ['Flash 怀旧', 'Canvas', '触屏操作'],
+    date: '2026.12',
+    href: '/tools/gold-miner/',
+    newTab: true,
+    cover: {
+      background:
+        "linear-gradient(to bottom, transparent 20%, var(--band-bg)), url('/tools/gold-miner/cover.webp') right top / cover",
+      tone: 'dark',
+    },
+  },
+  {
     slug: 'flying-ninja-cat',
     name: '飞天忍者猫',
     en: 'FLYING NINJA CAT',
