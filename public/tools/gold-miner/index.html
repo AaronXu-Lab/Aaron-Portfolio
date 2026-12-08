@@ -35,6 +35,7 @@ button {
   user-select: none;
 }
 button:active { background: #725637; }
+button:disabled { opacity: .45; cursor: default; }
 #drop { grid-column: 1; }
 #bomb { grid-column: 3; }
 @container (orientation: landscape) and (width < calc(137.5cqh + 224px)) {
@@ -54,10 +55,10 @@ output { position: absolute; inset-inline: 0; top: 45%; text-align: center; poin
 <body>
 <main>
   <canvas width="550" height="400" aria-label="黄金矿工游戏舞台"></canvas>
-  <button id="drop" aria-label="放钩">↓</button>
-  <button id="bomb" aria-label="使用炸药">↑</button>
-  <output role="status"></output>
+  <button id="drop" aria-label="放钩" disabled>↓</button>
+  <button id="bomb" aria-label="使用炸药" disabled>↑</button>
+  <output role="status">游戏加载中…</output>
 </main>
 <script src="movie.js"></script><script src="actions.js"></script>
-<script src="engine.js"></script><script src="game.js?v=touch-controls"></script>
+<script src="engine.js"></script><script src="game.js?v=asset-loading"></script>
 </body></html>

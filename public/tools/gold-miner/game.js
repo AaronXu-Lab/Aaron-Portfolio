@@ -1,4 +1,5 @@
 const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
+const loadStatus=document.querySelector('output');
 const images=new Map();
 let movie, hovered, pressed, unlocked=false;
 function sound(id) {
@@ -84,8 +85,12 @@ canvas.onpointerup=e=>{
   pressed=null;
 };
 canvas.onpointercancel=()=>{ pressed=null; };
-for (const [id,key] of [['drop','Down'],['bomb','Up']]) {
-  document.getElementById(id).onclick=()=>{
+const controls = new Map([
+  [document.getElementById('drop'), 'Down'],
+  [document.getElementById('bomb'), 'Up'],
+]);
+for (const [control,key] of controls) {
+  control.onclick=()=>{
     unlocked=true;
     movie?.key(key);
   };
@@ -96,13 +101,12 @@ onkeydown=e=>{
 };
 async function start() {
   const assets=Object.values(symbols).filter(s=>s.image);
-  async function load() {
-    while(assets.length) {
-      const {image}=assets.pop(), img=new Image();img.src='assets/'+image+'.svg';
-      await img.decode();images.set(image,img);
-    }
-  }
-  await Promise.all(Array.from({length:6},load));
+  await Promise.all(assets.map(async ({image}) => {
+    const img = new Image();
+    img.src = 'assets/' + image + '.svg';
+    await img.decode();
+    images.set(image, img);
+  }));
   movie=new Movie(Math.random,sound);
   let last=performance.now(),elapsed=0;
   function render(now) {
@@ -111,5 +115,7 @@ async function start() {
     resizeCanvas();ctx.clearRect(0,0,550,400);draw(movie.root);requestAnimationFrame(render);
   }
   requestAnimationFrame(render);
+  for (const control of controls.keys()) control.disabled = false;
+  loadStatus.textContent = '';
 }
-start().catch(e=>{document.querySelector('output').textContent='游戏资源加载失败，请刷新重试。';console.error(e);});
+start().catch(e=>{loadStatus.textContent='游戏资源加载失败，请刷新重试。';console.error(e);});
