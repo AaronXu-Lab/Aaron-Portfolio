@@ -52,6 +52,21 @@
   background: var(--surface);
 }
 .blog-admin input::placeholder { color: var(--text-3); }
+.admin-login .admin-remember {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  cursor: pointer;
+  font-weight: 400;
+}
+.admin-remember input {
+  inline-size: 1em;
+  block-size: 1em;
+  padding: 0;
+  accent-color: var(--accent-strong);
+  cursor: pointer;
+}
+.admin-remember:hover, .admin-remember:active { color: var(--accent-strong); }
 .admin-login .btn { justify-self: start; }
 .admin-posts { list-style: none; padding: 0; margin: 0; }
 .admin-posts li { border-block-start: 1px solid var(--border); }

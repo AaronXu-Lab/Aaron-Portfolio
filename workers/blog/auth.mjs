@@ -110,14 +110,17 @@ async function session(request, env) {
   const tokenHash = await hash(token),
     version = await keyVersion(env);
   const row = await env.BLOG_DB.prepare(
-    "SELECT token_hash FROM sessions WHERE token_hash=? AND expires_at>? AND credential_version=?",
+    "SELECT expires_at FROM sessions WHERE token_hash=? AND (expires_at=0 OR expires_at>?) AND credential_version=?",
   )
     .bind(tokenHash, Date.now(), version)
     .first();
-  return row ? tokenHash : null;
+  if (!row) return null;
+  return { tokenHash, refreshCookie: row.expires_at === 0 ? cookie(token, persistentAge) : null };
 }
+// Persistent sessions use expires_at=0. Refresh the browser cookie on each admin visit.
+const persistentAge = 400 * 24 * 3600;
 const cookie = (value, maxAge) =>
-  `${cookieName}=${value}; Path=/api/blog/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`;
+  `${cookieName}=${value}; Path=/api/blog/; HttpOnly; Secure; SameSite=Strict${maxAge == null ? "" : `; Max-Age=${maxAge}`}`;
 async function login(request, env) {
   if (!keyConfigured(env)) fail(503, "后台访问密钥尚未配置。");
   const ip = request.headers.get("CF-Connecting-IP") || "local";
@@ -140,20 +143,21 @@ async function login(request, env) {
     fail(401, "访问密钥不正确。");
   const digest = await passwordHash(accessKey, env.BLOG_ACCESS_KEY_SALT);
   if (!equal(digest, env.BLOG_ACCESS_KEY_HASH)) fail(401, "访问密钥不正确。");
+  const remember = input.remember === true;
   const token = hex(crypto.getRandomValues(new Uint8Array(32)));
   await env.BLOG_DB.batch([
-    env.BLOG_DB.prepare("DELETE FROM sessions WHERE expires_at<=?").bind(now),
+    env.BLOG_DB.prepare("DELETE FROM sessions WHERE expires_at>0 AND expires_at<=?").bind(now),
     env.BLOG_DB.prepare(
       "DELETE FROM login_attempts WHERE key=? OR expires_at<=?",
     ).bind(key, now),
     env.BLOG_DB.prepare("INSERT INTO sessions VALUES(?,?,?)").bind(
       await hash(token),
-      now + 43200000,
+      remember ? 0 : now + 12 * 3600 * 1000,
       await keyVersion(env),
     ),
   ]);
   return json({ authenticated: true }, 200, {
-    "Set-Cookie": cookie(token, 43200),
+    "Set-Cookie": cookie(token, remember ? persistentAge : undefined),
   });
 }
 

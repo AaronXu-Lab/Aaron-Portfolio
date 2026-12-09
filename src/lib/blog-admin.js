@@ -203,7 +203,8 @@ loginForm.addEventListener('submit', (event) => {
   const submit = event.submitter;
   if (submit.disabled) return;
   submit.disabled = true;
-  const input = Object.fromEntries(new FormData(loginForm));
+  const { accessKey, remember } = loginForm.elements;
+  const input = { accessKey: accessKey.value, remember: remember.checked };
   action(async () => {
     await request('login', 'POST', input);
     loginForm.reset();
@@ -221,8 +222,7 @@ signOut.addEventListener('click', () => {
   action(async () => {
     await request('logout', 'POST');
     baseline = undefined;
-    editor?.setValue('', true);
-    show('login');
+    window.location.reload();
   });
 });
 

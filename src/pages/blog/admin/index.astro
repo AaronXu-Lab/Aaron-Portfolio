@@ -12,7 +12,7 @@ import '../../../styles/blog-admin.css';
         <a href="/blog/" class="mono-sm admin-back">← 返回博客</a>
         <h1 class="page-title">博客管理</h1>
       </div>
-      <button class="btn btn-sm btn-ghost" id="sign-out" type="button" hidden>退出登录</button>
+      <button class="btn btn-sm btn-outline" id="sign-out" type="button" hidden>退出登录</button>
     </header>
 
     <p class="admin-status mono-sm" role="status" id="admin-status">正在连接后台…</p>
@@ -20,6 +20,10 @@ import '../../../styles/blog-admin.css';
       <label>
         访问密钥
         <input name="accessKey" type="password" autocomplete="current-password" minlength={minAccessKeyLength} maxlength={maxAccessKeyLength} required />
+      </label>
+      <label class="admin-remember">
+        <input name="remember" type="checkbox" />
+        保持登录状态
       </label>
       <button class="btn btn-sm" type="submit">登录</button>
     </form>

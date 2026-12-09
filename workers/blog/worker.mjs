@@ -111,11 +111,14 @@ async function api(request, env, url) {
   if (!env.BLOG_DB) fail(503, '博客后台尚未配置。');
   if (path === 'login' && method === 'POST') return login(request, env);
 
-  const token = await session(request, env);
-  if (!token) fail(401, '请登录后台。');
-  if (path === 'session' && method === 'GET') return json({ authenticated: true });
+  const current = await session(request, env);
+  if (!current) fail(401, '请登录后台。');
+  if (path === 'session' && method === 'GET') {
+    const headers = current.refreshCookie ? { 'Set-Cookie': current.refreshCookie } : {};
+    return json({ authenticated: true }, 200, headers);
+  }
   if (path === 'logout' && method === 'POST') {
-    await env.BLOG_DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(token).run();
+    await env.BLOG_DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(current.tokenHash).run();
     return json({}, 200, { 'Set-Cookie': cookie('', 0) });
   }
   if (path === 'media' && method === 'POST') return media(request, env, path);
