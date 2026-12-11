@@ -57,6 +57,11 @@ const hasExtraJobs = visibleJobs.some((j) => !j.core);
 
 /* ---------- 01 精选作品 / 02 造物：数据与 /work/、/products/ 共用，见 src/data/showcase.ts ---------- */
 const SKILL_INTRO_POST = '/blog/how-i-write-agent-skills/';
+const homeSkillDescriptions: Record<string, string> = {
+  'aw-ux-info-redundancy-audit': '找出重复信息并建议精简。',
+  'aw-canvas-design': '用真实组件串起页面流程。',
+  'aw-find-and-port-ui-component': '比较并移植 React 组件。',
+};
 
 const allTools = [...tools, ...games];
 const toolPicks = [
@@ -377,7 +382,7 @@ const badgeTone = { dark: 'badge-dark', accent: 'badge-accent' } as const;
                   <span class="skill-symbol" aria-hidden="true"><DuotoneIcon name={sk.icon} size={22} /></span>
                   <span class="skill-text">
                     <span class="skill-name">{sk.name}</span>
-                    <span class="skill-desc">{sk.description}</span>
+                    <span class="skill-desc">{homeSkillDescriptions[sk.slug] ?? sk.description}</span>
                   </span>
                 </a>
               </li>
@@ -1906,21 +1911,22 @@ const badgeTone = { dark: 'badge-dark', accent: 'badge-accent' } as const;
 
   /* ---------- 02 造物 · Skill ---------- */
   .skill-strip {
+    --skill-column-gap: 24px;
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    column-gap: 48px;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    column-gap: var(--skill-column-gap);
     border-top: 1px solid var(--border);
     border-bottom: 1px solid var(--border-subtle);
   }
 
-  /* 左侧 Symbol 与上方小工具的图标同尺寸（43px、10px 圆角），右侧名称 + 两行描述 */
+  /* 左侧图标与上方小工具同尺寸，右侧显示名称和描述 */
   .skill-row {
     display: grid;
     grid-template-columns: 43px minmax(0, 1fr);
-    gap: 12px;
+    gap: 10px;
     align-items: start;
     min-height: 96px;
     padding: 20px 0;
@@ -1991,7 +1997,7 @@ const badgeTone = { dark: 'badge-dark', accent: 'badge-accent' } as const;
     color: var(--accent-strong);
   }
 
-  /* 最后一格：两个同级的文字链接 —— 全部 Skill 页、使用介绍文章；左侧用一条短竖线与前面的 Skill 区分（不拉通整行，线落在列间距 48px 的正中、垂直居中，左右各留 24px） */
+  /* 最后一格的两个链接用短竖线与前面的 Skill 区分，分隔线在列间距中央 */
   .skill-more {
     position: relative;
     display: flex;
@@ -2004,7 +2010,7 @@ const badgeTone = { dark: 'badge-dark', accent: 'badge-accent' } as const;
   .skill-more::before {
     content: '';
     position: absolute;
-    left: -24px;
+    left: calc(var(--skill-column-gap) / -2);
     top: 50%;
     width: 1px;
     height: 56px;

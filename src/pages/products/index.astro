@@ -306,7 +306,7 @@ const toolHref = (t: { slug: string; href?: string }) => t.href ?? `/tools/${t.s
     gap: 28px;
     padding: clamp(24px, 4vw, 36px) clamp(24px, 4vw, 40px);
     border: 1px solid var(--border);
-    border-radius: var(--radius-panel);
+    border-radius: var(--radius-card);
     background: var(--surface);
     color: inherit;
     transition: border-color 0.2s ease, box-shadow 0.25s ease, transform 0.25s var(--ease-out);
@@ -451,6 +451,26 @@ const toolHref = (t: { slug: string; href?: string }) => t.href ?? `/tools/${t.s
   /* ---- 02 / 03 / 04 共用小卡片 ---- */
   .tile-grid {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  }
+
+  #sec-skills {
+    container-type: inline-size;
+  }
+
+  #sec-skills .tile-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  @container (min-width: 416px) {
+    #sec-skills .tile-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @container (min-width: 848px) {
+    #sec-skills .tile-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
   }
 
   .tile {
