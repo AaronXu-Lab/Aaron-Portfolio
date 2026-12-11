@@ -1,0 +1,669 @@
+---
+/**
+ * 「联系我」名片弹层：全站顶栏 / 手机菜单 / 页脚里带 data-contact-card 的链接点开。
+ *
+ * - 原生 <dialog> + showModal：焦点陷阱、Esc 关闭；::backdrop 做背景高斯模糊。
+ * - 宽屏是横版名片（720 × 432），窄屏或矮屏是竖版名片（2:3）。同一份 DOM，靠 CSS 换布局。
+ * - 3D 倾斜用 vanilla-tilt（鼠标 + 陀螺仪），倾斜角度上限 3°，只在卡片周围 80px 感应区内跟随鼠标，离开后缓动回正。卡片内容拆成三层，各自 translateZ：
+ *   联系方式 / 网址（近卡面）→ 姓名与文案 → 人物插画（最靠前）。
+ * - 开：从下方略缩小处淡入到中间；关：原地缩小淡出，背景模糊同步退掉。
+ * - 点空白处、Esc、浏览器返回（打开时压一条 history）都会关闭。
+ * - 设计稿：Claude Design 画布「Aaron Xu 名片方案」里的 A2-3（横版）和 A2 竖版。
+ */
+import Icon from './Icon.astro';
+import { profile } from '../data/about';
+
+const github = { label: 'AaronXu-Lab', href: 'https://github.com/AaronXu-Lab' };
+const wechat = 'woshixwn123';
+const xhs = '6364222434';
+---
+
+<dialog class="contact-card" aria-labelledby="contact-card-name" data-contact-dialog>
+  <!-- 键盘与读屏用户的关闭入口；视觉上隐藏，聚焦时出现 -->
+  <button type="button" class="cc-close" data-contact-close>关闭名片</button>
+  <div class="cc-stage" data-contact-stage tabindex="-1">
+    <div class="cc-tilt" data-contact-tilt>
+      <article class="cc-card">
+        <a class="cc-download" href="/media/contact/aaron-xu-card.pdf" download
+          aria-label="下载横竖版名片（PDF）" title="下载横竖版名片（PDF）">
+          <Icon name="download-simple" size={20} />
+        </a>
+        <a class="cc-url mono-sm cc-layer-text" href="https://www.xuweinan.com/">xuweinan.com</a>
+        <h2 class="cc-name cc-layer-text" id="contact-card-name">Aaron Xu<span class="cc-dot">.</span></h2>
+        <p class="cc-role cc-layer-text">{profile.title} · UX Engineer</p>
+        <p class="cc-copy cc-layer-text">
+          <span>有合适的机会，或者想聊聊设计、代码和 AI，</span><span>都欢迎来信。</span>
+        </p>
+        <p class="cc-tag cc-layer-text">Design with Code, Think with AI</p>
+        <img
+          class="cc-figure cc-layer-figure"
+          src="/media/contact/aaron-sitting.webp"
+          alt="Aaron 的卡通形象：戴圆框眼镜、穿橙色毛衣，盘腿坐着用笔记本电脑"
+          width="560"
+          height="625"
+          loading="lazy"
+          decoding="async"
+          draggable="false"
+        />
+        <ul class="cc-contacts cc-layer-text" aria-label="联系方式">
+          <li>
+            <a class="cc-item" href={`mailto:${profile.email}`}>
+              <span class="cc-icon"><Icon name="envelope-simple" size={16} /></span>
+              <span class="cc-value cc-mono">{profile.email}</span>
+            </a>
+          </li>
+          <li>
+            <button type="button" class="cc-item" data-copy={wechat} aria-label={`复制微信号 ${wechat}`}>
+              <span class="cc-icon"><Icon name="wechat-logo" size={16} /></span>
+              <span class="cc-value">{wechat}</span>
+              <span class="copy-status cc-status" aria-live="polite"></span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="cc-item" data-copy={xhs} aria-label={`复制小红书号 ${xhs}`}>
+              <span class="cc-icon"><Icon name="book" size={16} /></span>
+              <span class="cc-value">{xhs}</span>
+              <span class="copy-status cc-status" aria-live="polite"></span>
+            </button>
+          </li>
+          <li>
+            <a class="cc-item" href={github.href} target="_blank" rel="noopener">
+              <span class="cc-icon"><Icon name="github-logo" size={16} /></span>
+              <span class="cc-value">{github.label}</span>
+            </a>
+          </li>
+        </ul>
+      </article>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  import VanillaTilt from 'vanilla-tilt';
+
+  type TiltInstance = {
+    destroy(): void;
+    removeEventListeners(): void;
+    updateCall: number | null;
+    transitionTimeout?: number;
+  };
+  type TiltEl = HTMLElement & { vanillaTilt?: TiltInstance };
+  type OrientationCtor = typeof DeviceOrientationEvent & { requestPermission?: () => Promise<string> };
+
+  const dialog = document.querySelector<HTMLDialogElement>('[data-contact-dialog]');
+  const stage = dialog?.querySelector<HTMLElement>('[data-contact-stage]');
+  const tilt = dialog?.querySelector<TiltEl>('[data-contact-tilt]');
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const coarse = matchMedia('(hover: none) and (pointer: coarse)');
+  const HISTORY_KEY = 'contactCard';
+  let opener: HTMLElement | null = null;
+  let cancelPendingClose = () => {};
+
+  function startTilt() {
+    if (!tilt || reduceMotion.matches || tilt.vanillaTilt) return;
+    VanillaTilt.init(tilt, {
+      max: 3,
+      perspective: 1200,
+      speed: 600,
+      scale: 1,
+      glare: true,
+      'max-glare': 0.14,
+      // 只在卡片周围的感应区（.cc-stage 外扩 --cc-reach）内跟随鼠标；离开感应区后按 speed 缓动回正
+      'full-page-listening': false,
+      'mouse-event-element': stage as unknown as string,
+      reset: true,
+      gyroscope: true,
+      gyroscopeMinAngleX: -20,
+      gyroscopeMaxAngleX: 20,
+      gyroscopeMinAngleY: -20,
+      gyroscopeMaxAngleY: 20,
+    });
+  }
+
+  /** 关闭动画期间：停止跟随鼠标 / 陀螺仪，但保留当前倾斜角度，避免卡片先弹回 0° 再淡出 */
+  function freezeTilt() {
+    const instance = tilt?.vanillaTilt;
+    if (!instance) return;
+    instance.removeEventListeners();
+    if (instance.updateCall !== null) cancelAnimationFrame(instance.updateCall);
+    instance.updateCall = null;
+    clearTimeout(instance.transitionTimeout);
+    // 去掉复位过渡，冻结在当前角度
+    tilt.style.transition = 'none';
+    // destroy() 会再移除一次监听，置空避免重复移除报错
+    instance.removeEventListeners = () => {};
+  }
+
+  function stopTilt() {
+    tilt?.vanillaTilt?.destroy();
+    tilt?.querySelector('.js-tilt-glare')?.remove();
+  }
+
+  /** iOS 13+ 要在用户手势里申请陀螺仪权限；其它平台没有这个方法 */
+  function askOrientation() {
+    const Ctor = (window as unknown as { DeviceOrientationEvent?: OrientationCtor }).DeviceOrientationEvent;
+    if (!coarse.matches || typeof Ctor?.requestPermission !== 'function') return;
+    Ctor.requestPermission().catch(() => {});
+  }
+
+  function openCard(trigger: HTMLElement) {
+    if (!dialog || dialog.open) return;
+    cancelPendingClose();
+    opener = trigger;
+    dialog.classList.remove('is-closing');
+    dialog.showModal();
+    // 打开时把焦点放在卡片外层，避免第一个联系方式直接出现焦点框
+    stage?.focus({ preventScroll: true });
+    history.pushState({ [HISTORY_KEY]: true }, '');
+    startTilt();
+  }
+
+  function finishClose() {
+    cancelPendingClose();
+    if (dialog?.open) dialog.close();
+  }
+
+  /** 关闭：先播缩小淡出，再真正 close。fromHistory 表示由「返回」触发，不再回退历史 */
+  function closeCard(fromHistory = false) {
+    if (!dialog?.open || dialog.classList.contains('is-closing')) return;
+    if (!fromHistory && history.state?.[HISTORY_KEY]) history.back();
+    freezeTilt();
+    if (reduceMotion.matches) {
+      dialog.close();
+      return;
+    }
+    dialog.classList.add('is-closing');
+    const done = (event: AnimationEvent) => {
+      if (event.target === stage) finishClose();
+    };
+    dialog.addEventListener('animationend', done);
+    const timer = window.setTimeout(finishClose, 400);
+    cancelPendingClose = () => {
+      dialog.removeEventListener('animationend', done);
+      window.clearTimeout(timer);
+      cancelPendingClose = () => {};
+    };
+  }
+
+  if (dialog && stage) {
+    // 捕获阶段拦截，先于首页的页内锚点平滑滚动处理
+    document.addEventListener(
+      'click',
+      (event) => {
+        const link = (event.target as Element | null)?.closest<HTMLElement>('[data-contact-card]');
+        if (!link) return;
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        askOrientation();
+        openCard(link);
+      },
+      true,
+    );
+
+    dialog.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      closeCard();
+    });
+
+    dialog.addEventListener('click', (event) => {
+      const target = event.target as Element;
+      if (target.closest('[data-contact-close]') || !target.closest('.cc-card')) closeCard();
+    });
+
+    dialog.addEventListener('close', () => {
+      dialog.classList.remove('is-closing');
+      stopTilt();
+      // 打开它的链接可能在已收起的手机菜单里，那时把焦点交给菜单按钮
+      const target = opener?.checkVisibility?.() === false ? document.getElementById('mobile-nav-toggle') : opener;
+      target?.focus({ preventScroll: true });
+      opener = null;
+    });
+
+    addEventListener('popstate', () => {
+      if (dialog.open) closeCard(true);
+    });
+  }
+</script>
+
+<style>
+  :global(html:has(dialog.contact-card[open])) {
+    overflow: hidden;
+  }
+
+  /* ---------- 弹层与背景 ---------- */
+  .contact-card {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 24px 16px;
+    border: 0;
+    background: transparent;
+    overflow: auto;
+    overscroll-behavior: contain;
+    color: var(--text);
+  }
+
+  .contact-card[open] {
+    display: grid;
+    place-items: center;
+  }
+
+  .contact-card::backdrop {
+    background: color-mix(in oklch, var(--bg) 42%, transparent);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    animation: cc-backdrop-in 0.36s ease both;
+  }
+
+  .contact-card.is-closing::backdrop {
+    animation: cc-backdrop-out 0.26s ease-in both;
+  }
+
+  .cc-stage {
+    outline: none;
+    animation: cc-in 0.48s var(--ease-out) both;
+  }
+
+  /* 鼠标设备：.cc-stage 向外扩出一圈透明感应区，用负 margin 抵消，不改变布局。
+     鼠标进入感应区才倾斜，离开就回正；点「联系我」时鼠标在感应区外，卡片不会一出现就倾斜 */
+  @media (hover: hover) and (pointer: fine) {
+    .cc-stage {
+      --cc-reach: 80px;
+      padding: var(--cc-reach);
+      margin: calc(var(--cc-reach) * -1);
+    }
+  }
+
+  .contact-card.is-closing .cc-stage {
+    animation: cc-out 0.24s ease-in both;
+  }
+
+  .cc-close {
+    position: fixed;
+    top: 16px;
+    left: 16px;
+    z-index: 1;
+    padding: 10px 16px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .cc-close:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* ---------- 倾斜容器：vanilla-tilt 只改它的 transform ---------- */
+  .cc-tilt {
+    position: relative;
+    border-radius: var(--radius-media);
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+
+  /* 反光层由 vanilla-tilt 插入，圆角要跟着卡片 */
+  .cc-tilt :global(.js-tilt-glare) {
+    border-radius: var(--radius-media);
+  }
+
+  /* ---------- 卡片：横版（默认） ---------- */
+  .cc-card {
+    position: relative;
+    box-sizing: border-box;
+    width: 720px;
+    height: 432px;
+    padding: 40px 44px 36px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 262px;
+    grid-template-rows: auto auto auto 1fr auto auto auto;
+    grid-template-areas:
+      'url  fig'
+      'name fig'
+      'role fig'
+      '.    fig'
+      'copy fig'
+      'tag  fig'
+      'contacts contacts';
+    column-gap: 24px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-media);
+    background-color: var(--surface);
+    background-image: radial-gradient(color-mix(in oklch, var(--border) 35%, transparent) 1px, transparent 1.4px);
+    background-size: 16px 16px;
+    background-position: 8px 8px;
+    box-shadow: var(--shadow-card);
+    transform-style: preserve-3d;
+  }
+
+  /* 分层：越靠前 translateZ 越大，倾斜时产生视差 */
+  .cc-layer-text {
+    transform: translateZ(26px);
+  }
+
+  .cc-layer-figure {
+    transform: translateZ(44px);
+  }
+
+  .cc-download {
+    position: absolute;
+    top: var(--card-action-inset);
+    right: var(--card-action-inset);
+    /* preserve-3d 下仅靠 z-index 无法盖过前移 44px 的插画。 */
+    transform: translateZ(46px);
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    color: var(--text-2);
+    cursor: pointer;
+    transition: opacity 150ms ease;
+  }
+
+  /* 圆形反馈不裁掉 44 × 44 的方形热区。 */
+  .cc-download::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: var(--radius-pill);
+    transition: background-color 150ms ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
+    .cc-card:not(:hover) .cc-download:not(:focus-visible) {
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+
+  .cc-download:hover,
+  .cc-download:focus-visible {
+    color: var(--accent-strong);
+  }
+
+  .cc-download:is(:hover, :focus-visible)::before {
+    background: var(--surface-accent);
+  }
+
+  .cc-download:active::before {
+    background: var(--accent-border);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cc-download, .cc-download::before { transition: none; }
+  }
+
+  .cc-name {
+    grid-area: name;
+    margin: 0;
+    font-size: 56px;
+    line-height: 1;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .cc-dot {
+    color: var(--accent-strong);
+  }
+
+  .cc-role {
+    grid-area: role;
+    margin-top: 10px;
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--text-2);
+  }
+
+  .cc-copy {
+    grid-area: copy;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text-2);
+  }
+
+  .cc-copy span {
+    display: block;
+  }
+
+  .cc-tag,
+  .cc-mono {
+    font-family: var(--font-mono);
+  }
+
+  .cc-tag {
+    grid-area: tag;
+    margin: 10px 0 24px;
+    font-size: 12px;
+    letter-spacing: 0.05em;
+    color: var(--text-mono);
+  }
+
+  .cc-url {
+    grid-area: url;
+    justify-self: start;
+    align-self: flex-start;
+    margin-bottom: 8px;
+    color: var(--text-mono);
+    transition: color 0.2s ease;
+  }
+
+  :global([data-theme='dark']) .cc-figure {
+    filter: url(#sticker-outline);
+  }
+
+  .cc-figure {
+    grid-area: fig;
+    align-self: center;
+    justify-self: end;
+    width: 256px;
+    height: auto;
+    margin-bottom: 10px;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  .cc-contacts {
+    grid-area: contacts;
+    margin: 0;
+    padding: 16px 0 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    justify-content: space-between;
+    gap: 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  .cc-item {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+    transition: color 0.2s ease, transform 0.15s var(--ease-out);
+  }
+
+  .cc-icon {
+    flex: none;
+    width: 16px;
+    display: inline-flex;
+    justify-content: center;
+    color: var(--text-2);
+    transition: color 0.2s ease;
+  }
+
+  .cc-contacts li:first-child .cc-icon {
+    margin-left: -1px;
+  }
+
+  .cc-value.cc-mono {
+    font-size: 13px;
+  }
+
+  /* 复制成功：在条目上方冒一个「已复制」 */
+  .cc-status:empty {
+    display: none;
+  }
+
+  .cc-status {
+    position: absolute;
+    left: 30px;
+    bottom: calc(100% - 4px);
+    padding: 2px 8px;
+    border-radius: var(--radius-btn);
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .cc-item:active,
+  .cc-url:active {
+    color: var(--accent-strong);
+    transform: scale(0.98);
+  }
+
+  .cc-item:active .cc-icon {
+    color: var(--accent-strong);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .cc-item:hover,
+    .cc-url:hover,
+    .cc-item:hover .cc-icon {
+      color: var(--accent-strong);
+    }
+  }
+
+  /* ---------- 竖版：窄屏或矮屏 ---------- */
+  @media (max-width: 799px), (max-height: 519px) {
+    .cc-card {
+      display: flex;
+      flex-direction: column;
+      width: min(360px, calc(100vw - 32px));
+      height: auto;
+      aspect-ratio: 2 / 3;
+      padding: 36px 28px;
+    }
+
+    .cc-url {
+      position: absolute;
+      left: 28px;
+      bottom: 28px;
+      margin: 0;
+    }
+
+    .cc-name {
+      font-size: 40px;
+    }
+
+    .cc-role {
+      margin-top: 8px;
+    }
+
+    .cc-tag {
+      order: 1;
+      margin: 8px 0 0;
+    }
+
+    .cc-copy {
+      order: 2;
+      margin-top: 20px;
+    }
+
+    .cc-contacts {
+      order: 3;
+      margin-top: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .cc-item {
+      min-height: 44px;
+      font-size: 15px;
+    }
+
+    .cc-value.cc-mono {
+      font-size: 14px;
+    }
+
+    /* 竖版让插画与卡面共面，避免透视放大后裁切线越过右边框。 */
+    .cc-figure {
+      position: absolute;
+      right: -6%;
+      bottom: 28px;
+      width: 56%;
+      margin: 0;
+      transform: none;
+      clip-path: inset(-10% calc(100% * 6 / 56) -10% -10%);
+    }
+  }
+
+  /* ---------- 动效 ---------- */
+  @keyframes cc-in {
+    from {
+      opacity: 0;
+      transform: translateY(28px) scale(0.94);
+    }
+  }
+
+  @keyframes cc-out {
+    to {
+      opacity: 0;
+      transform: scale(0.9);
+    }
+  }
+
+  @keyframes cc-backdrop-in {
+    from {
+      opacity: 0;
+      -webkit-backdrop-filter: blur(0);
+      backdrop-filter: blur(0);
+    }
+  }
+
+  @keyframes cc-backdrop-out {
+    to {
+      opacity: 0;
+      -webkit-backdrop-filter: blur(0);
+      backdrop-filter: blur(0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .contact-card::backdrop,
+    .cc-stage,
+    .contact-card.is-closing::backdrop,
+    .contact-card.is-closing .cc-stage {
+      animation: none;
+    }
+
+    .cc-item,
+    .cc-url {
+      transition: color 0.2s ease;
+    }
+
+    .cc-item:active,
+    .cc-url:active {
+      transform: none;
+    }
+  }
+</style>

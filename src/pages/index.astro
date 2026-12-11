@@ -1027,6 +1027,15 @@ const badgeTone = { dark: 'badge-dark', accent: 'badge-accent' } as const;
     text-overflow: ellipsis;
   }
 
+  /* Rive 导出的浅灰描边碎片在深色背景上会显出白边。 */
+  :global([data-theme='dark']) .hero-art :global(path[fill="#d7d6d3"]) {
+    fill: var(--bg);
+  }
+
+  :global([data-theme='dark']) .hero-art {
+    filter: url(#sticker-outline);
+  }
+
   .hero-art {
     position: relative;
     width: 100%;

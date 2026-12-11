@@ -9,6 +9,7 @@
 
   --bg: oklch(0.972 0.004 264);
   --surface: oklch(1 0 0);
+  --sticker-outline: oklch(1 0 0);
   --surface-2: oklch(0.975 0.003 264);
   --surface-accent: oklch(0.975 0.016 262);
   --border: oklch(0.9 0.005 264);
@@ -58,6 +59,7 @@
   --w-prose: 780px;
   --post-head-gap: clamp(24px, 3vw, 32px);
   --post-intro-gap: 24px;
+  --card-action-inset: 16px;
   /* 左右安全边距:任何视口下内容与屏幕边缘的最小间距(随屏宽增大) */
   --gutter: clamp(24px, 5vw, 64px);
   --pad-x: var(--gutter); /* 兼容旧引用 */

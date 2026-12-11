@@ -30,6 +30,7 @@
     "test:wardrobe": "node --test tests/wardrobe-core.test.mjs tests/wardrobe-wake-lock.test.mjs tests/wardrobe-worker.test.mjs",
     "check:wardrobe": "tsc -p tsconfig.wardrobe.json && npm run test:wardrobe",
     "test:ninja": "node --test tests/flying-ninja-cat/*.test.cjs",
+    "build:card": "astro build && node scripts/build-card-pdf.mjs",
     "build:resume": "astro build && node scripts/build-resume-pdf.mjs",
     "build:blog": "node scripts/blog/vendor.mjs",
     "blog:set-key": "node scripts/blog/credentials.mjs",
@@ -51,6 +52,7 @@
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "remark-cjk-friendly": "2.3.4",
+    "vanilla-tilt": "1.8.1",
     "vditor": "^4.0.1"
   },
   "devDependencies": {
