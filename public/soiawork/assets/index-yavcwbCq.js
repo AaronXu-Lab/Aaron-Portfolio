@@ -1,0 +1,1 @@
+import{j as n}from"./base-BEzcFFWc.js";import{s as e}from"./index-BjzU43TE.js";function d({open:i,onOpenChange:o,onSecondaryAction:s,onPrimaryAction:c,text:a}){return n.jsx(e,{closeLabel:a("cancel"),open:i,onOpenChange:o,title:a("unsaved_changes"),secondaryAction:{label:a("cancel"),onClick:s},primaryAction:{label:a("dialog_discard"),onClick:c}})}export{d as D};

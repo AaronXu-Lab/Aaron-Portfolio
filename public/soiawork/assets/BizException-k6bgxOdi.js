@@ -1,1 +1,0 @@
-class n extends Error{constructor(r,t,s=!1,e){super(t),this.code=r,this.retryAfterSeconds=e,this.notInformErrorByDefault=s}toJSON(){return{code:this.code,message:this.message,stack:this.stack,notInformErrorByDefault:this.notInformErrorByDefault}}}export{n as B};

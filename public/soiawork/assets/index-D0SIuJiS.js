@@ -1,0 +1,1 @@
+import{u as r,j as e,h as i}from"./base-BEzcFFWc.js";function o({onGuided:s,onManual:t}){const{t:n}=r();return e.jsxs(e.Fragment,{children:[e.jsx(i.Item,{onClick:s,children:n("design_wiki.create.guided")}),e.jsx(i.Item,{onClick:t,children:n("design_wiki.create.manual")})]})}export{o as K};

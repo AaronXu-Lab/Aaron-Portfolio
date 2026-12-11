@@ -1,1 +1,0 @@
-import{r as o}from"./random-C6Fl5h8T.js";const r="axo.iam.device-id";let e="";function c(){if(e)return e;try{const t=window.localStorage.getItem(r);if(t)return e=t,t}catch{}e=`web_${o()}`;try{window.localStorage.setItem(r,e)}catch{}return e}export{c as g};

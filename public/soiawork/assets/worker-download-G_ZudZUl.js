@@ -1,1 +1,0 @@
-import{p as n}from"./http-client-CUdqOwt3.js";async function e(o,a){const r=await n("/manager/api/worker-installers/download-url",{platform:o,arch:a});if(!r)throw new Error("未获取到 Worker 安装包下载地址");return r}export{e as g};

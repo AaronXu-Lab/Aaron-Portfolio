@@ -1,0 +1,1 @@
+import{g as e}from"./main-DkT5OO-t.js";async function a(t){return e("/manager/api/authorization/current-context",{headers:{"X-Json-Naming":"camel"},signal:t},{autoTransformJson:!1,includeAgentRoute:!1})}export{a as g};
