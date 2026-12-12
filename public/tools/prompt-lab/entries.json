@@ -188,5 +188,15 @@
     "date": "2026-11-23",
     "promptVersion": "pelican-v1",
     "entry": "entries/gemini-4-carbon-high-pelican-run-01/index.html"
+  },
+  {
+    "id": "gpt-6-3-astra-high-pelican-run-01",
+    "model": "GPT-6.3 Astra",
+    "version": "未提供",
+    "reasoningEffort": "High",
+    "title": "雪峰追星 · Powder Dash",
+    "date": "2026-12-11",
+    "promptVersion": "pelican-v1",
+    "entry": "entries/gpt-6-3-astra-high-pelican-run-01/index.html"
   }
 ]
