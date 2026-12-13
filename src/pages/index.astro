@@ -56,7 +56,6 @@ const visibleJobs = jobs.filter((j) => !j.draft);
 const hasExtraJobs = visibleJobs.some((j) => !j.core);
 
 /* ---------- 01 精选作品 / 02 造物：数据与 /work/、/products/ 共用，见 src/data/showcase.ts ---------- */
-const SKILL_INTRO_POST = '/blog/how-i-write-agent-skills/';
 const homeSkillDescriptions: Record<string, string> = {
   'aw-ux-info-redundancy-audit': '找出重复信息并建议精简',
   'aw-canvas-design': '在可交互画布上串起页面流程',
@@ -371,7 +370,7 @@ const badgeTone = { dark: 'badge-dark', accent: 'badge-accent' } as const;
         </ul>
       </div>
 
-      <!-- Skill：只放一行（3 个代表 + 一格「查看全部」），下面是介绍文章的链接（文章目前是占位稿，写好后用 add:post --force 覆盖） -->
+      <!-- Skill：只放一行（3 个代表 + 一格「查看全部」） -->
       <div class="lab-group">
         <h3 class="group-title reveal">Skill</h3>
         <ul class="skill-strip reveal" role="list">
@@ -390,7 +389,6 @@ const badgeTone = { dark: 'badge-dark', accent: 'badge-accent' } as const;
           }
           <li class="skill-more">
             <TextLink href="/skills/">查看全部 {agentSkills.length} 个 Skill</TextLink>
-            <TextLink href={SKILL_INTRO_POST}>不知道怎么用？</TextLink>
           </li>
         </ul>
       </div>
