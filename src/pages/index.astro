@@ -98,10 +98,12 @@ const badgeTone = { dark: 'badge-dark', accent: 'badge-accent' } as const;
       <div class="hero-body">
         <div class="hero-left">
           <p class="hero-intro reveal" style="--d:.12s">
-            从 OPPO 的手机系统、小鹏汇天的飞行汽车座舱，再到 flomo，我一直站在设计和工程中间，让想法更快、更准确地变成产品。
+            我从交互出身，喜欢并擅长做创新项目，例如万物互联、AI 工作台。<br />
+            设计+代码双修，让我更容易看清技术背后的原理和边界，再从用户体验出发，做出优质的设计。<br />
+            工作之外我也会自己做些东西，比如漫画阅读器、Figma 插件，还有一些平时用得上的小工具。
           </p>
           <div class="hero-chat reveal" style="--d:.16s">
-            <TextLink href="#contact">想一起做点什么？来聊聊</TextLink>
+            <TextLink href="#contact" data-contact-card>想一起做点什么？来聊聊</TextLink>
           </div>
           <ul class="proofs" role="list">
             {
@@ -1048,6 +1050,19 @@ const badgeTone = { dark: 'badge-dark', accent: 'badge-accent' } as const;
     display: block;
     width: 100%;
     height: 100%;
+  }
+
+  @media (width > 900px) {
+    .hero-body {
+      container-type: inline-size;
+      grid-template-columns: minmax(0, 1fr) min(640px, 66svh, 62%);
+    }
+
+    /* 介绍借用插图左上方的留白，卡片仍在原列内。 */
+    .hero-intro {
+      width: min(567px, 54cqw);
+      min-width: 100%;
+    }
   }
 
   @media (max-width: 900px) {

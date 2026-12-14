@@ -1,0 +1,1185 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>Aaron Xu · Showreel 15s</title>
+<!--
+  15 秒作品集动效短片。整片由 render(t) 一个纯函数驱动：给定时间 t（秒）就能画出确定的一帧，
+  所以既能在浏览器里实时播放（直接打开本页），也能被 render.mjs 逐帧截图合成 MP4。
+  叙事主线：一个品牌蓝的「原子」贯穿全片
+    点 → 线 → ease-out 曲线 → 曲线上的小球 → 色板 → 按钮 → 收束成点 → 名字后面的句点。
+-->
+<style>
+  @font-face {
+    font-family: 'Inter V';
+    src: url('/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2');
+    font-weight: 100 900;
+  }
+  @font-face {
+    font-family: 'JB Mono';
+    src: url('/node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2');
+    font-weight: 100 800;
+  }
+  :root {
+    --sans: 'Inter V', 'PingFang SC', sans-serif;
+    --mono: 'JB Mono', 'PingFang SC', monospace;
+    --coral: oklch(0.66 0.19 22);
+  }
+  html, body { margin: 0; background: #0b0c10; overflow: hidden; }
+  body.preview { display: grid; place-items: center; height: 100vh; }
+  #frame { width: 1920px; height: 1080px; transform-origin: 0 0; }
+  body.preview #frame { transform-origin: 50% 50%; }
+  #stage {
+    position: relative; width: 1920px; height: 1080px; overflow: hidden;
+    font-family: var(--sans); color: var(--fg); background: var(--bg-dark);
+    -webkit-font-smoothing: antialiased; font-kerning: normal;
+    font-feature-settings: 'cv11', 'ss01', 'tnum' 0;
+  }
+  .a { position: absolute; left: 0; top: 0; transform-origin: 50% 50%; }
+  #world { position: absolute; inset: 0; transform-origin: 960px 540px; }
+  svg.layer { position: absolute; left: 0; top: 0; overflow: visible; }
+  .mono { font-family: var(--mono); }
+
+  /* 主题翻转：从点击点扩散的浅色圆 */
+  #flip { border-radius: 50%; background: var(--bg-light); }
+  #vignette {
+    position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 55%, oklch(0 0 0 / 0.42) 100%);
+  }
+
+  /* 标题：逐字从遮罩中升起 */
+  .headline { font-size: 46px; font-weight: 640; letter-spacing: 0.01em; white-space: nowrap; line-height: 1.3; }
+  .hm { display: inline-block; overflow: hidden; vertical-align: top; }
+  .hc { display: inline-block; }
+
+  /* HUD */
+  .hud { font-family: var(--mono); font-size: 14px; letter-spacing: 0.14em; color: var(--fg3); white-space: nowrap; line-height: 1; }
+  .hud b { color: var(--fg); font-weight: 600; }
+  .crop { width: 22px; height: 22px; border-color: var(--fg3); border-style: solid; border-width: 0; opacity: 0.7; }
+
+  #dot { border-radius: 999px; background: var(--accent); }
+  .ring { border-radius: 50%; border: 1.5px solid var(--accent); }
+  #token { font-family: var(--mono); font-size: 28px; white-space: pre; letter-spacing: 0.01em; }
+  .caret { display: inline-block; width: 2px; height: 1.1em; vertical-align: -0.18em; background: var(--accent); margin-left: 2px; }
+
+  #ball { border-radius: 999px; background: var(--accent); }
+  .mover { width: 72px; height: 72px; border-radius: 20px; }
+  .rowlabel { font-family: var(--mono); font-size: 15px; letter-spacing: 0.04em; color: var(--fg3); white-space: nowrap; }
+
+  .col { width: 118px; height: 1080px; transform-origin: 50% 0; }
+  .sw { width: 118px; height: 118px; border-radius: 12px; }
+  .tlabel { font-family: var(--mono); font-size: 13px; color: var(--fg3); white-space: nowrap; letter-spacing: 0.02em; }
+  .glabel { font-family: var(--mono); font-size: 14px; color: var(--fg2); white-space: nowrap; letter-spacing: 0.1em; }
+  .rad { width: 118px; height: 118px; display: grid; place-items: center; font-family: var(--mono); font-size: 26px; color: var(--fg2); }
+  .aa { font-weight: 600; line-height: 1; white-space: nowrap; color: var(--fg); letter-spacing: -0.02em; }
+  .sp { transform-origin: 50% 100%; border-radius: 2px; }
+
+  /* 卡片 */
+  #card { width: 680px; height: 420px; }
+  #cardBg { position: absolute; inset: 0; border-radius: 24px; background: var(--surface); border: 1px solid var(--line); }
+  .ci { position: absolute; }
+  #icon { width: 56px; height: 56px; border-radius: 14px; background: linear-gradient(145deg, oklch(0.74 0.15 255), oklch(0.5 0.21 268)); display: grid; place-items: center; }
+  #title { font-size: 30px; font-weight: 650; letter-spacing: -0.015em; line-height: 1.2; white-space: nowrap; }
+  #sub { font-size: 17px; color: var(--fg2); line-height: 1.4; white-space: nowrap; }
+  .stat b { display: block; font-size: 50px; font-weight: 640; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .stat span { display: block; margin-top: 8px; font-family: var(--mono); font-size: 14px; color: var(--fg3); letter-spacing: 0.04em; }
+  #btn { left: 460px; top: 328px; width: 180px; height: 52px; border-radius: 5px; background: var(--accent); color: oklch(0.99 0 0); font-size: 17px; font-weight: 600; overflow: hidden; }
+  #btn .bl { position: absolute; inset: 0; display: grid; place-items: center; white-space: nowrap; }
+  #rip { border-radius: 50%; background: oklch(1 0 0 / 0.35); }
+  #status { left: 40px; top: 334px; width: 380px; }
+  #status .st { font-family: var(--mono); font-size: 14px; color: var(--fg3); letter-spacing: 0.04em; white-space: nowrap; position: absolute; left: 0; top: 0; }
+  #bar { position: absolute; left: 0; top: 30px; width: 360px; height: 4px; border-radius: 2px; background: color-mix(in oklch, var(--fg) 10%, transparent); overflow: hidden; }
+  #barFill { height: 100%; width: 100%; background: var(--accent); transform-origin: 0 50%; }
+
+  /* 选中态 + 标注 */
+  #sel { position: absolute; inset: -1px; border: 2px solid var(--accent); border-radius: 25px; }
+  .hd { position: absolute; width: 11px; height: 11px; background: oklch(1 0 0); border: 2px solid var(--accent); border-radius: 2px; margin: -6.5px 0 0 -6.5px; }
+  #sizeTag { position: absolute; left: 50%; top: 100%; margin-top: 14px; padding: 5px 10px; border-radius: 5px; background: var(--accent); color: oklch(0.99 0 0); font-family: var(--mono); font-size: 15px; white-space: nowrap; }
+  .rl { background: var(--coral); }
+  .rlTag { padding: 2px 7px; border-radius: 4px; background: var(--coral); color: oklch(0.99 0 0); font-family: var(--mono); font-size: 14px; line-height: 1.3; white-space: nowrap; }
+
+  /* 代码面板 */
+  #code { width: 820px; height: 480px; border-radius: 20px; background: oklch(0.205 0.012 264); border: 1px solid oklch(0.3 0.012 264); overflow: hidden; }
+  #codeHead { height: 54px; border-bottom: 1px solid oklch(0.27 0.012 264); display: flex; align-items: center; gap: 9px; padding: 0 24px; }
+  #codeHead i { width: 12px; height: 12px; border-radius: 50%; background: oklch(0.36 0.012 264); }
+  #codeHead span { margin-left: 18px; font-family: var(--mono); font-size: 15px; color: oklch(0.72 0.012 264); letter-spacing: 0.02em; }
+  #codeBody { position: absolute; left: 0; top: 54px; right: 0; padding: 30px 0 0; font-family: var(--mono); font-size: 23px; line-height: 44px; white-space: pre; }
+  .cl { position: relative; height: 44px; padding-left: 96px; color: oklch(0.88 0.004 264); }
+  .cl .ln { position: absolute; left: 0; width: 64px; text-align: right; color: oklch(0.42 0.012 264); }
+  .cl .hl { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: oklch(0.7 0.15 262 / 0.16); border-left: 3px solid oklch(0.7 0.15 262); }
+  .k-sel { color: oklch(0.82 0.11 200); }
+  .k-p { color: oklch(0.6 0.012 264); }
+  .k-prop { color: oklch(0.9 0.004 264); }
+  .k-num { color: oklch(0.83 0.13 75); }
+  .k-fn { color: oklch(0.7 0.012 264); }
+  .k-var { color: oklch(0.78 0.13 262); }
+  .k-kw { color: oklch(0.8 0.12 320); }
+  .ccaret { display: inline-block; width: 2px; height: 26px; vertical-align: -5px; background: oklch(0.78 0.13 262); }
+
+  /* 署名 */
+  #mark { font-size: 212px; font-weight: 690; letter-spacing: -0.052em; line-height: 1.1; white-space: nowrap; color: var(--fg); }
+  #mark .hm { padding: 0 0.02em; margin: 0 -0.02em; }
+  #tagline { font-size: 38px; white-space: nowrap; line-height: 1.3; }
+  #tagline .hm { vertical-align: top; padding-bottom: 0.2em; margin-bottom: -0.2em; }
+  #url { font-family: var(--mono); font-size: 19px; letter-spacing: 0.16em; color: var(--accent); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="frame"><div id="stage">
+  <div id="flip" class="a"></div>
+  <div id="vignette"></div>
+  <div id="world"></div>
+  <div id="hudLayer" class="a" style="width:1920px;height:1080px"></div>
+</div></div>
+
+<script>
+/* ============================================================
+   工具函数
+   ============================================================ */
+const W = 1920, H = 1080, CX = 960, CY = 540, FPS = 60, DURATION = 15;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const P = (t, s, d) => clamp((t - s) / d);
+const L = (a, b, k) => a + (b - a) * k;
+const E = {
+  out2: (x) => 1 - (1 - x) * (1 - x),
+  out3: (x) => 1 - Math.pow(1 - x, 3),
+  out4: (x) => 1 - Math.pow(1 - x, 4),
+  in2: (x) => x * x,
+  in3: (x) => x * x * x,
+  inOut2: (x) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2),
+  inOut3: (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2),
+  expoOut: (x) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x)),
+  expoIn: (x) => (x <= 0 ? 0 : Math.pow(2, 10 * x - 10)),
+  expoInOut: (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x < 0.5 ? Math.pow(2, 20 * x - 10) / 2 : (2 - Math.pow(2, -20 * x + 10)) / 2),
+};
+/** CSS cubic-bezier 求解：返回 f(x)=y，并暴露 solve(x)=参数 s */
+function cubicBezier(x1, y1, x2, y2) {
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+  const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+  const sx = (s) => ((ax * s + bx) * s + cx) * s;
+  const sy = (s) => ((ay * s + by) * s + cy) * s;
+  const solve = (x) => {
+    let lo = 0, hi = 1, s = x;
+    for (let i = 0; i < 40; i++) { s = (lo + hi) / 2; if (sx(s) < x) lo = s; else hi = s; }
+    return s;
+  };
+  const f = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : sy(solve(x)));
+  return f;
+}
+const brand = cubicBezier(0.22, 1, 0.36, 1); // 站点的 --ease-out
+E.brand = brand;
+/** 阻尼弹簧（解析解），dt 秒 */
+function spring(dt, f = 2.4, z = 0.42) {
+  if (dt <= 0) return 0;
+  const w = 2 * Math.PI * f, wd = w * Math.sqrt(1 - z * z);
+  return 1 - Math.exp(-z * w * dt) * (Math.cos(wd * dt) + ((z * w) / wd) * Math.sin(wd * dt));
+}
+function hash(a, b) {
+  let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+const pad = (n, l = 2) => String(n).padStart(l, '0');
+
+/* ---------- DOM 构建 ---------- */
+const stage = document.getElementById('stage');
+const world = document.getElementById('world');
+const hudLayer = document.getElementById('hudLayer');
+function mk(tag, parent, cls, css, html) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (css) Object.assign(e.style, css);
+  if (html != null) e.innerHTML = html;
+  (parent || world).appendChild(e);
+  return e;
+}
+const NS = 'http://www.w3.org/2000/svg';
+function sv(tag, parent, attrs) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  parent.appendChild(e);
+  return e;
+}
+/** 通用变换：x/y 为元素左上角落点 */
+function put(e, { x = 0, y = 0, s = 1, sx, sy, r = 0, o = 1, blur = 0 } = {}) {
+  e.style.transform = `translate(${x}px,${y}px) rotate(${r}deg) scale(${sx ?? s},${sy ?? s})`;
+  e.style.opacity = o;
+  e.style.visibility = o <= 0.002 ? 'hidden' : 'visible';
+  e.style.filter = blur > 0.05 ? `blur(${blur}px)` : 'none';
+}
+const show = (e, v) => (e.style.visibility = v ? 'visible' : 'hidden');
+
+/* ---------- 主题（深 → 浅，oklch 逐分量插值） ---------- */
+const DARK = {
+  bg: [0.155, 0.012, 264], surface: [0.215, 0.012, 264], line: [0.31, 0.012, 264],
+  fg: [0.95, 0.003, 264], fg2: [0.74, 0.012, 264], fg3: [0.56, 0.012, 264], accent: [0.7, 0.15, 262],
+};
+const LIGHT = {
+  bg: [0.972, 0.004, 264], surface: [1, 0, 264], line: [0.9, 0.005, 264],
+  fg: [0.24, 0.012, 264], fg2: [0.46, 0.012, 264], fg3: [0.58, 0.012, 264], accent: [0.58, 0.18, 262],
+};
+const ok = (v, a) => `oklch(${v[0].toFixed(4)} ${v[1].toFixed(4)} ${v[2]}${a != null ? ' / ' + a : ''})`;
+function applyTheme(m) {
+  const rs = stage.style;
+  for (const k in DARK) {
+    const v = DARK[k].map((d, i) => L(d, LIGHT[k][i], m));
+    rs.setProperty('--' + k, ok(v));
+  }
+  rs.setProperty('--bg-dark', ok(DARK.bg));
+  rs.setProperty('--bg-light', ok(LIGHT.bg));
+}
+
+/* ============================================================
+   场景搭建
+   ============================================================ */
+const SCENES = [
+  { t: 0, n: '01', name: 'TOKEN' },
+  { t: 2.4, n: '02', name: 'MOTION' },
+  { t: 4.9, n: '03', name: 'SYSTEM' },
+  { t: 7.95, n: '04', name: 'PRODUCT' },
+  { t: 10.15, n: '05', name: 'CODE' },
+  { t: 12.2, n: '06', name: 'SIGNATURE' },
+];
+
+/* ---------- 网格列（12 栏，边距 120，栏宽 118，间距 24） ---------- */
+const colX = (i) => 120 + i * 142;
+const cols = [];
+for (let i = 0; i < 12; i++) cols.push(mk('div', world, 'a col', { left: colX(i) + 'px' }));
+
+/* ---------- S2 曲线层（SVG） ---------- */
+const svgBack = sv('svg', world, { class: 'layer', width: W, height: H, viewBox: `0 0 ${W} ${H}` });
+const gBox = sv('g', svgBack, {});
+const boxFrame = sv('rect', gBox, { fill: 'none', 'stroke-dasharray': '4 8', 'stroke-width': 1.2 });
+const gridLines = [];
+for (let i = 1; i < 4; i++) {
+  gridLines.push(sv('line', gBox, { 'stroke-width': 1 }), sv('line', gBox, { 'stroke-width': 1 }));
+}
+const axisX = sv('line', gBox, { 'stroke-width': 1.5 });
+const axisY = sv('line', gBox, { 'stroke-width': 1.5 });
+const boxTitle = sv('text', gBox, { 'font-family': 'JB Mono', 'font-size': 19, 'letter-spacing': '0.02em' });
+const boxTag = sv('text', gBox, { 'font-family': 'JB Mono', 'font-size': 15, 'letter-spacing': '0.08em', 'text-anchor': 'end' });
+const axT = sv('text', gBox, { 'font-family': 'JB Mono', 'font-size': 14, 'text-anchor': 'end', 'letter-spacing': '0.08em' });
+const axP = sv('text', gBox, { 'font-family': 'JB Mono', 'font-size': 14, 'letter-spacing': '0.08em' });
+axT.textContent = 'TIME →';
+axP.textContent = 'PROGRESS';
+const handle1 = sv('line', svgBack, { 'stroke-width': 1.5 });
+const handle2 = sv('line', svgBack, { 'stroke-width': 1.5 });
+const curve = sv('path', svgBack, { fill: 'none', 'stroke-linecap': 'round' });
+const clip = sv('clipPath', sv('defs', svgBack, {}), { id: 'hlClip' });
+const clipRect = sv('rect', clip, {});
+const curveHi = sv('path', svgBack, { fill: 'none', 'stroke-linecap': 'round', 'stroke-width': 4, 'clip-path': 'url(#hlClip)' });
+const guideX = sv('line', svgBack, { 'stroke-width': 1.2, 'stroke-dasharray': '3 5' });
+const guideY = sv('line', svgBack, { 'stroke-width': 1.2, 'stroke-dasharray': '3 5' });
+const cp1 = sv('rect', svgBack, { width: 14, height: 14, rx: 2, 'stroke-width': 2 });
+const cp2 = sv('rect', svgBack, { width: 14, height: 14, rx: 2, 'stroke-width': 2 });
+const cp1t = sv('text', svgBack, { 'font-family': 'JB Mono', 'font-size': 15 });
+const cp2t = sv('text', svgBack, { 'font-family': 'JB Mono', 'font-size': 15 });
+cp1t.textContent = '(0.22, 1)';
+cp2t.textContent = '(0.36, 1)';
+const readT = sv('text', svgBack, { 'font-family': 'JB Mono', 'font-size': 17 });
+const readP = sv('text', svgBack, { 'font-family': 'JB Mono', 'font-size': 17 });
+
+/* S2 轨道：linear 对比 ease-out，逐帧刻度展示 spacing */
+const TRACK_X0 = 960, TRACK_L = 760, ROWS = [
+  { y: 452, name: 'linear', f: (x) => x, accent: false },
+  { y: 676, name: '--ease-out', f: brand, accent: true },
+];
+const TICKS = 24;
+const gTrack = sv('g', svgBack, {});
+for (const row of ROWS) {
+  row.line = sv('line', gTrack, { 'stroke-width': 1.5 });
+  row.ticks = [];
+  for (let i = 0; i <= TICKS; i++) row.ticks.push(sv('line', gTrack, { 'stroke-width': 2, 'stroke-linecap': 'round' }));
+  row.label = mk('div', world, 'a rowlabel', null, row.name);
+  row.count = mk('div', world, 'a rowlabel', null, '24 frames');
+  row.ghosts = [];
+  for (let k = 0; k < 4; k++) row.ghosts.push(mk('div', world, 'a mover'));
+  row.mover = mk('div', world, 'a mover');
+}
+
+/* ---------- S1：点、涟漪、token ---------- */
+const rings = [mk('div', world, 'a ring'), mk('div', world, 'a ring'), mk('div', world, 'a ring')];
+const dot = mk('div', world, 'a', null);
+dot.id = 'dot';
+const TOKEN = [
+  ['--accent', 'var(--fg2)'], [': ', 'var(--fg3)'], ['oklch(', 'var(--fg)'],
+  ['0.70 0.15 262', 'var(--accent)'], [')', 'var(--fg)'], [';', 'var(--fg3)'],
+];
+const tokenChars = [];
+TOKEN.forEach(([s, c]) => [...s].forEach((ch) => tokenChars.push({ ch, c })));
+const token = mk('div', world, 'a', null);
+token.id = 'token';
+
+/* ---------- 标题 ---------- */
+function makeSplit(parent, text, cls, css) {
+  const wrap = mk('div', parent, cls, css);
+  const chars = [...text].map((ch) => {
+    const m = mk('span', wrap, 'hm');
+    return mk('span', m, 'hc', null, ch === ' ' ? '&nbsp;' : ch);
+  });
+  return { wrap, chars };
+}
+const HEADLINES = [
+  { text: '好的动效，是时间的函数', in: 2.55, out: 4.35 },
+  { text: '系统，让一致成为默认', in: 5.15, out: 6.95 },
+  { text: '细节，决定体验', in: 8.1, out: 9.95 },
+  { text: '设计与代码，说同一种语言', in: 10.35, out: 11.95 },
+].map((h) => ({ ...h, ...makeSplit(world, h.text, 'a headline', { left: '120px', top: '122px' }) }));
+
+/* ---------- S3：token 墙 ---------- */
+const SW_L = [0.96, 0.92, 0.86, 0.78, 0.7, 0.62, 0.55, 0.48, 0.41, 0.34, 0.28, 0.22];
+const SW_C = [0.02, 0.045, 0.075, 0.115, 0.15, 0.175, 0.18, 0.165, 0.14, 0.11, 0.08, 0.05];
+const ROW_A = 318, ROW_B = 566, ROW_C = 806;
+const swatches = SW_L.map((l, i) => {
+  const e = mk('div', world, 'a sw', { background: `oklch(${l} ${SW_C[i]} 262)` });
+  const lab = mk('div', world, 'a tlabel', i === 4 ? { color: 'var(--accent)' } : null, i === 4 ? '0.70 accent' : l.toFixed(2));
+  return { e, lab, x: colX(i), y: ROW_A };
+});
+const gLabels = [
+  mk('div', world, 'a glabel', null, 'COLOR · oklch(L C 262)'),
+  mk('div', world, 'a glabel', null, 'RADIUS'),
+  mk('div', world, 'a glabel', null, 'TYPE · Inter Variable'),
+  mk('div', world, 'a glabel', null, 'SPACE'),
+];
+const RADII = [[5, 'btn'], [12, 'card'], [20, 'media'], [24, 'panel']];
+const rads = RADII.map(([r, n], i) => {
+  const e = mk('div', world, 'a rad', null, String(r));
+  const lab = mk('div', world, 'a tlabel', null, '--radius-' + n);
+  return { e, lab, r, x: colX(i), y: ROW_B };
+});
+const TYPE_SIZES = [14, 20, 28, 40, 56, 84];
+const types = TYPE_SIZES.map((s) => ({ e: mk('div', world, 'a aa', { fontSize: s + 'px' }, 'Aa'), lab: mk('div', world, 'a tlabel', null, String(s)), s }));
+const SPACES = [4, 8, 12, 16, 24, 32, 48, 64, 96];
+const spaces = SPACES.map((s, i) => ({
+  e: mk('div', world, 'a sp', { width: Math.max(s, 6) + 'px', height: s + 'px' }),
+  lab: mk('div', world, 'a tlabel', null, String(s)),
+  s,
+  x: colX(i) + 59 - Math.max(s, 6) / 2,
+}));
+const scan = mk('div', world, 'a', { width: '2px', height: '640px', background: 'var(--accent)' });
+
+/* ---------- 贯穿全片的蓝色「原子」：小球 → 色板 → 按钮 ---------- */
+const ball = mk('div', world, 'a', null);
+ball.id = 'ball';
+
+/* ---------- S4：卡片 ---------- */
+const CARD = { x: 620, y: 330, w: 680, h: 420 };
+const card = mk('div', world, 'a', null);
+card.id = 'card';
+const cardBg = mk('div', card, null);
+cardBg.id = 'cardBg';
+const icon = mk('div', card, 'ci', { left: '40px', top: '40px' },
+  `<svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="white" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+     <rect x="3" y="3" width="15" height="15" rx="3.5" opacity=".55"/><rect x="12" y="12" width="15" height="15" rx="3.5"/>
+   </svg>`);
+icon.id = 'icon';
+const title = mk('div', card, 'ci', { left: '116px', top: '36px' }, 'MasterGo Importer');
+title.id = 'title';
+const sub = mk('div', card, 'ci', { left: '116px', top: '79px' }, '把 MasterGo 设计稿完整迁移到 Figma');
+sub.id = 'sub';
+const divider = mk('div', card, 'ci', { left: '40px', top: '134px', width: '600px', height: '1px', background: 'var(--line)', transformOrigin: '0 50%' });
+const STATS = [
+  { v: 1605, label: 'Figma 用户', x: 40 },
+  { v: 131, label: 'Figma 点赞', x: 250 },
+  { v: 71, label: 'GitHub Star', x: 460 },
+];
+STATS.forEach((s) => {
+  s.e = mk('div', card, 'ci stat', { left: s.x + 'px', top: '164px' }, `<b>0</b><span>${s.label}</span>`);
+  s.b = s.e.querySelector('b');
+});
+const status = mk('div', card, 'ci', null);
+status.id = 'status';
+const st1 = mk('div', status, 'st', null, 'Figma 社区插件 · 免费');
+const st2 = mk('div', status, 'st', null, '正在导入图层…');
+const st3 = mk('div', status, 'st', { color: 'var(--accent)' }, '✓ 导入完成');
+const bar = mk('div', status, null);
+bar.id = 'bar';
+const barFill = mk('div', bar, null);
+barFill.id = 'barFill';
+const btn = mk('div', card, 'ci', null);
+btn.id = 'btn';
+const rip = mk('div', btn, 'a', null);
+rip.id = 'rip';
+const bl1 = mk('div', btn, 'bl', null, '导入到 Figma');
+const bl2 = mk('div', btn, 'bl', null, '✓ 已导入');
+
+/* 选中框 + 手柄 + 红线标注（都在卡片坐标系里，随卡片移动） */
+const selG = mk('div', card, 'ci', { left: 0, top: 0, width: '680px', height: '420px' });
+const sel = mk('div', selG, null);
+sel.id = 'sel';
+const HANDLES = [[0, 0], [340, 0], [680, 0], [680, 210], [680, 420], [340, 420], [0, 420], [0, 210]];
+const handles = HANDLES.map(([x, y]) => mk('div', selG, 'hd', { left: x + 'px', top: y + 'px' }));
+const sizeTag = mk('div', selG, null, null, '680 × 420');
+sizeTag.id = 'sizeTag';
+const rlV = mk('div', card, 'ci rl', { left: '67px', top: '0px', width: '2px', height: '40px', transformOrigin: '50% 0' });
+const rlH = mk('div', card, 'ci rl', { left: '640px', top: '250px', width: '40px', height: '2px', transformOrigin: '100% 50%' });
+const rlHt = mk('div', card, 'ci rlTag', { left: '643px', top: '216px' }, '40');
+const rlVt = mk('div', card, 'ci rlTag', { left: '76px', top: '6px' }, '40');
+const radSvg = sv('svg', card, { class: 'ci', width: 60, height: 60, viewBox: '0 0 60 60', style: 'left:620px;top:0;overflow:visible' });
+const radArc = sv('path', radSvg, { d: 'M 36 1 A 23 23 0 0 1 59 24', fill: 'none', stroke: 'var(--coral)', 'stroke-width': 3, 'stroke-linecap': 'round' });
+const radT = mk('div', card, 'ci rlTag', { left: '694px', top: '-30px' }, 'r 24');
+
+/* ---------- S5：代码面板 + 连线 ---------- */
+const CODE = { x: 1000, y: 300 };
+const code = mk('div', world, 'a', null);
+code.id = 'code';
+mk('div', code, null, null, '<i></i><i></i><i></i><span>card.module.css</span>').id = 'codeHead';
+const codeBody = mk('div', code, null);
+codeBody.id = 'codeBody';
+const CODE_LINES = [
+  [['.card', 'sel'], [' {', 'p']],
+  [['  padding', 'prop'], [': ', 'p'], ['40px', 'num'], [';', 'p']],
+  [['  border-radius', 'prop'], [': ', 'p'], ['var(', 'fn'], ['--radius-panel', 'var'], [')', 'fn'], [';', 'p']],
+  [['  background', 'prop'], [': ', 'p'], ['var(', 'fn'], ['--surface', 'var'], [')', 'fn'], [';', 'p']],
+  [['  box-shadow', 'prop'], [': ', 'p'], ['var(', 'fn'], ['--shadow-card', 'var'], [')', 'fn'], [';', 'p']],
+  [['  transition', 'prop'], [': ', 'p'], ['transform ', 'kw'], ['400ms', 'num'], [' ', 'p'], ['var(', 'fn'], ['--ease-out', 'var'], [')', 'fn'], [';', 'p']],
+  [['}', 'p']],
+];
+const codeRows = CODE_LINES.map((segs, i) => {
+  const row = mk('div', codeBody, 'cl');
+  const hl = mk('div', row, 'hl');
+  mk('span', row, 'ln', null, String(i + 1));
+  const txt = mk('span', row, null);
+  const glyph = mk('span', row, null, { display: 'inline-block', marginLeft: '18px', verticalAlign: '-6px' });
+  const len = segs.reduce((n, s) => n + s[0].length, 0);
+  return { row, hl, txt, glyph, segs, len, cache: -1 };
+});
+// 第 6 行末尾的小曲线：回扣第二幕的 ease-out
+codeRows[5].glyph.innerHTML = `<svg width="34" height="28" viewBox="0 0 34 28"><rect x="0.75" y="0.75" width="32.5" height="26.5" rx="6" fill="oklch(0.7 0.15 262 / 0.16)" stroke="oklch(0.7 0.15 262 / 0.6)" stroke-width="1.5"/><path d="M6 22 C 10.6 5, 13.6 6, 28 6" fill="none" stroke="oklch(0.78 0.13 262)" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+function renderCodeRow(r, n, caret) {
+  const key = n * 2 + (caret ? 1 : 0);
+  if (r.cache === key) return;
+  r.cache = key;
+  let left = n, html = '';
+  for (const [s, k] of r.segs) {
+    if (left <= 0) break;
+    const part = s.slice(0, left);
+    left -= part.length;
+    html += `<span class="k-${k}">${part.replace(/</g, '&lt;')}</span>`;
+  }
+  if (caret) html += '<span class="ccaret"></span>';
+  r.txt.innerHTML = html;
+}
+const svgFront = sv('svg', world, { class: 'layer', width: W, height: H, viewBox: `0 0 ${W} ${H}` });
+const links = [0, 1].map(() => ({
+  path: sv('path', svgFront, { fill: 'none', stroke: 'var(--coral)', 'stroke-width': 2, 'stroke-dasharray': '6 6' }),
+  a: sv('circle', svgFront, { r: 5, fill: 'var(--coral)' }),
+  b: sv('circle', svgFront, { r: 5, fill: 'var(--coral)' }),
+}));
+
+/* ---------- 光标 ---------- */
+const cursor = mk('div', world, 'a', null,
+  `<svg width="34" height="44" viewBox="-2 -2 22 30"><path d="M0 0 L0 22.5 L5.6 17.2 L9.4 25.6 L13 24 L9.3 15.8 L16.8 15.8 Z" fill="oklch(0.16 0.01 264)" stroke="white" stroke-width="1.6" stroke-linejoin="round"/></svg>`);
+
+/* ---------- S6：署名 ---------- */
+const mark = makeSplit(world, 'Aaron Xu', 'a', null);
+mark.wrap.id = 'mark';
+const baselineProbe = mk('span', mark.wrap, null, { display: 'inline-block', width: 0, height: 0, verticalAlign: 'baseline' });
+const tagline = mk('div', world, 'a', null);
+tagline.id = 'tagline';
+const TAG_PARTS = [
+  ['懂技术的设计师', 'color:var(--fg);font-weight:620'],
+  ['·', 'color:var(--fg3);padding:0 22px'],
+  ['Design Engineer', 'color:var(--fg2);font-weight:430;letter-spacing:-0.005em'],
+];
+const tagSpans = TAG_PARTS.map(([s, css]) => {
+  const m = mk('span', tagline, 'hm');
+  return mk('span', m, 'hc', { cssText: css }, s);
+});
+const url = mk('div', world, 'a', null, 'www.xuweinan.com');
+url.id = 'url';
+const urlRule = [mk('div', world, 'a', { height: '1px', width: '120px', background: 'var(--line)' }), mk('div', world, 'a', { height: '1px', width: '120px', background: 'var(--line)' })];
+
+/* ---------- HUD ---------- */
+const hud = {
+  tl: mk('div', hudLayer, 'a hud', { left: '64px', top: '56px' }, '<b>AARON XU</b>&nbsp;&nbsp;/&nbsp;&nbsp;PORTFOLIO REEL 2026'),
+  tr: mk('div', hudLayer, 'a hud', { left: '1856px', top: '56px', textAlign: 'right' }),
+  br: mk('div', hudLayer, 'a hud', { left: '1856px', top: '1010px' }, '1920 × 1080&nbsp;&nbsp;·&nbsp;&nbsp;60 FPS'),
+  sceneBox: mk('div', hudLayer, 'a hud', { left: '64px', top: '1010px', height: '16px', width: '400px', overflow: 'hidden' }),
+  track: mk('div', hudLayer, 'a', { left: '64px', top: '984px', width: '1792px', height: '1px', background: 'var(--line)' }),
+  fill: mk('div', hudLayer, 'a', { left: '64px', top: '984px', width: '1792px', height: '1px', background: 'var(--fg2)', transformOrigin: '0 50%' }),
+  head: mk('div', hudLayer, 'a', { left: '64px', top: '981px', width: '7px', height: '7px', borderRadius: '50%', background: 'var(--accent)' }),
+};
+hud.scenes = SCENES.map((s) => mk('div', hud.sceneBox, 'a', null, `<b>${s.n}</b>&nbsp;&nbsp;/&nbsp;&nbsp;${s.name}`));
+hud.ticks = SCENES.slice(1).map((s) =>
+  mk('div', hudLayer, 'a', { left: 64 + (s.t / DURATION) * 1792 + 'px', top: '980px', width: '1px', height: '9px', background: 'var(--fg3)' }));
+hud.crops = [
+  [28, 28, '1.5px 0 0 1.5px'], [1870, 28, '1.5px 1.5px 0 0'],
+  [28, 1030, '0 0 1.5px 1.5px'], [1870, 1030, '0 1.5px 1.5px 0'],
+].map(([x, y, bw]) => mk('div', hudLayer, 'a crop', { left: x + 'px', top: y + 'px', borderWidth: bw }));
+const flip = document.getElementById('flip');
+
+/* ---------- 布局测量（字体就绪后） ---------- */
+const M = {};
+function measure() {
+  // 字号阶梯：基线对齐在 ROW_B + 118
+  let x = colX(5);
+  types.forEach((t) => {
+    t.w = t.e.offsetWidth;
+    t.x = x;
+    t.base = ROW_B + 118;
+    x += t.w + 44;
+  });
+  const span = x - 44 - colX(5);
+  const shift = (colX(11) + 118 - colX(5) - span) / 2;
+  types.forEach((t) => (t.x += shift));
+  // 署名
+  world.style.transform = 'none';
+  mark.wrap.style.transform = 'none';
+  const mw = mark.wrap.offsetWidth, mh = mark.wrap.offsetHeight;
+  const DOT = 34, GAP = 8;
+  M.markX = CX - (mw + GAP + DOT) / 2;
+  M.markY = 342;
+  mark.wrap.style.transform = `translate(${M.markX}px,${M.markY}px)`;
+  const pr = baselineProbe.getBoundingClientRect();
+  const fr = stage.getBoundingClientRect();
+  const scale = fr.width / W;
+  M.baseline = (pr.top - fr.top) / scale;
+  M.dotX = M.markX + mw + GAP + DOT / 2;
+  M.dotY = M.baseline - DOT / 2 - 1;
+  M.DOT = DOT;
+  M.markW = mw;
+  M.tagW = tagline.offsetWidth;
+  M.urlW = url.offsetWidth;
+}
+
+/* ============================================================
+   render(t)：整片唯一的时间函数
+   ============================================================ */
+function render(t) {
+  /* ---- 主题 ---- */
+  const FLIP_T = 9.3, FLIP_O = { x: 1158, y: 694 };
+  const m = E.inOut2(P(t, FLIP_T + 0.02, 0.55));
+  applyTheme(m);
+  const fr = E.out3(P(t, FLIP_T, 0.85)) * 2300;
+  flip.style.width = flip.style.height = fr * 2 + 'px';
+  put(flip, { x: FLIP_O.x - fr, y: FLIP_O.y - fr, o: t >= FLIP_T ? 1 : 0 });
+  document.getElementById('vignette').style.opacity = 1 - E.out2(P(t, FLIP_T, 0.2));
+
+  /* ---- 镜头：开场缓慢拉远，收尾轻推 ---- */
+  const cam = 1 + 0.07 * (1 - E.out3(P(t, 0, 3))) + 0.018 * E.inOut2(P(t, 13.1, 1.9));
+  world.style.transform = `scale(${cam})`;
+
+  sceneToken(t);
+  sceneMotion(t);
+  sceneSystem(t);
+  sceneProduct(t);
+  sceneCode(t);
+  sceneSignature(t);
+  headlines(t);
+  renderHud(t);
+}
+
+/* ---------- 01 TOKEN ---------- */
+// 曲线框几何：B=边长，(ox,oy)=左下角
+const BOX = 520;
+function boxOrigin(t) {
+  const k = E.expoInOut(P(t, 2.68, 0.62));
+  return { ox: L(CX - BOX / 2, 280, k), oy: CY + BOX / 2 + 20 };
+}
+function sceneToken(t) {
+  // 点：弹簧出场 → 预备压缩 → 拉伸成线
+  const sIn = spring(t - 0.12, 2.2, 0.38);
+  const squash = Math.sin(Math.PI * P(t, 1.22, 0.2)) * 0.22;
+  const k = E.expoInOut(P(t, 1.4, 0.55));
+  const w = L(22, 1200, k), h = L(22, 4, E.out3(P(t, 1.4, 0.28)));
+  const pulse = 1 + 0.08 * Math.sin(t * 7) * (1 - P(t, 1.1, 0.2));
+  const dotOn = t < 1.96;
+  if (dotOn) {
+    dot.style.width = w + 'px';
+    dot.style.height = h + 'px';
+    dot.style.boxShadow = `0 0 ${36 * (1 - k)}px ${6 * (1 - k)}px oklch(0.7 0.15 262 / ${0.45 * (1 - k)})`;
+    put(dot, { x: CX - w / 2, y: CY - h / 2, sx: sIn * pulse * (1 + squash * 0.6), sy: sIn * pulse * (1 - squash), o: 1 });
+  }
+  // S6 复用同一个点；此处仅在开场段控制
+  if (!dotOn && t < 12.3) put(dot, { o: 0 });
+
+  // 涟漪
+  rings.forEach((r, i) => {
+    const st = 0.22 + i * 0.32;
+    const q = P(t, st, 1.1);
+    const s = L(1, 7.5, E.out3(q));
+    r.style.width = r.style.height = '22px';
+    put(r, { x: CX - 11, y: CY - 11, s, o: q > 0 && q < 1 && t < 1.4 ? 0.55 * (1 - q) : 0 });
+    r.style.borderWidth = 1.5 / s * 2 + 'px';
+  });
+
+  // token 打字 → 乱码消散
+  const n = tokenChars.length;
+  const typed = Math.floor(n * P(t, 0.42, 0.82));
+  const tv = t > 0.4 && t < 1.75;
+  token.style.visibility = tv ? 'visible' : 'hidden';
+  if (tv) {
+    const frame = Math.round(t * FPS);
+    let html = '';
+    const GL = '01<>/{}#*+=%';
+    tokenChars.forEach((c, i) => {
+      if (i >= typed) return;
+      const q = P(t, 1.3 + (n - i) * 0.006, 0.16);
+      if (q >= 1) { html += '<span style="opacity:0">' + c.ch + '</span>'; return; }
+      const ch = q > 0 ? GL[Math.floor(hash(i, frame) * GL.length)] : c.ch;
+      html += `<span style="color:${q > 0 ? 'var(--accent)' : c.c};opacity:${1 - q * 0.6}">${ch === ' ' ? ' ' : ch}</span>`;
+    });
+    const blink = t < 1.3 && (typed < n || Math.floor(t * 2.6) % 2 === 0);
+    html += `<span class="caret" style="opacity:${blink ? 1 : 0}"></span>`;
+    token.innerHTML = html;
+    if (!M.tokenW) { M.tokenW = token.offsetWidth; }
+    put(token, { x: CX - M.tokenW / 2, y: CY + 96 - E.in3(P(t, 1.3, 0.4)) * 14, o: 1 });
+  }
+}
+
+/* ---------- 02 MOTION ---------- */
+const bz = (pts) => `M ${pts[0][0]} ${pts[0][1]} C ${pts[1][0]} ${pts[1][1]} ${pts[2][0]} ${pts[2][1]} ${pts[3][0]} ${pts[3][1]}`;
+const lerpPt = (a, b, k) => [L(a[0], b[0], k), L(a[1], b[1], k)];
+function sceneMotion(t) {
+  const on = t >= 1.95 && t < 4.95;
+  svgBack.style.visibility = on ? 'visible' : 'hidden';
+  const { ox, oy } = boxOrigin(t);
+  const B = BOX;
+  const target = [[ox, oy], [ox + 0.22 * B, oy - B], [ox + 0.36 * B, oy - B], [ox + B, oy - B]];
+  const straight = [[CX - 600, CY], [CX - 200, CY], [CX + 200, CY], [CX + 600, CY]];
+  const mk2 = E.expoInOut(P(t, 1.95, 0.75));
+  const pts = straight.map((p, i) => lerpPt(p, target[i], mk2));
+  const exit = E.in2(P(t, 4.42, 0.4));
+  const fadeS2 = 1 - exit;
+
+  // 曲线本体：先是品牌蓝粗线，小球出发后退为灰色底线
+  const dim = P(t, 3.15, 0.25);
+  curve.setAttribute('d', bz(pts));
+  curve.setAttribute('stroke', dim > 0 ? `color-mix(in oklch, var(--accent) ${100 - dim * 70}%, var(--fg3))` : 'var(--accent)');
+  curve.setAttribute('stroke-width', L(4, 2.5, dim));
+  curve.style.opacity = fadeS2;
+  curveHi.setAttribute('d', bz(pts));
+  curveHi.setAttribute('stroke', 'var(--accent)');
+
+  // 框、轴、手柄
+  const fIn = E.out3(P(t, 2.45, 0.45));
+  gBox.style.opacity = fIn * fadeS2;
+  boxFrame.setAttribute('x', ox); boxFrame.setAttribute('y', oy - B);
+  boxFrame.setAttribute('width', B); boxFrame.setAttribute('height', B);
+  boxFrame.setAttribute('stroke', 'var(--line)');
+  gridLines.forEach((g, i) => {
+    const j = Math.floor(i / 2) + 1, v = (j / 4) * B;
+    if (i % 2 === 0) { g.setAttribute('x1', ox + v); g.setAttribute('x2', ox + v); g.setAttribute('y1', oy - B); g.setAttribute('y2', oy); }
+    else { g.setAttribute('y1', oy - v); g.setAttribute('y2', oy - v); g.setAttribute('x1', ox); g.setAttribute('x2', ox + B); }
+    g.setAttribute('stroke', 'color-mix(in oklch, var(--line) 55%, transparent)');
+  });
+  const ax = E.expoOut(P(t, 2.5, 0.6));
+  axisX.setAttribute('x1', ox); axisX.setAttribute('y1', oy); axisX.setAttribute('x2', ox + B * ax); axisX.setAttribute('y2', oy);
+  axisY.setAttribute('x1', ox); axisY.setAttribute('y1', oy); axisY.setAttribute('x2', ox); axisY.setAttribute('y2', oy - B * ax);
+  axisX.setAttribute('stroke', 'var(--fg3)'); axisY.setAttribute('stroke', 'var(--fg3)');
+  boxTitle.setAttribute('x', ox); boxTitle.setAttribute('y', oy - B - 22);
+  boxTitle.setAttribute('fill', 'var(--fg)');
+  boxTitle.textContent = 'cubic-bezier(0.22, 1, 0.36, 1)';
+  boxTag.setAttribute('x', ox + B); boxTag.setAttribute('y', oy - B - 22); boxTag.setAttribute('fill', 'var(--accent)');
+  boxTag.textContent = '--ease-out';
+  axT.setAttribute('x', ox + B); axT.setAttribute('y', oy + 30); axT.setAttribute('fill', 'var(--fg3)');
+  axP.setAttribute('x', ox + 10); axP.setAttribute('y', oy - B + 22); axP.setAttribute('fill', 'var(--fg3)');
+  axP.setAttribute('transform', `rotate(90 ${ox + 10} ${oy - B + 22})`);
+  axP.style.opacity = 0;
+
+  const hIn = E.out3(P(t, 2.5, 0.4)) * fadeS2;
+  [[handle1, pts[0], pts[1]], [handle2, pts[3], pts[2]]].forEach(([l, a, b]) => {
+    l.setAttribute('x1', a[0]); l.setAttribute('y1', a[1]); l.setAttribute('x2', b[0]); l.setAttribute('y2', b[1]);
+    l.setAttribute('stroke', 'var(--fg3)'); l.style.opacity = hIn;
+  });
+  [[cp1, cp1t, pts[1], -16], [cp2, cp2t, pts[2], 16]].forEach(([r, tx, p, dx], i) => {
+    const s = spring(t - 2.55 - i * 0.08, 2.6, 0.45);
+    r.setAttribute('x', p[0] - 7); r.setAttribute('y', p[1] - 7);
+    r.setAttribute('fill', 'var(--bg)'); r.setAttribute('stroke', 'var(--accent)');
+    r.setAttribute('transform', `rotate(45 ${p[0]} ${p[1]}) scale(1)`);
+    r.style.transformOrigin = `${p[0]}px ${p[1]}px`;
+    r.style.transform = `scale(${s})`;
+    r.style.opacity = fadeS2;
+    tx.setAttribute('x', p[0] + dx); tx.setAttribute('y', p[1] + 34);
+    tx.setAttribute('text-anchor', i === 0 ? 'end' : 'start');
+    tx.setAttribute('fill', 'var(--fg2)');
+    tx.style.opacity = 0;
+  });
+
+  // 小球沿曲线走一遍（时间 = x，进度 = y）
+  const TRAVEL = 3.35, DUR = 1.0;
+  const tau = P(t, TRAVEL, DUR);
+  const prog = brand(tau);
+  const bx = ox + tau * B, by = oy - prog * B;
+  clipRect.setAttribute('x', ox - 10); clipRect.setAttribute('y', oy - B - 20);
+  clipRect.setAttribute('width', t >= TRAVEL ? tau * B + 10 : 0); clipRect.setAttribute('height', B + 40);
+  curveHi.style.opacity = fadeS2;
+  const gOn = t >= TRAVEL && t < 4.45 ? fadeS2 * (1 - P(t, 4.3, 0.12)) : 0;
+  guideX.setAttribute('x1', bx); guideX.setAttribute('x2', bx); guideX.setAttribute('y1', by); guideX.setAttribute('y2', oy);
+  guideY.setAttribute('x1', ox); guideY.setAttribute('x2', bx); guideY.setAttribute('y1', by); guideY.setAttribute('y2', by);
+  [guideX, guideY].forEach((g) => { g.setAttribute('stroke', 'var(--accent)'); g.style.opacity = gOn * 0.7; });
+  readT.setAttribute('x', ox + B - 150); readT.setAttribute('y', oy - 96);
+  readP.setAttribute('x', ox + B - 150); readP.setAttribute('y', oy - 66);
+  readT.innerHTML = `<tspan fill="var(--fg3)">t </tspan><tspan fill="var(--fg)">${tau.toFixed(2)}</tspan>`;
+  readP.innerHTML = `<tspan fill="var(--fg3)">p </tspan><tspan fill="var(--accent)">${prog.toFixed(2)}</tspan>`;
+  const rOn = E.out3(P(t, 3.15, 0.3)) * fadeS2;
+  readT.style.opacity = readP.style.opacity = rOn;
+
+  // 轨道
+  const trIn = (i) => E.expoOut(P(t, 3.08 + i * 0.1, 0.6));
+  ROWS.forEach((row, ri) => {
+    const a = trIn(ri) * fadeS2;
+    const slide = (1 - trIn(ri)) * 40;
+    const y = row.y;
+    row.line.setAttribute('x1', TRACK_X0 + slide); row.line.setAttribute('x2', TRACK_X0 + TRACK_L + slide);
+    row.line.setAttribute('y1', y); row.line.setAttribute('y2', y);
+    row.line.setAttribute('stroke', 'var(--line)');
+    row.line.style.opacity = a;
+    const pos = (f) => TRACK_X0 + 36 + f * (TRACK_L - 72) + slide;
+    row.ticks.forEach((tk, i) => {
+      const x = pos(row.f(i / TICKS));
+      const shown = i / TICKS <= tau + 1e-6 && t >= TRAVEL;
+      const pop = shown ? E.out3(P(t, TRAVEL + (i / TICKS) * DUR, 0.14)) : 0;
+      tk.setAttribute('x1', x); tk.setAttribute('x2', x);
+      tk.setAttribute('y1', y + 54); tk.setAttribute('y2', y + 54 + 16 * pop);
+      tk.setAttribute('stroke', row.accent ? 'var(--accent)' : 'var(--fg3)');
+      tk.style.opacity = a * (shown ? 1 : 0);
+    });
+    put(row.label, { x: TRACK_X0 + slide, y: y - 76, o: a });
+    row.count.style.color = row.accent ? 'var(--accent)' : 'var(--fg3)';
+    put(row.count, { x: TRACK_X0 + TRACK_L - 84 + slide, y: y - 76, o: a * E.out3(P(t, TRAVEL + DUR - 0.1, 0.3)) });
+    const f = row.f(tau);
+    const mx = pos(f) - 36;
+    if (row.accent) {
+      row.mover.style.background = 'var(--accent)';
+      row.mover.style.boxShadow = '0 18px 40px -16px oklch(0.6 0.2 262 / 0.7)';
+    } else {
+      row.mover.style.background = 'transparent';
+      row.mover.style.border = '2px solid var(--fg3)';
+    }
+    put(row.mover, { x: mx, y: y - 36, o: a });
+    row.ghosts.forEach((g, k) => {
+      const ft = row.f(clamp(tau - (k + 1) * 0.035));
+      g.style.background = row.accent ? 'var(--accent)' : 'transparent';
+      g.style.border = row.accent ? 'none' : '2px solid var(--fg3)';
+      const vis = tau > 0 && tau < 1 ? 1 : 0;
+      put(g, { x: pos(ft) - 36, y: y - 36, o: row.accent ? a * vis * (0.22 - k * 0.05) : 0 });
+    });
+  });
+}
+
+/* ---------- 蓝色原子 ---------- */
+function atom(t) {
+  const { ox, oy } = boxOrigin(t);
+  const TRAVEL = 3.35, DUR = 1.0;
+  const tau = P(t, TRAVEL, DUR);
+  const onCurve = { x: ox + tau * BOX, y: oy - brand(tau) * BOX };
+  const sw = swatches[4];
+  if (t < 3.12) return null;
+  if (t < 4.45) {
+    const s = spring(t - 3.12, 2.6, 0.4);
+    return { cx: onCurve.x, cy: onCurve.y, w: 22 * s, h: 22 * s, r: 999, glow: 1 };
+  }
+  // → 色板
+  if (t < 7.15) {
+    const k = E.expoInOut(P(t, 4.45, 0.62));
+    const arc = Math.sin(Math.PI * k) * -70;
+    const cx = L(onCurve.x, sw.x + 59, k), cy = L(onCurve.y, ROW_A + 59, k) + arc;
+    const size = L(22, 118, k);
+    return { cx, cy, w: size, h: size, r: L(11, 12, k), glow: 1 - k, sc: scanBoost(t, sw.x + 59) };
+  }
+  // → 按钮
+  const k = E.expoInOut(P(t, 7.15, 0.78));
+  const tx = CARD.x + 460, ty = CARD.y + 328;
+  const cx = L(sw.x + 59, tx + 90, k), cy = L(ROW_A + 59, ty + 26, k);
+  return { cx, cy, w: L(118, 180, k), h: L(118, 52, k), r: L(12, 5, k), glow: 0 };
+}
+function drawAtom(t) {
+  const a = atom(t);
+  if (!a || t >= 7.95) { put(ball, { o: 0 }); return; }
+  ball.style.width = a.w + 'px';
+  ball.style.height = a.h + 'px';
+  ball.style.borderRadius = a.r + 'px';
+  ball.style.boxShadow = a.glow > 0.01 ? `0 0 ${28 * a.glow}px ${4 * a.glow}px oklch(0.7 0.15 262 / ${0.5 * a.glow})` : 'none';
+  const sb = a.sc || 0;
+  put(ball, { x: a.cx - a.w / 2, y: a.cy - a.h / 2 - sb * 6, o: 1 });
+  ball.style.filter = sb > 0.01 ? `brightness(${1 + sb * 0.35})` : 'none';
+}
+
+/* ---------- 03 SYSTEM ---------- */
+function scanX(t) { return L(60, 1860, E.inOut2(P(t, 6.2, 0.85))); }
+function scanBoost(t, x) {
+  if (t < 6.2 || t > 7.1) return 0;
+  return clamp(1 - Math.abs(scanX(t) - x) / 90);
+}
+function sceneSystem(t) {
+  // 栏：从中间向两侧依次落下
+  cols.forEach((c, i) => {
+    const d = Math.abs(i - 5.5);
+    const q1 = E.expoOut(P(t, 4.5 + d * 0.045, 0.75));
+    const out = E.in2(P(t, 7.25 + d * 0.02, 0.5));
+    const q2 = E.expoOut(P(t, 12.75 + d * 0.035, 0.9));
+    const sy = t < 10 ? q1 : q2;
+    const alpha = t < 10 ? 0.026 * (1 - out) : 0.014 * q2;
+    c.style.background = `color-mix(in oklch, var(--fg) ${alpha * 100}%, transparent)`;
+    c.style.transformOrigin = t < 10 ? '50% 0' : '50% 100%';
+    put(c, { sy, sx: 1, o: alpha > 0.0005 && sy > 0.001 ? 1 : 0 });
+  });
+
+  const out = (i, n) => E.in3(P(t, 6.98 + (i / n) * 0.3, 0.42));
+  // 色板
+  swatches.forEach((s, i) => {
+    const lab = s.lab;
+    if (i === 4) {
+      put(lab, { x: s.x, y: ROW_A + 132, o: E.out3(P(t, 5.0, 0.3)) * (1 - E.in2(P(t, 6.95, 0.25))) });
+      put(s.e, { o: 0 });
+      return;
+    }
+    const st = 4.98 + Math.abs(i - 4) * 0.035;
+    const sp = spring(t - st, 2.3, 0.5);
+    const o = clamp((t - st) / 0.12) * (1 - out(i, 12));
+    const sb = scanBoost(t, s.x + 59);
+    put(s.e, { x: s.x, y: ROW_A - (1 - sp) * 46 + out(i, 12) * 24 - sb * 6, s: L(0.6, 1, Math.min(sp, 1.2)), o });
+    s.e.style.filter = sb > 0.01 ? `brightness(${1 + sb * 0.3})` : 'none';
+    put(lab, { x: s.x, y: ROW_A + 132, o: E.out3(P(t, st + 0.15, 0.3)) * (1 - E.in2(P(t, 6.95, 0.25))) });
+  });
+  // 分组标签
+  const gl = [[120, ROW_A - 38], [120, ROW_B - 38], [colX(5), ROW_B - 38], [120, ROW_C - 62]];
+  gLabels.forEach((g, i) => {
+    const q = E.expoOut(P(t, 5.05 + i * 0.12, 0.5));
+    put(g, { x: gl[i][0] + (1 - q) * -16, y: gl[i][1], o: q * (1 - E.in2(P(t, 6.95, 0.25))) });
+  });
+  // 圆角
+  rads.forEach((r, i) => {
+    const st = 5.28 + i * 0.06;
+    const sp = spring(t - st, 2.4, 0.5);
+    const morph = E.expoInOut(P(t, 5.75 + i * 0.08, 0.6));
+    const isCard = i === 3;
+    const sb = scanBoost(t, r.x + 59);
+    if (isCard && t >= 7.1) {
+      const k = E.expoInOut(P(t, 7.1, 0.8));
+      const x = L(r.x, CARD.x, k), y = L(ROW_B, CARD.y, k), w = L(118, CARD.w, k), h = L(118, CARD.h, k);
+      r.e.style.width = w + 'px'; r.e.style.height = h + 'px';
+      r.e.style.borderRadius = '24px';
+      r.e.style.background = `color-mix(in oklch, var(--surface) ${k * 100}%, color-mix(in oklch, var(--fg) 8%, transparent))`;
+      r.e.style.border = `1px solid color-mix(in oklch, var(--line) ${k * 100}%, color-mix(in oklch, var(--fg) 22%, transparent))`;
+      r.e.style.color = `color-mix(in oklch, var(--fg2) ${(1 - E.out3(P(t, 7.1, 0.25))) * 100}%, transparent)`;
+      r.e.style.boxShadow = `0 40px 90px -40px oklch(0 0 0 / ${0.7 * k})`;
+      put(r.e, { x, y, o: t < 7.95 ? 1 : 0 });
+      put(r.lab, { o: 0 });
+      return;
+    }
+    r.e.style.width = r.e.style.height = '118px';
+    r.e.style.borderRadius = r.r * morph + 'px';
+    r.e.style.background = 'color-mix(in oklch, var(--fg) 8%, transparent)';
+    r.e.style.border = '1px solid color-mix(in oklch, var(--fg) 22%, transparent)';
+    r.e.style.boxShadow = 'none';
+    r.e.style.color = isCard || morph > 0 ? 'var(--fg2)' : 'var(--fg3)';
+    const o = clamp((t - st) / 0.12) * (isCard ? 1 : 1 - out(i + 3, 12));
+    put(r.e, { x: r.x, y: ROW_B - (1 - sp) * 40 + (isCard ? 0 : out(i + 3, 12) * 24) - sb * 6, o, s: L(0.7, 1, Math.min(1.1, sp)) });
+    r.e.style.filter = sb > 0.01 ? `brightness(${1 + sb * 0.4})` : 'none';
+    put(r.lab, { x: r.x, y: ROW_B + 132, o: E.out3(P(t, st + 0.15, 0.3)) * (1 - E.in2(P(t, 6.95, 0.25))) });
+  });
+  // 字号阶梯 + 可变字重
+  types.forEach((ty, i) => {
+    const st = 5.42 + i * 0.055;
+    const q = E.expoOut(P(t, st, 0.7));
+    const wght = L(200, 620, E.inOut3(P(t, st + 0.1, 0.9)));
+    const sb = scanBoost(t, ty.x + ty.w / 2);
+    ty.e.style.fontWeight = Math.round(wght + sb * 200);
+    const isTitle = i === 3;
+    if (isTitle && t >= 7.1) {
+      const k = E.expoInOut(P(t, 7.18, 0.75));
+      const size = L(ty.s, 30, k);
+      ty.e.style.fontSize = size + 'px';
+      ty.e.style.fontWeight = Math.round(L(620, 650, k));
+      const base = L(ty.base, CARD.y + 36 + 28.9, k);
+      put(ty.e, { x: L(ty.x, CARD.x + 116, k), y: base - 0.864 * size, o: (1 - E.out2(P(t, 7.7, 0.22))) });
+      put(ty.lab, { o: 0 });
+      return;
+    }
+    ty.e.style.fontSize = ty.s + 'px';
+    const o = q * (isTitle ? 1 : 1 - out(i + 7, 15));
+    put(ty.e, { x: ty.x, y: ty.base - 0.864 * ty.s + (1 - q) * 50 + (isTitle ? 0 : out(i + 7, 15) * 24) - sb * 6, o });
+    put(ty.lab, { x: ty.x, y: ty.base + 14, o: E.out3(P(t, st + 0.2, 0.3)) * (1 - E.in2(P(t, 6.95, 0.25))) });
+  });
+  // 间距
+  spaces.forEach((s, i) => {
+    const st = 5.6 + i * 0.045;
+    const sp = spring(t - st, 2.6, 0.45);
+    const sb = scanBoost(t, s.x + s.s / 2);
+    s.e.style.background = `color-mix(in oklch, var(--accent) ${55 + sb * 45}%, transparent)`;
+    const o = clamp((t - st) / 0.08) * (1 - out(i + 2, 12));
+    put(s.e, { x: s.x, y: ROW_C + 110 - s.s + out(i + 2, 12) * 24, sy: Math.max(0, sp), sx: 1, o });
+    put(s.lab, { x: colX(i) + 59 - 8, y: ROW_C + 124, o: E.out3(P(t, st + 0.15, 0.3)) * (1 - E.in2(P(t, 6.95, 0.25))) });
+  });
+  // 扫描线
+  const sx = scanX(t);
+  const so = t > 6.2 && t < 7.05 ? Math.sin(Math.PI * P(t, 6.2, 0.85)) : 0;
+  scan.style.boxShadow = '0 0 24px 4px oklch(0.7 0.15 262 / 0.5)';
+  put(scan, { x: sx, y: 270, o: so * 0.9 });
+
+  drawAtom(t);
+}
+
+/* ---------- 04 PRODUCT ---------- */
+function cardFrame(t) {
+  // 返回卡片中心、缩放（S5 左移缩小；S6 吸入中心）
+  const k = E.expoInOut(P(t, 10.05, 0.68));
+  let cx = L(CX, 590, k), cy = L(CY, 560, k), s = L(1, 0.84, k);
+  const c = E.expoIn(P(t, 12.12, 0.42));
+  cx = L(cx, CX, c); cy = L(cy, CY, c); s = L(s, 0.02, c);
+  // S4 轻推
+  s *= 1 + 0.02 * E.inOut2(P(t, 8, 2.2)) * (1 - k);
+  return { cx, cy, s, o: 1 - E.in3(P(t, 12.3, 0.22)) };
+}
+function sceneProduct(t) {
+  const on = t >= 7.7 && t < 12.55;
+  if (!on) { put(card, { o: 0 }); put(cursor, { o: 0 }); return; }
+  put(cardBg, { o: t >= 7.95 ? 1 : 0 });
+  const f = cardFrame(t);
+  card.style.transformOrigin = '340px 210px';
+  put(card, { x: f.cx - 340, y: f.cy - 210, s: f.s, o: f.o });
+  cardBg.style.boxShadow = `0 40px 90px -40px oklch(0 0 0 / ${L(0.7, 0.22, m01(t))}), 0 2px 6px oklch(0 0 0 / ${0.04 * m01(t)})`;
+
+  const fin = (d) => E.expoOut(P(t, 7.92 + d, 0.6));
+  const rise = (e, d, dy = 14) => { const q = fin(d); put(e, { y: (1 - q) * dy, o: q }); };
+  rise(icon, 0.0);
+  const tq = E.out2(P(t, 7.7, 0.22));
+  put(title, { o: tq });
+  rise(sub, 0.06);
+  const dq = E.expoOut(P(t, 8.0, 0.6));
+  put(divider, { sx: dq, sy: 1, o: dq > 0 ? 1 : 0 });
+  STATS.forEach((s, i) => {
+    rise(s.e, 0.1 + i * 0.06, 18);
+    const q = E.out4(P(t, 8.08 + i * 0.07, 1.0));
+    s.b.textContent = Math.round(s.v * q).toLocaleString('en-US');
+  });
+  // 状态区
+  const pr = E.inOut2(P(t, 9.36, 0.62));
+  put(st1, { o: fin(0.2) * (1 - P(t, 9.3, 0.1)) });
+  put(st2, { o: P(t, 9.32, 0.1) * (1 - P(t, 9.98, 0.08)), y: 0 });
+  const done = E.expoOut(P(t, 10.0, 0.4));
+  put(st3, { o: done, y: (1 - done) * 10 });
+  put(bar, { o: P(t, 9.32, 0.12) });
+  put(barFill, { sx: pr, sy: 1, o: 1 });
+
+  // 光标：弧线进场 → 悬停 → 按下 → 松开
+  const cq = E.expoInOut(P(t, 8.45, 0.72));
+  const from = [1640, 1010], to = [FLIP_TIP.x, FLIP_TIP.y], ctrl = [1520, 690];
+  const bx = (1 - cq) * (1 - cq) * from[0] + 2 * (1 - cq) * cq * ctrl[0] + cq * cq * to[0];
+  const by = (1 - cq) * (1 - cq) * from[1] + 2 * (1 - cq) * cq * ctrl[1] + cq * cq * to[1];
+  const press = Math.sin(Math.PI * P(t, 9.16, 0.16));
+  const cOut = E.in2(P(t, 9.95, 0.3));
+  // 光标跟随卡片在 S5 的位移
+  put(cursor, { x: bx - 3, y: by - 2 + cOut * 20, s: 1 - press * 0.12, o: P(t, 8.45, 0.12) * (1 - cOut) });
+  cursor.style.transformOrigin = '3px 2px';
+
+  const hover = E.out3(P(t, 9.0, 0.15));
+  const btnS = 1 - press * 0.05 + (t > 9.32 ? (spring(t - 9.32, 3, 0.35) - 1) * -0.04 : 0);
+  btn.style.transformOrigin = '50% 50%';
+  put(btn, { s: btnS, o: t < 7.95 ? 0 : 1 });
+  btn.style.filter = `brightness(${1 + hover * 0.1 * (1 - P(t, 9.5, 0.3))})`;
+  const rq = E.out3(P(t, 9.3, 0.55));
+  rip.style.width = rip.style.height = '360px';
+  put(rip, { x: (FLIP_TIP.x - CARD.x - 460) - 180, y: (FLIP_TIP.y - CARD.y - 328) - 180, s: rq, o: t > 9.3 ? (1 - rq) : 0 });
+  const sw2 = E.expoOut(P(t, 10.0, 0.45));
+  put(bl1, { y: -sw2 * 30 + (1 - E.out3(P(t, 7.93, 0.3))) * 8, o: (1 - sw2) * E.out3(P(t, 7.93, 0.3)) });
+  put(bl2, { y: (1 - sw2) * 30, o: sw2 });
+
+  // 选中框 / 标注（S5）
+  const selQ = E.expoOut(P(t, 10.55, 0.45));
+  put(selG, { o: selQ, s: L(1.03, 1, selQ) });
+  handles.forEach((h, i) => { const s = spring(t - 10.6 - i * 0.025, 3, 0.5); h.style.transform = `scale(${Math.max(0, s)})`; });
+  const rlq = E.expoOut(P(t, 10.75, 0.4));
+  put(rlV, { sy: rlq, sx: 1, o: rlq > 0 ? 1 : 0 });
+  put(rlH, { sx: rlq, sy: 1, o: rlq > 0 ? 1 : 0 });
+  put(rlVt, { o: E.out3(P(t, 10.85, 0.25)), y: 6 * (1 - E.out3(P(t, 10.85, 0.25))) });
+  put(rlHt, { o: E.out3(P(t, 10.9, 0.25)), y: 6 * (1 - E.out3(P(t, 10.9, 0.25))) });
+  const rq2 = E.expoOut(P(t, 11.15, 0.45));
+  radArc.setAttribute('stroke-dasharray', '40');
+  radArc.setAttribute('stroke-dashoffset', 40 * (1 - rq2));
+  put(radT, { o: E.out3(P(t, 11.25, 0.25)) });
+}
+const FLIP_TIP = { x: 1158, y: 694 };
+const m01 = (t) => E.inOut2(P(t, 9.32, 0.55));
+
+/* ---------- 05 CODE ---------- */
+function sceneCode(t) {
+  const on = t >= 10.2 && t < 12.6;
+  if (!on) { put(code, { o: 0 }); links.forEach((l) => (l.path.style.opacity = l.a.style.opacity = l.b.style.opacity = 0)); return; }
+  const q = E.expoOut(P(t, 10.4, 0.75));
+  const c = E.expoIn(P(t, 12.12, 0.42));
+  const cx0 = CODE.x + 410, cy0 = CODE.y + 240;
+  const cx = L(cx0 + (1 - q) * 140, CX, c), cy = L(cy0, CY, c);
+  const s = L(1, 0.02, c);
+  code.style.transformOrigin = '410px 240px';
+  code.style.boxShadow = '0 50px 100px -40px oklch(0.2 0.03 264 / 0.45)';
+  put(code, { x: cx - 410, y: cy - 240, s, o: P(t, 10.4, 0.12) * (1 - E.in3(P(t, 12.3, 0.22))) });
+
+  const START = 10.55, STAG = 0.13, CPS = 92;
+  let active = -1;
+  codeRows.forEach((r, i) => {
+    const st = START + i * STAG;
+    const n = Math.floor(clamp((t - st) * CPS, 0, r.len));
+    if (t >= st && n < r.len) active = i;
+    renderCodeRow(r, t >= st ? n : 0, false);
+    r.done = st + r.len / CPS;
+  });
+  // 光标放在正在打字的最后一行
+  const last = codeRows.reduce((a, r, i) => (t >= START + i * STAG ? i : a), -1);
+  if (last >= 0) {
+    const r = codeRows[last];
+    const n = Math.floor(clamp((t - (START + last * STAG)) * CPS, 0, r.len));
+    const blink = n < r.len || Math.floor(t * 2.8) % 2 === 0;
+    renderCodeRow(r, n, blink);
+  }
+  // 高亮与连线
+  const LINKS = [
+    { row: 1, at: codeRows[1].done + 0.02, from: [682, 251] },
+    { row: 2, at: codeRows[2].done + 0.02, from: [673, 8] },
+  ];
+  const f = cardFrame(t);
+  const toWorld = ([lx, ly]) => [f.cx + (lx - 340) * f.s, f.cy + (ly - 210) * f.s];
+  codeRows.forEach((r, i) => {
+    const lk = LINKS.find((l) => l.row === i);
+    const hq = lk ? E.out3(P(t, lk.at, 0.25)) : 0;
+    r.hl.style.opacity = hq;
+  });
+  const g = E.out3(P(t, 11.85, 0.3)) * (1 - c);
+  codeRows[5].glyph.style.opacity = t > codeRows[5].done ? Math.min(1, spring(t - codeRows[5].done, 3, 0.45)) : 0;
+  codeRows[5].glyph.style.transform = `scale(${t > codeRows[5].done ? Math.max(0, spring(t - codeRows[5].done, 3, 0.45)) : 0})`;
+  LINKS.forEach((lk, i) => {
+    const l = links[i];
+    const a = toWorld(lk.from);
+    const rowY = (cy - 240 * s) + (54 + 30 + lk.row * 44 + 22) * s;
+    const b = [cx - 410 * s - 2, rowY];
+    const d = E.inOut3(P(t, lk.at, 0.4));
+    const mx = (a[0] + b[0]) / 2;
+    l.path.setAttribute('d', `M ${a[0]} ${a[1]} C ${mx} ${a[1]}, ${mx} ${b[1]}, ${b[0]} ${b[1]}`);
+    const len = 900;
+    l.path.style.strokeDasharray = `6 6`;
+    l.path.style.clipPath = 'none';
+    l.path.setAttribute('pathLength', len);
+    l.path.style.strokeDasharray = `${len * d} ${len}`;
+    const fade = 1 - E.in2(P(t, 12.0, 0.15));
+    l.path.style.opacity = (d > 0 ? 0.9 : 0) * fade;
+    l.a.setAttribute('cx', a[0]); l.a.setAttribute('cy', a[1]);
+    l.b.setAttribute('cx', b[0]); l.b.setAttribute('cy', b[1]);
+    l.a.style.opacity = (d > 0 ? 1 : 0) * fade;
+    l.b.style.opacity = (d >= 1 ? 1 : 0) * fade;
+  });
+}
+
+/* ---------- 06 SIGNATURE ---------- */
+function sceneSignature(t) {
+  const on = t >= 12.3;
+  // 收束成点 → 落成句点
+  if (on) {
+    const pop = spring(t - 12.42, 2.4, 0.36);
+    const k = E.inOut3(P(t, 12.86, 0.58));
+    const arc = -Math.sin(Math.PI * k) * 150;
+    const x = L(CX, M.dotX, k), y = L(CY, M.dotY, k) + arc;
+    const size = L(22, M.DOT, k);
+    const land = P(t, 13.44, 0.5);
+    const sq = land > 0 ? Math.exp(-6 * land) * Math.sin(land * 20) * 0.22 : 0;
+    dot.style.width = dot.style.height = size + 'px';
+    dot.style.boxShadow = `0 0 ${30 * (1 - k)}px ${5 * (1 - k)}px oklch(0.6 0.18 262 / ${0.45 * (1 - k)})`;
+    dot.style.transformOrigin = '50% 100%';
+    put(dot, { x: x - size / 2, y: y - size / 2, sx: pop * (1 + sq), sy: pop * (1 - sq), o: 1 });
+    // 落点涟漪复用 rings
+    if (t > 13.4) {
+      rings.forEach((r, i) => {
+        const q = P(t, 13.44 + i * 0.12, 0.9);
+        const s = L(1, 7 - i * 1.5, E.out3(q));
+        r.style.width = r.style.height = M.DOT + 'px';
+        r.style.borderWidth = (1.5 / s) * 1.6 + 'px';
+        put(r, { x: M.dotX - M.DOT / 2, y: M.dotY - M.DOT / 2, s, o: q > 0 && q < 1 ? 0.45 * (1 - q) : 0 });
+      });
+    }
+  }
+  // 名字
+  mark.wrap.style.visibility = t > 12.6 ? 'visible' : 'hidden';
+  mark.wrap.style.transform = `translate(${M.markX}px,${M.markY}px)`;
+  mark.chars.forEach((c, i) => {
+    const q = E.expoOut(P(t, 12.68 + i * 0.05, 0.95));
+    c.style.transform = `translateY(${(1 - q) * 105}%)`;
+  });
+  // 副标题
+  const tagY = M.baseline + 82;
+  tagline.style.visibility = t > 13.1 ? 'visible' : 'hidden';
+  put(tagline, { x: CX - M.tagW / 2, y: tagY, o: t > 13.1 ? 1 : 0 });
+  tagSpans.forEach((s, i) => {
+    const q = E.expoOut(P(t, 13.2 + i * 0.09, 0.85));
+    s.style.transform = `translateY(${(1 - q) * 105}%)`;
+  });
+  // 网址 + 两侧细线
+  const uq = E.expoOut(P(t, 13.6, 0.8));
+  const uy = tagY + 104;
+  put(url, { x: CX - M.urlW / 2, y: uy + (1 - uq) * 10, o: uq });
+  urlRule.forEach((r, i) => {
+    r.style.transformOrigin = i === 0 ? '100% 50%' : '0 50%';
+    put(r, { x: i === 0 ? CX - M.urlW / 2 - 24 - 120 : CX + M.urlW / 2 + 24, y: uy + 12, sx: E.expoOut(P(t, 13.75, 0.8)), sy: 1, o: uq });
+  });
+}
+
+/* ---------- 标题 ---------- */
+function headlines(t) {
+  HEADLINES.forEach((h) => {
+    const n = h.chars.length;
+    h.chars.forEach((c, i) => {
+      const a = E.expoOut(P(t, h.in + i * 0.028, 0.6));
+      const b = E.expoIn(P(t, h.out + i * 0.014, 0.34));
+      c.style.transform = `translateY(${(1 - a) * 110 - b * 110}%)`;
+    });
+    show(h.wrap, t > h.in - 0.01 && t < h.out + n * 0.014 + 0.36);
+  });
+}
+
+/* ---------- HUD ---------- */
+function renderHud(t) {
+  const hIn = E.out3(P(t, 0.15, 0.7));
+  hudLayer.style.opacity = hIn;
+  const f = Math.min(Math.round(t * FPS), DURATION * FPS);
+  hud.tr.innerHTML = `TC&nbsp;&nbsp;<b>00:${pad(Math.floor(f / FPS))}:${pad(f % FPS)}</b>`;
+  hud.tr.style.transform = 'translateX(-100%)';
+  hud.br.style.transform = 'translateX(-100%)';
+  const prog = clamp(t / DURATION);
+  hud.fill.style.transform = `scaleX(${prog})`;
+  hud.head.style.transform = `translateX(${prog * 1792 - 3.5}px)`;
+  SCENES.forEach((s, i) => {
+    const next = SCENES[i + 1];
+    const a = i === 0 ? 1 : E.expoOut(P(t, s.t, 0.5));
+    const b = next ? E.in3(P(t, next.t - 0.22, 0.22)) : 0;
+    hud.scenes[i].style.transform = `translateY(${(1 - a) * 100 - b * 100}%)`;
+    show(hud.scenes[i], t >= s.t - 0.01 - (i === 0 ? 1 : 0) && (!next || t < next.t + 0.2));
+  });
+}
+
+/* ============================================================
+   启动：capture 模式由 render.mjs 驱动；否则实时循环播放
+   ============================================================ */
+const params = new URLSearchParams(location.search);
+window.__render = render;
+window.__ready = (async () => {
+  await document.fonts.load('600 40px "Inter V"');
+  await document.fonts.load('400 20px "JB Mono"');
+  await document.fonts.ready;
+  measure();
+  render(0);
+  return true;
+})();
+if (!params.has('capture')) {
+  document.body.classList.add('preview');
+  const fit = () => {
+    const s = Math.min(innerWidth / W, innerHeight / H);
+    document.getElementById('frame').style.transform = `scale(${s})`;
+    document.getElementById('frame').style.margin = `${(H * s - H) / 2}px ${(W * s - W) / 2}px`;
+  };
+  addEventListener('resize', fit);
+  fit();
+  window.__ready.then(() => {
+    const t0 = performance.now();
+    const fixed = params.get('t');
+    const loop = (now) => {
+      const t = fixed != null ? +fixed : (((now - t0) / 1000) % (DURATION + 1.2));
+      render(Math.min(t, DURATION));
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  });
+}
+</script>
+</body>
+</html>
