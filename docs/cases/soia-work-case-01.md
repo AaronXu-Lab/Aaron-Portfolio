@@ -6,9 +6,11 @@
 
 [打开 AaronUI 设计系统 ↗](https://www.xuweinan.com/aaronui/)
 
-这是我给 Soiawork 做的设计系统，基于真实代码搭建，包含了完整的设计样式、组件和规范。同时也实现了 MCP 方便 AI 直接接入。
+这是我给 Soiawork 做的设计系统，基于真实代码搭建，包含了完整的设计样式、组件和规范。我也给它做了一个 MCP 服务，方便 AI 直接接入。
 
 ![AaronUI 速览，色阶与字阶、含加载状态的开关、面包屑、滑块及 Companion Surface 布局](../../public/media/soia-work-case/aaronui-gallery.webp)
+
+*为了和个人网站保持一致，我把展示版的主色从 Soiawork 的品牌色换成了蓝色。*
 
 ## 设计怎么跟上开发的速度
 
@@ -20,43 +22,49 @@ AI 能大幅提升开发效率，这一点在行业里已经是共识了。之�
 
 所以在项目起步，从 0 构建设计系统的这段时间，我就在思考，是否可以构建起一套 AI 友好的设计系统，让 AI 直接读取？
 
-我说的不是使用代码方式读取的设计 Token、组件实现，而是完整的设计判断依据，让 AI 在有了这些上下文的帮助下，可以直接自主实现一些设计的细节。
+设计 Token 和组件实现，AI 读代码就能拿到。我更希望它能读到完整的设计判断依据。有了这些上下文，一些设计细节就可以由 AI 自己决定并实现。
 
 ### 让 AI 读设计系统
 
-Soiawork 的品牌设计沿用市场同事的方案。颜色、字体、动效这些放在 Styles 里，产品用到的组件放在 Components 里。这两部分都有现成的代码，AI 读起来倒没什么困难。
+设计系统中的 Style Token，像是 Color、Number 等 CSS 样式规范，AI 倒是很容易遵守，毕竟本身就可以算在代码规范内。但对于设计语言中更为抽象的部分，比如设计原则、设计范式，AI 则无能为力。
 
-麻烦的是，同一个需求，往往有好几个组件都能用。即使把每个组件的源码都读一遍，也未必能看出当初为什么这里用了这个，换个地方又用了另一个。
+一开始我尝试使用 Google 的 [DESIGN.md](https://stitch.google.com/docs/design-md/overview) 做设计，但它“太脆了”。它的确可以在一开始把控整个产品的视觉风格——事实上我在设计系统尚未定型时，也的确使用 DESIGN.md 协助约束了产品整体的视觉风格。但随着项目变得复杂，文档中抽象的规范越来越难以覆盖具体的设计场景，我不得不针对这些场景不断细化其中的「设计 Harness」，而这就导致了两个严重的问题：
 
-所以在 Patterns 里，我把做这些选择的依据也写了进去。AI 接到需求后，可以通过 MCP 先在 AaronUI 里搜一下，找到相关的设计范式，读对应的使用说明和示例。选定了方案，再去查具体组件的用法。
+1. 一方面，文档快速膨胀，维护起来越来越麻烦，到后期，我只能通过拆分文件的方式来维护。
+2. 另一方面，高昂的上下文开销反过来又影响了 AI 的发挥。到我弃用 DESIGN.md 时，光是设计规范就占了 50K 上下文，每次压缩上下文时都需要保留。再加上其他必须加载的开发规范，每轮会话的上下文占用都长期维持在 100K 以上。
 
-### 对话右边的那块区域
+> [Atlassian 的这篇文章](https://www.atlassian.com/blog/how-we-build/atlassians-design-md-is-here-what-we-learned-testing-portable-design-context-in-practice)也提到了类似的问题。在他们的测试中，同样的任务，使用 DESIGN.md 比使用自家的 MCP 平均多消耗了约 92% 的 Token。
 
-假设需求只有这么一句话。
+因此，我最终选择了以 MCP 为主的设计系统。而“按需加载上下文”则是这次设计的重点。
 
-> 我想把几段对话里的调研结果汇总到同一份报告里。
+基于设计系统的常规构成，这是我的处理方式：
 
-很多 AI 工具都可以在对话右边打开一份文档。看截图大同小异，试着在左边切换一下对话，区别就出来了。
+  | 设计系统构成 | 我的处理方式 | 解释 |
+|---|---|---|
+| 设计原则 | ⏸️ 暂时忽略 | 原则越抽象，AI 越容易理解偏。项目还在快速迭代，这部分我暂时允许有些出入。 |
+| 视觉基础 | 🔒 交付死代码 | 将颜色、字号、间距、圆角等以 Token 或 CSS 的形式交付，AI 直接调用即可。 |
+| 组件与用法 | 📚 完整记录 | 除了组件本身的代码实现，还完整记录组件的结构、属性、使用场景、组合方式及最佳实践。 |
+| 设计范式 | 📚 完整记录 | 将超出单个组件范畴的设计决策独立记录，涵盖布局、交互、容器选型乃至完整的业务流程，并与涉及的组件建立关联。 |
+| 交互语言 | 🧩 按场景处理 | 缓动曲线、时长梯度等通过 Token 统一约束。转场、元素编排、拖拽、快捷键等则结合具体场景制定相应的交互规范。 |
+| 内容与文案 | 🛠️ 单独 Skill | 与具体组件、设计范式相关的文案规范保留在设计系统中。通用的排版、用词及格式规范则独立为 Skill，其中部分规则通过脚本直接校验。 |
 
-在 AaronUI 的 [Auxiliary Panels](https://www.xuweinan.com/aaronui/zh/patterns/auxiliary-panels/) 里，AI 可以查到两个判断依据。继续聊天的时候，文档需不需要一直放在旁边？如果需要，换一段对话以后，这份文档还用不用得上？
+之所以选择以组件为单位组织设计系统，是因为目前的 AI 已经可以较为准确地判断一个模块中应该使用哪些组件。
 
-先看一个更常见的情况。我让 AI 帮我写了一份调研报告，左边提修改意见，右边看它改得怎么样。这时候我切去另一段对话，上一份报告还占着右半个屏幕就有点奇怪了。报告是这次对话的产物，所以我会把对话和报告放在同一个工作区里，中间用一条线分开（Split Pane）。
+这样，AI 每次获取的上下文都与当前的设计需求相关。在上下文足够完整、准确的前提下，AI 就可以基于现有组件完成页面的拼凑。
 
-回到刚才的需求。我要在几段对话之间来回切换，往同一份报告里补内容。这时候要是每切一次对话，右边的报告就跟着消失，我还得把它再打开一遍。这里我会给报告一个独立的工作区，和左边的对话之间留出间隔（Companion Surface）。
+### Menu
 
-所以这个需求里，能帮 AI 选中 Companion Surface 的，恰好是「几段对话」和「同一份报告」。单看「报告可编辑」是区分不了这两种情况的。
-
-至于聊到一半，只想打开报告核对一个数字，浮在对话上面看一眼就好了（Float Panel）。为了看这个数字，把整段对话挤窄，文字重新排一遍，多少有点麻烦。
+[案例占位，待讨论。]
 
 ### Design Agent
 
-当然，如果一开始给的需求就只有「在对话旁边打开文档」，那设计系统写得再详细，也不知道我接下来要拿这份文档做什么。
+文案这部分比较特殊。比如弹窗里的按钮该写什么，得结合弹窗的用途来看，这部分规范我就跟着组件放在 AaronUI 里。至于中英文之间有没有漏空格、标点用得对不对，写个脚本就能检查，根本用不到 AI。
 
-所以在动手之前，我会先用 Shaping 把这类影响方案的问题挑出来，和 AI 讨论一下，再决定往哪个方向做。
+所以后来我把通用的文案检查拆了出来，单独做成了一个 Skill，叫 [aw-wording-reviewer](https://github.com/AaronXu-Lab/Design-Agent/tree/main/aw-wording-reviewer)。
 
-初版出来后，还有一个我写的 Skill 会顺着使用流程检查信息有没有重复。比如左边的对话里已经出现过报告的文件名了，右边还要不要再放一遍？切换一次对话就知道了。左边那条消息都没了，右边还得看得出来自己正在编辑哪份报告。
+除了文案，我还会在动手之前用 Shaping 把影响方案的问题挑出来，和 AI 讨论一下，再决定往哪个方向做。初版出来后，再用[信息冗余审计](https://github.com/AaronXu-Lab/Design-Agent/tree/main/aw-ux-info-redundancy-audit)顺着使用流程检查信息有没有重复。
 
-这两个 Skill 都在 [aw-design-orchestrator](https://github.com/AaronXu-Lab/Design-Agent/tree/main/aw-design-orchestrator) 里。生成初版前通过 MCP 查 AaronUI 的规范和示例，生成后再对照同一套规范做检查，也都由它来安排。具体怎么搭的，留到另一篇文章再说。
+我用 [aw-design-orchestrator](https://github.com/AaronXu-Lab/Design-Agent/tree/main/aw-design-orchestrator) 把这些 Skill 串在一起。它会安排[组件顾问](https://github.com/AaronXu-Lab/Design-Agent/tree/main/aw-component-advisor)在生成初版前通过 MCP 查 AaronUI 的规范和示例，初版出来后再对照同一套规范检查实现。具体怎么搭的，留到另一篇文章再说。
 
 实际做下来，核心页面我自己设计，次要页面由 Design Agent 生成，最后我来 Review。对这些页面，我的要求也放宽了，功能可用、流程跑得通就可以了。
 
@@ -66,35 +74,12 @@ Soiawork 的品牌设计沿用市场同事的方案。颜色、字体、动效�
 
 ## 展示方案
 
-**同一份报告，换一段对话。** 三个例子是为解释范式设想的使用情境。配图取自 AaronUI 的公开线框，标明「布局示意」。不要将它们当作产品截图或历史生成记录。
-
-| 正文位置 | 展示方式 |
-| --- | --- |
-| 开场 | 在线入口和简述下放一张设计系统速览图，再接访谈中的问题 |
-| MCP | 先介绍按需查询。进入例子时标出需求里的「几段对话」「同一份报告」，附上 Auxiliary Panels 的使用依据和入口 |
-| Patterns | 先并排放 Split Pane 和 Companion Surface 两张原始线框，图下分别写「换个对话，报告跟着切换」「换个对话，报告留在原处」。同一比例，突出分割线与间隔的差别。窄屏按正文顺序上下排 |
-| Float Panel | 第三张线框配「核对一个数字，对话不重新排版」。作为较短的补充，避免三张等宽缩到看不清 |
-| Design Agent | 沿用报告标题的例子，文字收尾，不展开完整编排流程 |
-
-[Split Pane](https://www.xuweinan.com/aaronui/zh/patterns/auxiliary-panels/#split-pane) · [Companion Surface](https://www.xuweinan.com/aaronui/zh/patterns/auxiliary-panels/#companion-surface) · [Float Panel](https://www.xuweinan.com/aaronui/zh/patterns/auxiliary-panels/#float-panel)
+- 开场保留 AaronUI 速览图。
+- DESIGN.md 的 50K 指加载相关规范后的上下文占用。Atlassian 的数据仅对应其内部登录页测试。
+- MCP 部分用表格说明六类设计知识的处理方式。
+- [Menu Organization](https://www.xuweinan.com/aaronui/zh/patterns/menu-organization/) 的具体场景及展示方式待讨论。
 
 ## 取材与核验
-
-### 范式选择
-
-[Menu Organization](https://www.xuweinan.com/aaronui/zh/patterns/menu-organization/) 适合演示单选、多选和执行操作后菜单该关几层。这里优先讲面板，方便读者从 AI 对话中理解内容归属如何影响布局。切换对话是用来解释归属的例子，线框本身没有实现切换行为。
-
-### 真实查询记录
-
-在 AaronUI-Web 本地版本 `987ffba` 通过临时只读 MCP 服务复核。范式标记为 experimental，作为设计参考使用。
-
-| 查询 | 实际返回 |
-| --- | --- |
-| `search` 搜索 `Auxiliary Panels` | 首项为 `scenario/auxiliary-panels`，提供后续读取参数 |
-| `get_document` 读取 `usage` 和 `forms` | 选型依据、三种形态和相关条目 |
-| `list_examples` 查询 `scenarios/auxiliary-panels`，逐项调用 `get_example` | 三种形态均返回线框示例源码。示例附加规则状态为 `not-declared`，选型依据来自文档 |
-
-源文件为 `gallery/i18n/scenarios/auxiliary-panels.zh.mdx` 和 `gallery/scenarios/auxiliary-panels.tsx`。此次核验覆盖规范读取和示例源码，未执行完整页面生成。
 
 ### 编排器的表述边界
 
