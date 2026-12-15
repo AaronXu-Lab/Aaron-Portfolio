@@ -1,6 +1,7 @@
 ---
 import CaseLayout from '../../layouts/CaseLayout.astro';
 import SectionHead from '../../components/SectionHead.astro';
+import WorkflowViewer from '../../components/WorkflowViewer.astro';
 import MediaSlot from '../../components/MediaSlot.astro';
 
 const catalog = [
@@ -202,7 +203,7 @@ const aiTools = [
 
       <div class="comfy-media">
         <div class="workflow reveal">
-          <MediaSlot label="ComfyUI 工作流全景" ratio="21 / 9" src="/media/comic/comfyui-workflow.jpg" />
+          <WorkflowViewer />
         </div>
         <div class="outputs">
           <div class="reveal"><MediaSlot label="输出 · 上色" ratio="3 / 4" src="/media/comic/output-color.jpg" /></div>

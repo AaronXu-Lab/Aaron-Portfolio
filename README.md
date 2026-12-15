@@ -74,7 +74,6 @@ AI 上手必读：[AGENTS.md](AGENTS.md)（`CLAUDE.md` 指向同一文件）。
 
 | 页面 | 用途 | 比例 | 说明 |
 | --- | --- | --- | --- |
-| /work/soia-work-case/ | 工作空间创建弹窗对比 | 16/9 | 从独立选模板页收敛为模态弹窗的示意图/截图 |
 | /work/ai-design-system/ | 结果示例 A/B/C（3 处） | 4/5 | A 仪表盘已接入 temporary/dashboard.png 概念图，带 HTML 水印；B/C 仍为空占位，三张均需真实脱敏截图 |
 | / | 个人头像 | 4/5 | 已接入 temporary/portrait.png 虚构人物插画，带 HTML 水印；仍需本人照片 |
 

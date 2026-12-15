@@ -1,0 +1,140 @@
+<div class="viewer">
+  <div class="viewport" tabindex="0" role="group" aria-label="ComfyUI 工作流，加减键缩放，方向键移动，Esc 复位">
+    <div class="canvas">
+      <img src="/media/comic/ai-redraw-workflow.png" width="2607" height="1225"
+        alt="ComfyUI 工作流全景" loading="lazy" draggable="false" />
+      <img class="graph" src="/media/comic/workflow.svg" width="2607" height="1225"
+        alt="" loading="lazy" draggable="false" />
+    </div>
+  </div>
+  <div class="controls mono-sm" hidden>
+    <span class="mouse">滚轮缩放，拖动查看</span>
+    <span class="touch">双指缩放</span>
+    <button type="button" data-out aria-label="缩小">−</button>
+    <button type="button" data-reset aria-label="重置缩放" title="重置缩放">100%</button>
+    <button type="button" data-in aria-label="放大">+</button>
+  </div>
+</div>
+
+<script>
+  const view = document.querySelector<HTMLElement>('.viewer .viewport')!;
+  const canvas = view.querySelector<HTMLElement>('.canvas')!;
+  const controls = view.nextElementSibling as HTMLElement;
+  const smaller = controls.querySelector<HTMLButtonElement>('[data-out]')!;
+  const larger = controls.querySelector<HTMLButtonElement>('[data-in]')!;
+  const reset = controls.querySelector<HTMLButtonElement>('[data-reset]')!;
+  controls.hidden = false;
+  let scale = 1;
+
+  // Keep the image point under the cursor or pinch midpoint stationary.
+  function zoom(value: number, x = view.clientWidth / 2, y = view.clientHeight / 2) {
+    const next = Math.max(1, Math.min(12, value));
+    const ratio = next / scale;
+    const left = (view.scrollLeft + x) * ratio - x;
+    const top = (view.scrollTop + y) * ratio - y;
+    scale = next;
+    canvas.style.width = scale * 100 + '%';
+    view.scrollTo(left, top);
+    view.classList.toggle('zoomed', scale > 1);
+    reset.textContent = Math.round(scale * 100) + '%';
+    smaller.disabled = scale === 1;
+    larger.disabled = scale === 12;
+  }
+  zoom(1);
+  smaller.onclick = () => zoom(scale / 1.5);
+  larger.onclick = () => zoom(scale * 1.5);
+  reset.onclick = () => zoom(1);
+  view.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === '+' || e.key === '=') zoom(scale * 1.5);
+    else if (e.key === '-') zoom(scale / 1.5);
+    else if (e.key === 'Escape' || e.key === '0') zoom(1);
+    else return;
+    e.preventDefault();
+  });
+
+  view.addEventListener('wheel', e => {
+    if (!e.deltaY || (scale === 1 && e.deltaY > 0 && !e.ctrlKey)) return;
+    e.preventDefault();
+    const rect = view.getBoundingClientRect();
+    const delta = e.deltaY * (e.deltaMode ? 16 : 1);
+    const step = Math.max(-0.5, Math.min(0.5, delta * (e.ctrlKey ? 0.01 : 0.003)));
+    zoom(scale * Math.exp(-step), e.clientX - rect.left, e.clientY - rect.top);
+  }, { passive: false });
+
+  // Touch panning uses native scrolling. Capture the mouse even beyond the frame.
+  view.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch' || e.button !== 0 || scale === 1) return;
+    view.setPointerCapture(e.pointerId);
+    const left = view.scrollLeft + e.clientX;
+    const top = view.scrollTop + e.clientY;
+    view.onpointermove = event => {
+      if (event.pointerId === e.pointerId) view.scrollTo(left - event.clientX, top - event.clientY);
+    };
+    view.onlostpointercapture = () => { view.onpointermove = null; };
+  });
+
+  function distance([a, b]: TouchList) {
+    return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+  }
+  let previous = 0;
+  view.addEventListener('touchstart', e => {
+    if (e.touches.length === 2) previous = distance(e.touches);
+  }, { passive: true });
+  view.addEventListener('touchmove', e => {
+    if (e.touches.length !== 2 || !previous) return;
+    e.preventDefault();
+    const [a, b] = e.touches;
+    const rect = view.getBoundingClientRect();
+    const current = distance(e.touches);
+    zoom(scale * current / previous, (a.clientX + b.clientX) / 2 - rect.left,
+      (a.clientY + b.clientY) / 2 - rect.top);
+    previous = current;
+  }, { passive: false });
+</script>
+
+<style>
+  .viewport {
+    aspect-ratio: 2607 / 1225;
+    overflow: auto;
+    scrollbar-width: none;
+    touch-action: pan-x pan-y;
+    border-radius: var(--radius);
+    background: var(--comfyui-canvas);
+    user-select: none;
+  }
+  .viewport::-webkit-scrollbar { display: none; }
+  .zoomed { cursor: grab; }
+  .zoomed:active { cursor: grabbing; }
+  .canvas { position: relative; }
+  .graph { position: absolute; inset: 0; pointer-events: none; }
+  img { display: block; width: 100%; max-width: none; height: auto; }
+  .controls:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: var(--radius);
+    margin-top: calc(var(--card-action-inset) / 2);
+    color: var(--band-text-2);
+  }
+  span { margin-right: auto; }
+  @media (max-width: 380px) { .controls span { display: none; } }
+  .touch { display: none; }
+  @media (pointer: coarse), (max-width: 520px) {
+    .touch { display: inline; }
+    .mouse { display: none; }
+  }
+  button {
+    background: var(--band-surface);
+    color: var(--band-text);
+    border: 1px solid var(--band-border);
+    border-radius: var(--radius-btn);
+    font: inherit;
+    min-width: 2.5rem;
+    height: 2.5rem;
+  }
+  [data-reset] { min-width: 4.5rem; }
+  [data-in], [data-out] { font-size: 1.125rem; }
+  button:enabled:hover { border-color: var(--band-accent); }
+  button:enabled:active { background: var(--band-border); }
+  button:disabled { color: var(--band-text-3); cursor: default; }
+</style>

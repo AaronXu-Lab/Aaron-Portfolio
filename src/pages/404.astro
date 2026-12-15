@@ -1,0 +1,50 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="404 · 没找到这一页 · Aaron Xu" description="链接可能过期了，或者地址写错了">
+  <section class="container missing reveal">
+    <div class="scene" aria-hidden="true">
+      404<img src="/media/home/coffee.svg" alt="" />
+    </div>
+    <h1 class="h-section"><span style="position:absolute;clip-path:inset(50%)">404，</span>没找到这一页</h1>
+    <p class="lead">链接可能过期了，或者地址写错了</p>
+  </section>
+</Base>
+
+<style>
+  .missing {
+    min-height: 90svh;
+    padding-block: var(--library-space-64);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .scene {
+    width: max-content;
+    display: flex;
+    position: relative;
+    font-size: min(38vw, 31svh, 280px);
+    font-weight: 800;
+    line-height: 0.77;
+    color: var(--accent);
+    margin-bottom: calc(0.24em + var(--library-space-32));
+  }
+
+  .scene img {
+    position: absolute;
+    width: 0.36em;
+    left: 50%;
+    /* 杯身和蒸汽的中轴在 SVG 的 x=1072，排除右侧杯把。 */
+    transform: translateX(-37.24%);
+    bottom: -0.24em;
+    filter: url(#sticker-outline);
+  }
+
+  .lead {
+    margin-top: var(--library-space-12);
+  }
+</style>
