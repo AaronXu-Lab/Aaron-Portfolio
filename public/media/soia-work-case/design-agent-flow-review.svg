@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="988" height="416" viewBox="0 0 988 416" role="img" aria-labelledby="title desc" lang="zh-CN">
+  <title id="title">Design Agent 工作流程</title>
+  <desc id="desc">由 aw-design-orchestrator 串联，分两行从左到右依次为确定方向、组件指导与原型实现、信息冗余审计、复查、检查流程分支与异常恢复、模拟新用户完成任务、文案审查。第 02 和 04 步的组件顾问均通过 MCP 读取设计系统。</desc>
+  <style>
+    text { text-anchor:middle; font-family:"PingFang SC","Microsoft YaHei",sans-serif; fill:#20232b }
+    .step { font:600 14px "SF Mono",Menlo,monospace; fill:#345fba }
+    .name { font-size:18px; font-weight:600 }
+    .skill { font:14px "SF Mono",Menlo,monospace; fill:#515968 }
+    .track { fill:none; stroke:#99afd8; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round }
+    .node { fill:#ebf1ff }
+    .paper { fill:#fff }
+    @media (prefers-color-scheme:dark) {
+      .paper { fill:#1c1e24 } text { fill:#eff1f6 } .skill { fill:#bbc2d0 }
+      .step { fill:#acc7ff } .node { fill:#273859 } .track { stroke:#5976ab }
+    }
+  </style>
+  <rect class="paper" width="988" height="416" rx="16"/>
+  <g class="track" stroke-dasharray="5 5">
+    <path d="M334 86V56Q334 44 346 44H411 M467 44H530"/>
+    <path d="M846 86V56Q846 44 834 44H769 M713 44H650"/>
+  </g>
+  <text class="step" x="439" y="49">MCP</text>
+  <text class="step" x="741" y="49">MCP</text>
+  <rect class="node" x="530" y="23" width="120" height="42" rx="10"/>
+  <text class="name" x="590" y="50">设计系统</text>
+  <g class="track">
+    <path d="M142 119H300m-6-5 6 5-6 5 M368 119H556m-6-5 6 5-6 5 M624 119H812m-6-5 6 5-6 5"/>
+    <path d="M880 119H942Q958 119 958 135V226Q958 242 942 242H85Q69 242 69 258V281Q69 297 85 297H188m-6-5 6 5-6 5"/>
+    <path d="M256 297H460m-6-5 6 5-6 5 M528 297H732m-6-5 6 5-6 5"/>
+  </g>
+  <g transform="translate(108 73)">
+    <circle class="node" cy="46" r="21"/><text class="step" y="51">01</text>
+    <text class="name" y="96">Shaping · 确定方向</text>
+    <text class="skill" y="125">aw-design-shaping</text>
+  </g>
+  <g transform="translate(334 73)">
+    <circle class="node" cy="46" r="21"/><text class="step" y="51">02</text>
+    <text class="name" y="96">组件指导与原型实现</text>
+    <text class="skill" y="125">aw-component-advisor</text>
+  </g>
+  <g transform="translate(590 73)">
+    <circle class="node" cy="46" r="21"/><text class="step" y="51">03</text>
+    <text class="name" y="96">信息冗余审计</text>
+    <text class="skill" y="125">aw-ux-info-redundancy-audit</text>
+  </g>
+  <g transform="translate(846 73)">
+    <circle class="node" cy="46" r="21"/><text class="step" y="51">04</text>
+    <text class="name" y="96">复查</text>
+    <text class="skill" y="125">aw-component-advisor</text>
+  </g>
+  <g transform="translate(222 251)">
+    <circle class="node" cy="46" r="21"/><text class="step" y="51">05</text>
+    <text class="name" y="96">检查流程分支与异常恢复</text>
+    <text class="skill" y="125">aw-flow-completeness-audit</text>
+  </g>
+  <g transform="translate(494 251)">
+    <circle class="node" cy="46" r="21"/><text class="step" y="51">06</text>
+    <text class="name" y="96">模拟新用户完成任务</text>
+    <text class="skill" y="125">aw-task-walkthrough</text>
+  </g>
+  <g transform="translate(766 251)">
+    <circle class="node" cy="46" r="21"/><text class="step" y="51">07</text>
+    <text class="name" y="96">文案审查</text>
+    <text class="skill" y="125">aw-wording-reviewer</text>
+  </g>
+</svg>
