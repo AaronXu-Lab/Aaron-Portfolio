@@ -1,0 +1,1 @@
+import{r}from"./index-trswWasb.js";import{c as n}from"./skills-C8sRQKPw.js";function d(l){const[e,o]=r.useState(null);return r.useEffect(()=>{const t=new AbortController;return(async()=>{try{const a=await n(t.signal);t.signal.aborted||o({scope:l,allowed:a})}catch{t.signal.aborted||o({scope:l,allowed:!1})}})(),()=>t.abort()},[l]),e&&e.scope===l?e.allowed:null}export{d as u};
