@@ -32,6 +32,18 @@
         "4322"
       ],
       "port": 4322
+    },
+    {
+      "name": "astro-dev-4389",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "4389"
+      ],
+      "port": 4389
     }
   ]
 }

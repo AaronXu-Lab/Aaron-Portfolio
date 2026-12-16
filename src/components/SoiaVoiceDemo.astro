@@ -14,11 +14,11 @@ const label = dual
     <span class="editor" aria-hidden="true">
       {dual ? (
         <>
-          <span class="prefix"><span>帮我</span>查<span>一下华东区各仓库的</span></span><span class="speech"><span data-text>本周剩余库存</span><span class="caret"></span></span><span class="keyboard">，型号 <span data-code>AB-204</span><span class="caret"></span></span>
+          <span class="prefix"><span>帮我</span>查<span>一下华东区各仓库的</span></span><span class="speech"><span data-text>本周剩余库存</span><span class="caret"></span></span><span class="keyboard">，<span class="model-label">型号 </span><span data-code>BH-9527</span><span class="caret"></span></span>
         </>
       ) : (
         <>
-          <span data-text>帮我查一下 AB-204</span><span class="caret">
+          <span data-text>帮我查一下 BH-9527</span><span class="caret">
             <SoiaVoiceBubble />
           </span>
         </>
@@ -43,6 +43,7 @@ const label = dual
 
 <script>
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const model = 'BH-9527';
   const hold = 2000;
   const delayAfterTyping = 500;
 
@@ -53,15 +54,14 @@ const label = dual
     const frames: {at: number; text: string; code?: string; state?: VoiceState; pointer?: Pointer}[] = [];
     if (dual) {
       const speech = '本周剩余库存';
-      const code = 'AB-204';
       const times = new Set<number>();
       for (let i = 0; i < speech.length; i++) times.add(i * 510);
-      for (let i = 0; i < code.length; i++) times.add(300 + i * 475);
+      for (let i = 0; i < model.length; i++) times.add(300 + i * 475);
       for (const at of [...times].sort((a, b) => a - b)) {
         frames.push({
           at,
           text: speech.slice(0, 1 + Math.floor(at / 510)),
-          code: code.slice(0, Math.max(0, 1 + Math.floor((at - 300) / 475))),
+          code: model.slice(0, Math.max(0, 1 + Math.floor((at - 300) / 475))),
         });
       }
     } else {
@@ -73,11 +73,10 @@ const label = dual
       add(0, '');
       add(450, '帮我');
       add(1050, '查一下');
-      const code = 'AB-204';
       const start = 1800;
       const interval = 220;
-      [...code].forEach((char, i) => add(start + i * interval, (i ? '' : ' ') + char, 'typing'));
-      const resume = start + (code.length - 1) * interval + delayAfterTyping;
+      [...model].forEach((char, i) => add(start + i * interval, (i ? '' : ' ') + char, 'typing'));
+      const resume = start + (model.length - 1) * interval + delayAfterTyping;
       add(resume, '');
       add(resume + 650, ' 这周');
       add(resume + 1250, '还有多少');
@@ -148,7 +147,7 @@ const label = dual
       if (playing) advance();
     }
     function reset() {
-      index = motion.matches ? (dual ? frames.length - 1 : frames.findIndex(step => step.text.endsWith('204') && step.state === 'listening')) : 0;
+      index = motion.matches ? (dual ? frames.length - 1 : frames.findIndex(step => step.text.endsWith(model) && step.state === 'listening')) : 0;
       paint();
       sync();
     }
@@ -223,6 +222,7 @@ const label = dual
     .prefix span { display: none; }
   }
   @container (max-width: 290px) {
+    .model-label { display: none; }
     [data-voice-demo="dual"] .editor { font-size: 14px; }
   }
   .speech { color: var(--accent-strong); }

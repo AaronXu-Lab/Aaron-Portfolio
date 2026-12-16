@@ -1,0 +1,19 @@
+# Aaron Xu
+
+> 你好，我是 Aaron，一个懂技术的设计师。想了解我怎么工作，可以先看工作经历和作品案例。想逛逛我做的东西，欢迎从造物和文章开始。
+
+## 如果你在招聘
+
+我是一名设计工程师，习惯用代码做原型，接上真实接口，亲手走一遍用户要走的流程。这样，很多交互问题在上线前就能发现。遇到团队反复要做的事，我也会写个 Figma 插件，或者搭一套自动化工作流。
+
+- [工作经历](https://www.xuweinan.com/#experience)：先看看我在哪些团队做过什么。点开「更多经历」可以看到完整时间线。
+- [作品案例](https://www.xuweinan.com/work/)：想看我怎么把设计做进产品，推荐从 [Soiawork](https://www.xuweinan.com/work/soia-work-case/) 开始。我在这个项目里用 Design Agent 搭出可操作的原型，再把打磨好的组件、交互和动效迁回正式前端。
+
+## 如果你想随便逛逛
+
+- [造物](https://www.xuweinan.com/products/)：这里有我做的产品、小工具和小游戏。想专心做会儿事，可以打开[「专注森林」](https://www.xuweinan.com/tools/focus-forest/)，看一棵树随着计时慢慢长大。
+- [文章](https://www.xuweinan.com/blog/)：这里收着我从 2015 年开始写的设计、开发和 AI 学习笔记。对交互动效感兴趣的话，可以从[《动效是对于行为的设计》](https://www.xuweinan.com/blog/动效是对于行为的设计/)读起。
+
+## 联系我
+
+想联系我，点导航栏里的「联系我」，或者到[首页最底部](https://www.xuweinan.com/#contact)查看联系方式。

@@ -1,4 +1,9 @@
-<div class="viewer">
+---
+interface Props { floating?: boolean }
+const { floating = false } = Astro.props;
+---
+
+<div class:list={['viewer', { floating }]}>
   <div class="viewport" tabindex="0" role="group" aria-label="ComfyUI 工作流，加减键缩放，方向键移动，Esc 复位">
     <div class="canvas">
       <img src="/media/comic/ai-redraw-workflow.png" width="2607" height="1225"
@@ -8,8 +13,10 @@
     </div>
   </div>
   <div class="controls mono-sm" hidden>
-    <span class="mouse">滚轮缩放，拖动查看</span>
-    <span class="touch">双指缩放</span>
+    {!floating && <>
+      <span class="mouse">滚轮缩放，拖动查看</span>
+      <span class="touch">双指缩放</span>
+    </>}
     <button type="button" data-out aria-label="缩小">−</button>
     <button type="button" data-reset aria-label="重置缩放" title="重置缩放">100%</button>
     <button type="button" data-in aria-label="放大">+</button>
@@ -25,10 +32,19 @@
   const reset = controls.querySelector<HTMLButtonElement>('[data-reset]')!;
   controls.hidden = false;
   let scale = 1;
+  const floating = controls.closest('.floating');
+  let hideTimer: number;
+  function revealZoom() {
+    if (!floating) return;
+    controls.classList.add('visible');
+    window.clearTimeout(hideTimer);
+    hideTimer = window.setTimeout(() => controls.classList.remove('visible'), 1500);
+  }
 
   // Keep the image point under the cursor or pinch midpoint stationary.
   function zoom(value: number, x = view.clientWidth / 2, y = view.clientHeight / 2) {
     const next = Math.max(1, Math.min(12, value));
+    if (next !== scale) revealZoom();
     const ratio = next / scale;
     const left = (view.scrollLeft + x) * ratio - x;
     const top = (view.scrollTop + y) * ratio - y;
@@ -137,4 +153,53 @@
   button:enabled:hover { border-color: var(--band-accent); }
   button:enabled:active { background: var(--band-border); }
   button:disabled { color: var(--band-text-3); cursor: default; }
+
+  .floating { position: relative; container-type: inline-size; }
+  .floating .controls:not([hidden]) {
+    position: absolute;
+    bottom: var(--library-space-16);
+    right: var(--library-space-16);
+    margin: 0;
+    padding: calc(var(--library-space-8) / 2);
+    gap: calc(var(--library-space-8) / 2);
+    width: max-content;
+    border-radius: var(--radius-pill);
+    background: color-mix(in oklch, var(--band-surface) 94%, transparent);
+    border: 1px solid var(--band-border);
+    box-shadow: var(--shadow-card);
+    backdrop-filter: blur(var(--library-space-12));
+  }
+  .floating .controls {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .floating .controls.visible,
+  .floating .controls:has(:focus-visible) {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  @media (hover: hover) {
+    .floating .controls:hover { opacity: 1; pointer-events: auto; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .floating .controls { transition: opacity 150ms ease; }
+  }
+  .floating button {
+    height: var(--library-space-32);
+    min-width: var(--library-space-32);
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+  }
+  .floating [data-reset] { min-width: 4rem; font-variant-numeric: tabular-nums; }
+  .floating button:enabled:hover { background: var(--band-border); }
+  .floating button:enabled:active { background: var(--band-bg); }
+  .floating button:disabled { cursor: default; }
+  @media (pointer: coarse) {
+    .floating button { height: var(--library-space-40); min-width: var(--library-space-40); }
+  }
+  @container (max-width: 400px) {
+    .floating .controls:not([hidden]) { bottom: var(--library-space-8); right: var(--library-space-8); }
+  }
 </style>
