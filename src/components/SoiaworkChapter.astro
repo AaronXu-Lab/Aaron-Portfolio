@@ -1,0 +1,439 @@
+---
+import Icon from './Icon.astro';
+import MediaSlot from './MediaSlot.astro';
+
+const rules = [
+  ["设计原则", "⏸️ 暂时忽略", "原则越抽象，AI 越容易理解偏。项目还在快速迭代，这部分我暂时允许有些出入。"],
+  ["视觉基础", "🔒 交付死代码", "将颜色、字号、间距、圆角等以 Token 或 CSS 的形式交付，AI 直接调用即可。"],
+  ["组件与用法", "📚 完整记录", "除了组件本身的代码实现，还完整记录组件的结构、属性、使用场景、组合方式及最佳实践。"],
+  ["设计范式", "📚 完整记录", "将超出单个组件范畴的设计决策独立记录，涵盖布局、交互、容器选型乃至完整的业务流程，并与涉及的组件建立关联。"],
+  ["交互语言", "🧩 按场景处理", "缓动曲线、时长梯度等通过 Token 统一约束。转场、元素编排、拖拽、快捷键等则结合具体场景制定相应的交互规范。"],
+  ["内容与文案", "🛠️ 单独 Skill", "与具体组件、设计范式相关的文案规范保留在设计系统中。通用的排版、用词及格式规范则独立为 Skill，其中部分规则通过脚本直接校验。"],
+];
+
+const fullLoadParts = '设计原则 · 视觉基础 · 组件与用法 · 设计范式 · 交互语言 · 内容与文案';
+---
+
+<!--
+  版式：宽屏下每一节是「左栏标题 + 右栏正文」两栏网格，正文统一落在 --w-prose 阅读栏，
+  配图按「同一节里图后面还有没有文字」决定宽度：后面还有文字就收进正文栏（.inline），
+  否则可以横跨整栏（.wide），兼作节与节之间的分割。窄屏退回单栏。
+-->
+<div class="chapter">
+  <section id="aaronui">
+    <div class="row">
+      <header class="rail reveal">
+        <h2 class="title">名为「AaronUI」的设计系统</h2>
+        <div class="meta">打开<a class="entry" href="https://www.xuweinan.com/aaronui/" target="_blank" rel="noopener noreferrer"><img class="mark" src="/media/soia-work-case/logos/aaronui.svg" width="20" height="20" alt="" /><span>AaronUI</span><Icon name="arrow-up-right" size={14} class="trail" /></a></div>
+      </header>
+      <div class="body">
+        <p class="lead reveal">这是我给 Soiawork 做的设计系统，基于真实代码搭建，包含了完整的设计样式、组件和规范。我也给它做了一个 MCP 服务，方便 AI 直接接入。</p>
+      </div>
+    </div>
+    <figure class="wide">
+      <a class="figure reveal" href="/media/soia-work-case/aaronui-gallery.webp" target="_blank" rel="noopener noreferrer" aria-label="打开大图，AaronUI 速览，色阶与字阶、含加载状态的开关、面包屑、滑块及 Companion Surface 布局">
+        <MediaSlot src="/media/soia-work-case/aaronui-gallery.webp" label="AaronUI 速览，色阶与字阶、含加载状态的开关、面包屑、滑块及 Companion Surface 布局" ratio="2640 / 888" fit="contain" />
+      </a>
+      <figcaption class="reveal">为了和个人网站保持一致，我把展示版的主色从 Soiawork 的品牌色换成了蓝色。</figcaption>
+    </figure>
+  </section>
+
+  <section id="pace">
+    <div class="row">
+      <header class="rail reveal">
+        <h2 class="title">设计怎么跟上开发的速度</h2>
+      </header>
+      <div class="body">
+        <p class="reveal">AI 能大幅提升开发效率，这一点在行业里已经是共识了。之前看到一篇<a href="https://m.sohu.com/a/1075281991_122074763">对 OpenAI 产品设计负责人的访谈</a>，里面有个问题问得很直接。</p>
+        <blockquote class="pull reveal">工程师借助 AI 后，<span>生产力能提高 10&nbsp;倍，有时甚至 100&nbsp;倍，</span><span>为什么设计团队没有得到同样的增幅？</span></blockquote>
+        <div class="reveal">
+          <p>设计师却受限于各种条件，很难靠 AI 获得同样幅度的提升。所以开发速度快于设计，已经成为了必然。</p>
+          <p>所以在项目起步，从 0 构建设计系统的这段时间，我就在思考，是否可以构建起一套 AI 友好的设计系统，让 AI 直接读取？</p>
+          <p>设计 Token 和组件实现，AI 读代码就能拿到。我更希望它能读到完整的设计判断依据。有了这些上下文，一些设计细节就可以由 AI 自己决定并实现。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="mcp">
+    <div class="row">
+      <header class="rail reveal">
+        <h3 class="title">让 AI 读设计系统</h3>
+      </header>
+      <div class="body">
+        <p class="reveal">设计系统中的 Style Token，像是 Color、Number 等 CSS 样式规范，AI 倒是很容易遵守，毕竟本身就可以算在代码规范内。但对于设计语言中更为抽象的部分，比如设计原则、设计范式，AI 则无能为力。</p>
+        <p class="reveal">一开始我尝试使用 Google 的 <a href="https://stitch.google.com/docs/design-md/overview">DESIGN.md</a> 做设计，但它“太脆了”。它的确可以在一开始把控整个产品的视觉风格——事实上我在设计系统尚未定型时，也的确使用 DESIGN.md 协助约束了产品整体的视觉风格。但随着项目变得复杂，文档中抽象的规范越来越难以覆盖具体的设计场景，我不得不针对这些场景不断细化其中的「设计 Harness」，而这就导致了两个严重的问题：</p>
+        <ol class="costs reveal">
+          <li>一方面，文档快速膨胀，维护起来越来越麻烦，到后期，我只能通过拆分文件的方式来维护。</li>
+          <li>另一方面，高昂的上下文开销反过来又影响了 AI 的发挥。到我弃用 DESIGN.md 时，光是设计规范就占了 50K 上下文，每次压缩上下文时都需要保留。再加上其他必须加载的开发规范，每轮会话的上下文占用都长期维持在 100K 以上。</li>
+        </ol>
+        <aside class="note reveal"><Icon name="book-open-text" size={18} /><p><a href="https://www.atlassian.com/blog/how-we-build/atlassians-design-md-is-here-what-we-learned-testing-portable-design-context-in-practice">Atlassian 的这篇文章</a>也提到了类似的问题。在他们的测试中，同样的任务，使用 DESIGN.md 比使用自家的 MCP 平均多消耗了约 92% 的 Token。</p></aside>
+        <p class="lead conclusion reveal">因此，我最终选择了以 MCP 为主的设计系统。而“按需加载上下文”则是这次设计的重点。</p>
+
+        <figure class="diagram reveal">
+          <svg class="ctx ctx-wide" viewBox="0 0 780 178" role="img" aria-labelledby="ctx-title-wide">
+            <title id="ctx-title-wide">设计规范的两种加载方式。DESIGN.md 每轮会话都整份加载，仅设计规范就占 50K 上下文；MCP 只读取当前任务相关的组件文档，比如 Menu 与 Menu Organization。</title>
+            <text class="label" x="0" y="18">DESIGN.md<tspan class="sub" dx="10">整份加载</tspan><tspan class="note-t" dx="12">50K，每轮常驻</tspan></text>
+            <rect class="full" x="0.5" y="32.5" width="779" height="40" rx="8" />
+            <text class="in" x="18" y="57">{fullLoadParts} …</text>
+
+            <text class="label" x="0" y="122">MCP<tspan class="sub" dx="10">按需加载</tspan><tspan class="note-t" dx="12">只读与当前需求相关的部分</tspan></text>
+            <rect class="track" x="0.5" y="136.5" width="779" height="40" rx="8" />
+            <rect class="full" x="6.5" y="142.5" width="76" height="28" rx="5" />
+            <text class="in" x="44.5" y="161" text-anchor="middle">Menu</text>
+            <rect class="full" x="88.5" y="142.5" width="158" height="28" rx="5" />
+            <text class="in" x="167.5" y="161" text-anchor="middle">Menu Organization</text>
+          </svg>
+          <svg class="ctx ctx-narrow" viewBox="0 0 340 192" role="img" aria-labelledby="ctx-title-narrow">
+            <title id="ctx-title-narrow">设计规范的两种加载方式。DESIGN.md 每轮会话都整份加载，仅设计规范就占 50K 上下文；MCP 只读取当前任务相关的组件文档，比如 Menu 与 Menu Organization。</title>
+            <text class="label" x="0" y="16">DESIGN.md<tspan class="sub" dx="8">整份加载</tspan></text>
+            <text class="note-t" x="0" y="38">50K，每轮常驻</text>
+            <rect class="full" x="0.5" y="50.5" width="339" height="36" rx="8" />
+            <text class="in" x="14" y="73">设计原则 · 视觉基础 · 组件 …</text>
+
+            <text class="label" x="0" y="120">MCP<tspan class="sub" dx="8">按需加载</tspan></text>
+            <text class="note-t" x="0" y="142">只读与当前需求相关的部分</text>
+            <rect class="track" x="0.5" y="154.5" width="339" height="36" rx="8" />
+            <rect class="full" x="5.5" y="159.5" width="62" height="26" rx="5" />
+            <text class="in" x="36.5" y="177" text-anchor="middle">Menu</text>
+            <rect class="full" x="72.5" y="159.5" width="146" height="26" rx="5" />
+            <text class="in" x="145.5" y="177" text-anchor="middle">Menu Organization</text>
+          </svg>
+        </figure>
+
+        <p class="reveal">基于设计系统的常规构成，这是我的处理方式：</p>
+        <table class="reveal">
+          <thead>
+            <tr><th scope="col">设计系统构成</th><th scope="col">我的处理方式</th><th scope="col">解释</th></tr>
+          </thead>
+          <tbody>
+            {rules.map(([name, approach, description]) => (
+              <tr>
+                <th scope="row">{name}</th>
+                <td><span class="badge badge-text">{approach}</span></td>
+                <td>{description}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p class="reveal">之所以选择以组件为单位组织设计系统，是因为目前的 AI 已经可以较为准确地判断一个模块中应该使用哪些组件。</p>
+        <p class="reveal">这样，AI 每次获取的上下文都与当前的设计需求相关。在上下文足够完整、准确的前提下，AI 就可以基于现有组件完成页面的拼凑。</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="menu">
+    <div class="row">
+      <header class="rail reveal">
+        <h3 class="title">以 Menu 为例</h3>
+      </header>
+      <div class="body">
+        <p class="reveal">面对复杂的产品需求，AI 也能借助这套设计系统快速搭出整个模块的原型。为了方便说明，这里只看一个 Menu。</p>
+        <p class="reveal">给 AI 的需求只有一句话。</p>
+        <blockquote class="request reveal">为文件列表增加视图设置，支持调整排序方式、选择显示字段和显示隐藏文件。</blockquote>
+      </div>
+    </div>
+
+    <div class="row sub">
+      <header class="rail reveal">
+        <h4><span class="num mono-accent">01</span>AI 判断需要使用的组件</h4>
+      </header>
+      <div class="body reveal">
+        <p>AI 在这一步判断需要使用 Menu 组件。</p>
+        <p>这个场景比较常见，组件的选择也比较明确。如果一时拿不准该用哪个组件，AI 还可以通过 MCP 进一步读取各个候选组件的描述，辅助判断。</p>
+        <a class="figure inline" href="/media/soia-work-case/gallery-component-choices.webp" target="_blank" rel="noopener noreferrer" aria-label="打开大图，AaronUI 组件目录选摘，Menu 用于上下文操作，Dropdown 用于单选，Combobox 支持输入筛选">
+          <picture class="choices">
+            <source media="(max-width: 680px)" srcset="/media/soia-work-case/gallery-component-choices-mobile.webp" width="780" height="868" />
+            <img src="/media/soia-work-case/gallery-component-choices.webp" width="2112" height="404" loading="lazy"
+              alt="AaronUI 组件目录选摘，Menu 用于上下文操作，Dropdown 用于单选，Combobox 支持输入筛选" />
+          </picture>
+        </a>
+      </div>
+    </div>
+
+    <div class="row sub">
+      <header class="rail reveal">
+        <h4><span class="num mono-accent">02</span>按需读取设计规范</h4>
+      </header>
+      <div class="body reveal">
+        <p>AI 先用 <code>search</code> 定位 <a href="https://www.xuweinan.com/aaronui/zh/components/menu/">Menu</a>，再用 <code>get_document</code> 获取组件的使用规范。一起返回的还有 <code>Menu Organization</code>、<code>Popover Positioning</code>、<code>Menu Item</code> 等关联资料的简介和读取入口。</p>
+        <p>比如这次，AI 顺着 <code>Menu Organization</code> 读到子菜单的交互规则，就知道选完排序方式只需要收起子菜单，而勾选显示字段后，两层菜单都得留着，方便用户继续勾选。「显示隐藏文件」直接在主菜单里放一个开关就可以了。</p>
+        <p>有了这些按需获取的上下文，AI 就可以用现成的组件把文件列表的视图设置拼出来。</p>
+      </div>
+    </div>
+    <a class="figure wide reveal" href="/media/soia-work-case/menu-view-settings.webp" target="_blank" rel="noopener noreferrer" aria-label="打开大图，用 AaronUI 组件搭建的文件列表，视图设置中展开了 Visible fields 子菜单，已勾选 Owner 和 Size">
+      <MediaSlot src="/media/soia-work-case/menu-view-settings.webp" label="用 AaronUI 组件搭建的文件列表，视图设置中展开了 Visible fields 子菜单，已勾选 Owner 和 Size" ratio="1904 / 1044" fit="contain" />
+    </a>
+  </section>
+
+  <section id="agent">
+    <div class="row">
+      <header class="rail reveal">
+        <h3 class="title">Design Agent</h3>
+      </header>
+      <div class="body">
+        <p class="reveal">设计系统能保证一套设计在内部逻辑上自洽。但即使每条规范都遵守了，做出来的产品也未必符合用户的实际需求。也就是说，整套设计的「外向」部分依然需要约束，才能确保产品的可用性。</p>
+        <p class="reveal">所以我在设计系统的基础上又搭了一套 Design Agent，通过多个 Skill 做控制。在真实的设计任务中，先结合用户的使用场景确定设计方向，再让 AI 按照设计系统的规范把方案做出来。</p>
+      </div>
+    </div>
+
+    <div class="row sub">
+      <header class="rail reveal">
+        <h4>Design Shaping</h4>
+        <a class="repo" href="https://github.com/AaronXu-Lab/Design-Agent/tree/main/aw-design-shaping" target="_blank" rel="noopener noreferrer" aria-label="GitHub · aw-design-shaping">
+          <Icon name="github-logo" size={16} />
+          <span class="mono-sm">aw-design-shaping</span>
+          <Icon name="arrow-up-right" size={12} />
+        </a>
+      </header>
+      <div class="body reveal">
+        <p>发现问题、定大方向，都得靠对用户真实感受的理解，这些依然是设计师的核心工作。这也是目前 AI 能力的局限。得先把需求方向定清楚，AI 才能把方案做好。</p>
+        <p>所以我的解决方案是，和 AI 把用户遇到问题的具体场景聊清楚，再定一个初步方案。我还会特意区分哪些是实际观察到的，哪些还只是猜测，免得 AI 直接把猜测当成了需求。</p>
+        <p>敲定大致方向之后，再交给 AI Autopilot 来实现，做出来的产品设计往往能有质的提升。</p>
+        <a class="figure inline" href="/media/soia-work-case/shaping-options.webp" target="_blank" rel="noopener noreferrer" aria-label="打开大图，三个线框方案并排展示，设计师用蓝圈选中中间的方案">
+          <MediaSlot src="/media/soia-work-case/shaping-options.webp" label="三个线框方案并排展示，设计师用蓝圈选中中间的方案" ratio="2172 / 724" fit="contain" />
+        </a>
+      </div>
+    </div>
+
+    <div class="row sub">
+      <header class="rail reveal">
+        <h4>Information Redundancy Audit</h4>
+        <a class="repo" href="https://github.com/AaronXu-Lab/Design-Agent/tree/main/aw-ux-info-redundancy-audit" target="_blank" rel="noopener noreferrer" aria-label="GitHub · aw-ux-info-redundancy-audit">
+          <Icon name="github-logo" size={16} />
+          <span class="mono-sm">aw-ux-info-redundancy-audit</span>
+          <Icon name="arrow-up-right" size={12} />
+        </a>
+      </header>
+      <div class="body reveal">
+        <p>AI 很容易把用户可能用得上的信息都放上去。但要让 AI 自己检查哪些信息重复了，光对比文案还不够。</p>
+        <p>我让 AI 把操作前后各个界面上的每一个信息展示元素都放在一起看，先不管一条信息是用文字、图标还是颜色来表达的，把它想告诉用户的事一件件列出来。每一件事，我把它叫作一条「元信息」。</p>
+        <a class="figure inline" href="/media/soia-work-case/run-failure-audit.webp" target="_blank" rel="noopener noreferrer" aria-label="打开大图，工作流运行失败的示例，红圈标出了重复说明失败状态、出错步骤和重试操作的三处文案">
+          <MediaSlot src="/media/soia-work-case/run-failure-audit.webp" label="工作流运行失败的示例，红圈标出了重复说明失败状态、出错步骤和重试操作的三处文案" ratio="1888 / 756" fit="contain" />
+        </a>
+        <p>比如上图，红圈里的三句话都在重复界面上已有的信息。</p>
+        <ul>
+          <li>标题旁的 Failed 已经说明周报工作流运行失败了。</li>
+          <li>Send email 旁的红叉已经标出了失败的步骤。</li>
+          <li>按钮上写着 Retry，旁边又提醒用户点它重试。</li>
+        </ul>
+        <p>接下来，我让 AI 根据用户在这一步要做的事，给传递同一条元信息的几种表达方式加权。要找出错的步骤，看流程图里的红叉就能直接定位，下面那句重复的说明就可以省掉。</p>
+      </div>
+    </div>
+
+    <div class="row sub">
+      <header class="rail reveal">
+        <h4>完整的 Design Agent 工作流程</h4>
+      </header>
+      <div class="body reveal">
+        <p>前面提到的两个 Skill 只是整套 Design Agent 的冰山一角。如果你想了解其他 Skill 怎么用、怎么串成一套工作流程，可以看看我单独写的《<a href="https://www.xuweinan.com/blog/aarons-skill--design-agent/">Aaron's Skill —— Design Agent</a>》。</p>
+        <a class="figure inline" href="/media/soia-work-case/design-agent-flow-review.svg" target="_blank" rel="noopener noreferrer" aria-label="打开大图，Design Agent 工作流程，依次为确定方向、组件指导与原型实现、信息冗余审计、复查、检查流程分支与异常恢复、模拟新用户完成任务、文案审查。第 02 和 04 步的组件顾问均通过 MCP 读取设计系统。">
+          <MediaSlot src="/media/soia-work-case/design-agent-flow-review.svg" label="Design Agent 工作流程，依次为确定方向、组件指导与原型实现、信息冗余审计、复查、检查流程分支与异常恢复、模拟新用户完成任务、文案审查。第 02 和 04 步的组件顾问均通过 MCP 读取设计系统。" ratio="988 / 416" fit="contain" />
+        </a>
+      </div>
+    </div>
+    <div class="row">
+      <div class="body outcome reveal">
+        <p>实际做下来，核心页面我自己设计，次要页面由 Design Agent 生成，最后我来 Review。对这些页面，我的要求也放宽了，功能可用、流程跑得通就可以了。</p>
+        <p>整个 App 的设计由我一个人负责。除了跟进常规需求，还能留出一些时间，试试自己想做的设计。</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<style>
+  .chapter {
+    --space: var(--library-space-20);
+    --block: var(--library-space-24);
+    --col-gap: var(--library-space-64);
+    --sticky-top: calc(var(--library-space-64) + var(--library-space-24));
+    color: var(--text-2);
+    font-size: clamp(1rem, 1.3vw, 1.0625rem);
+    line-height: 1.85;
+    overflow-wrap: anywhere;
+  }
+
+  /* ---------- 节与行 ---------- */
+  section { scroll-margin-top: calc(var(--library-space-64) + var(--gutter)); }
+  section + section {
+    margin-top: clamp(var(--library-space-64), 8vw, 112px);
+    padding-top: clamp(var(--library-space-40), 5vw, var(--library-space-64));
+    border-top: 1px solid var(--border);
+  }
+  .row + .row,
+  .wide + .row { margin-top: clamp(var(--library-space-40), 5vw, var(--library-space-64)); }
+  .row + .wide,
+  .wide + .wide { margin-top: clamp(var(--library-space-24), 3vw, var(--library-space-40)); }
+  .wide + .row:not(.sub) { margin-top: clamp(var(--library-space-24), 3vw, var(--library-space-40)); }
+  .body { max-width: var(--w-prose); min-width: 0; }
+
+  /* ---------- 标题栏 ---------- */
+  .rail { min-width: 0; }
+  .title {
+    margin: 0;
+    color: var(--text);
+    font-size: clamp(1.5rem, 2.4vw, 2rem);
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  h4 {
+    margin: 0;
+    color: var(--text);
+    font-size: clamp(1.125rem, 1.6vw, 1.25rem);
+    font-weight: 600;
+    line-height: 1.45;
+    text-wrap: balance;
+  }
+  h4 .num { display: block; margin-bottom: var(--library-space-8); font-size: 13px; line-height: 1; }
+  /* 入口链接：前置图标提示可点 + 虚线下划线文字（同 TextLink）+ 尾部箭头 */
+  .meta { margin-top: var(--library-space-16); font-size: 16px; color: var(--text-3); }
+  .entry {
+    white-space: nowrap;
+    margin-inline-start: 6px;
+    color: var(--text-2);
+    font-weight: 500;
+    text-decoration: none;
+    transition: color .2s ease;
+  }
+  .entry span {
+    text-decoration: underline dashed var(--text-3);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 5px;
+    transition: text-decoration-color .2s ease;
+  }
+  .entry :global(svg) { vertical-align: -0.15em; }
+  .entry .mark { display: inline-block; vertical-align: -0.3em; margin-inline-end: 6px; padding: 1px; background: var(--surface); border-radius: 50%; box-shadow: 0 0 0 0.5px var(--border-strong); }
+  .entry :global(.trail) { margin-inline-start: 2px; transition: transform .25s var(--ease-out); }
+  .entry:hover, .entry:active { color: var(--accent-strong); }
+  .entry:hover span { text-decoration-color: var(--accent-border); }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .entry:hover :global(.trail) { transform: translate(2px, -2px); }
+  }
+  .repo {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--library-space-8);
+    margin-top: var(--library-space-8);
+    padding-block: var(--library-space-8);
+    color: var(--text-2);
+    text-decoration: none;
+    transition: color .2s ease;
+  }
+  .repo :global(svg) { flex-shrink: 0; }
+  .repo:hover { color: var(--accent-strong); }
+  .repo:active { color: var(--text); }
+
+  /* ---------- 正文 ---------- */
+  p + p, .body > div > p + p { margin-top: var(--library-space-12); }
+  .body > * + * { margin-top: var(--library-space-12); }
+  .body > :is(.pull, .costs, .note, .conclusion, .diagram, table, .request, .inline, ul) { margin-top: var(--block); }
+  .body > :is(.pull, .costs, .note, .conclusion, .diagram, table, .request, .inline) + * { margin-top: var(--block); }
+  .lead { color: var(--text-2); }
+  .conclusion { color: var(--text); font-weight: 500; }
+  p a, .note a { color: var(--accent-strong); text-underline-offset: .2em; }
+  p a:hover, .note a:hover { text-decoration-thickness: .12em; }
+  p a:active, .note a:active { color: var(--text); }
+  code { font: .9em var(--font-mono); color: var(--text); }
+
+  blockquote { margin: 0; color: var(--text); }
+  .pull {
+    padding-inline-start: var(--space);
+    border-inline-start: 2px solid var(--accent);
+    font-size: clamp(1.125rem, 1.8vw, 1.375rem);
+    font-weight: 550;
+    line-height: 1.6;
+    text-wrap: balance;
+  }
+  @media (min-width: 1120px) {
+    .pull span { display: block; }
+  }
+  .request {
+    padding: var(--library-space-16) var(--space);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    font-weight: 500;
+  }
+  .note {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--library-space-12);
+    padding: var(--library-space-16) var(--space);
+    background: var(--surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-card);
+    font-size: 15px;
+    line-height: 1.75;
+  }
+  .note :global(svg) { margin-top: .2em; color: var(--text-3); }
+
+  ol, ul { margin: 0; padding-inline-start: 1.5em; }
+  li { padding-inline-start: .25em; }
+  li + li { margin-top: var(--library-space-8); }
+  .costs li + li { margin-top: var(--library-space-12); }
+  li::marker { color: var(--accent-strong); font-family: var(--font-mono); }
+
+  /* ---------- 表格 ---------- */
+  table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.7; }
+  th, td { text-align: left; vertical-align: top; padding: var(--library-space-16) var(--library-space-16) var(--library-space-16) 0; border-bottom: 1px solid var(--border); }
+  td:last-child { padding-right: 0; }
+  thead th { padding-top: 0; white-space: nowrap; font-size: 13px; font-weight: 600; color: var(--text-2); border-bottom-color: var(--border-strong); }
+  tbody th { color: var(--text); font-weight: 600; white-space: nowrap; }
+  td:first-of-type { white-space: nowrap; }
+  td .badge { margin-top: 1px; color: var(--text); }
+
+  /* ---------- 配图 ---------- */
+  figure { margin: 0; }
+  .figure { display: block; min-width: 0; border-radius: var(--radius-card); cursor: zoom-in; }
+  .figure :global(.media-slot) { min-height: 0; border-radius: var(--radius-card); }
+  .choices img { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: var(--radius-card); }
+  .figure:hover .choices img, .figure:hover :global(.media-slot) { border-color: var(--accent-border); }
+  .figure:active, .figure:focus-visible { outline: 2px solid var(--accent); }
+  figcaption { margin-top: var(--library-space-12); font-size: 14px; text-align: center; color: var(--text-3); }
+
+  /* 上下文加载示意（内联 SVG，颜色取 token，跟随深浅色） */
+  .diagram {
+    padding: var(--space);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+  }
+  .ctx { display: block; width: 100%; height: auto; overflow: visible; }
+  .ctx-narrow { display: none; }
+  .ctx text { font-family: var(--font-sans); }
+  .ctx .label { font: 600 13px var(--font-mono); fill: var(--text); }
+  .ctx .sub { font: 500 14px var(--font-sans); fill: var(--text-2); }
+  .ctx .note-t { font: 400 13px var(--font-sans); fill: var(--text-3); }
+  .ctx .in { font: 12px var(--font-mono); fill: var(--accent-strong); }
+  .ctx .full { fill: var(--surface-accent); stroke: var(--accent-border); }
+  .ctx .track { fill: none; stroke: var(--border-strong); stroke-dasharray: 4 4; }
+
+  .outcome { padding-top: var(--block); border-top: 1px solid var(--border); color: var(--text); }
+
+  /* ---------- 宽屏：左栏标题 + 右栏正文 ---------- */
+  @media (min-width: 1024px) {
+    .row {
+      display: grid;
+      grid-template-columns: minmax(13rem, 1fr) minmax(0, var(--w-prose));
+      column-gap: var(--col-gap);
+      align-items: start;
+    }
+    .rail { grid-column: 1; position: sticky; top: var(--sticky-top); }
+    .body { grid-column: 2; }
+  }
+  @media (max-width: 1023px) {
+    .rail + .body { margin-top: var(--space); }
+  }
+  @media (max-width: 680px) {
+    .chapter { --space: var(--library-space-16); --block: var(--library-space-20); }
+    .ctx-wide { display: none; }
+    .ctx-narrow { display: block; }
+    table, tbody { display: block; }
+    thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+    tbody tr { display: grid; grid-template-columns: 1fr auto; gap: var(--library-space-8); padding-block: var(--space); border-bottom: 1px solid var(--border); }
+    tbody th, td:first-of-type, td:last-child { width: auto; padding: 0; border: 0; }
+    td:last-child { grid-column: 1 / -1; }
+  }
+</style>

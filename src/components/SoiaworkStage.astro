@@ -70,7 +70,7 @@ const {
   </div>
 
   <figcaption class="proto-caption">
-    试试切换会话、发消息，或打开<a class="proto-caption-link" href={fullHref} target="_blank" rel="noopener noreferrer">完整原型</a>。
+    试试切换会话、发消息，或打开<a class="proto-caption-link" href={fullHref} target="_blank" rel="noopener noreferrer"><img class="mark logo-light" src="/media/soia-work-case/logos/soiawork-light.svg" width="20" height="20" alt="" /><img class="mark logo-dark" src="/media/soia-work-case/logos/soiawork-dark.svg" width="20" height="20" alt="" /><span>完整原型</span><Icon name="arrow-up-right" size={14} class="trail" /></a>。
   </figcaption>
 </figure>
 
@@ -455,18 +455,32 @@ const {
     text-align: center;
   }
 
+  /* 入口链接：前置图标提示可点 + 虚线下划线文字（同 TextLink）+ 尾部箭头 */
   .proto-caption-link {
+    white-space: nowrap;
+    margin-inline-start: 4px;
     color: var(--text-2);
+    font-weight: 500;
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+  .proto-caption-link span {
     text-decoration: underline dashed var(--text-3);
     text-decoration-thickness: 1px;
-    text-underline-offset: 4px;
-    transition: color 0.2s ease, text-decoration-color 0.2s ease;
+    text-underline-offset: 5px;
+    transition: text-decoration-color 0.2s ease;
   }
-
+  .proto-caption-link :global(svg) { vertical-align: -0.15em; }
+  .proto-caption-link .mark { display: inline-block; vertical-align: -0.3em; margin-inline-end: 6px; border-radius: 50%; box-shadow: 0 0 0 0.5px var(--border-strong); }
+  .proto-caption-link .logo-dark { display: none; }
+  :global([data-theme='dark']) .proto-caption-link .logo-light { display: none; }
+  :global([data-theme='dark']) .proto-caption-link .logo-dark { display: inline-block; }
+  .proto-caption-link :global(.trail) { margin-inline-start: 2px; transition: transform 0.25s var(--ease-out); }
   .proto-caption-link:hover,
-  .proto-caption-link:active {
-    color: var(--accent-strong);
-    text-decoration-color: var(--accent-border);
+  .proto-caption-link:active { color: var(--accent-strong); }
+  .proto-caption-link:hover span { text-decoration-color: var(--accent-border); }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .proto-caption-link:hover :global(.trail) { transform: translate(2px, -2px); }
   }
 
   @media (prefers-reduced-motion: reduce) {

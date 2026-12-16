@@ -66,7 +66,7 @@ AI 在这一步判断需要使用 Menu 组件。
 
 这个场景比较常见，组件的选择也比较明确。如果一时拿不准该用哪个组件，AI 还可以通过 MCP 进一步读取各个候选组件的描述，辅助判断。
 
-> [配图占位] DS Gallery 的组件列表，展示 Menu、Dropdown 和 Combobox 的用途说明。
+![AaronUI 组件目录选摘，Menu 用于上下文操作，Dropdown 用于单选，Combobox 支持输入筛选](../../public/media/soia-work-case/gallery-component-choices.webp)
 
 #### 02　按需读取设计规范
 
@@ -88,7 +88,7 @@ AI 先用 `search` 定位 [Menu](https://www.xuweinan.com/aaronui/zh/components/
 
 #### Design Shaping
 
-SKILL：https://github.com/AaronXu-Lab/Design-Agent/tree/main/aw-design-shaping
+[GitHub · aw-design-shaping](https://github.com/AaronXu-Lab/Design-Agent/tree/main/aw-design-shaping)
 
 发现问题、定大方向，都得靠对用户真实感受的理解，这些依然是设计师的核心工作。这也是目前 AI 能力的局限。得先把需求方向定清楚，AI 才能把方案做好。
 
@@ -100,7 +100,7 @@ SKILL：https://github.com/AaronXu-Lab/Design-Agent/tree/main/aw-design-shaping
 
 #### Information Redundancy Audit
 
-SKILL：https://github.com/AaronXu-Lab/Design-Agent/tree/main/aw-ux-info-redundancy-audit
+[GitHub · aw-ux-info-redundancy-audit](https://github.com/AaronXu-Lab/Design-Agent/tree/main/aw-ux-info-redundancy-audit)
 
 AI 很容易把用户可能用得上的信息都放上去。但要让 AI 自己检查哪些信息重复了，光对比文案还不够。
 

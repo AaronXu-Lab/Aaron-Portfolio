@@ -1,5 +1,8 @@
 ---
 import CaseLayout from '../../layouts/CaseLayout.astro';
+import SectionHead from '../../components/SectionHead.astro';
+import SoiaworkChapter from '../../components/SoiaworkChapter.astro';
+import SoiaVoiceChapter from '../../components/SoiaVoiceChapter.astro';
 import SoiaworkStage from '../../components/SoiaworkStage.astro';
 import { shuyaWork, shuyaTitle } from '../../data/cases';
 
@@ -43,9 +46,29 @@ const missions = [
       <SoiaworkStage />
     </div>
   </div>
+  <section class="container case-section" id="design-system" aria-label="面向 AI 的设计系统">
+    <SectionHead num="01" zh="面向 AI 的设计系统" en="AI-ready Design System" />
+    <SoiaworkChapter />
+  </section>
+
+  <section class="container case-section" id="product-design" aria-label="AI Native 产品设计">
+    <SectionHead num="02" zh="AI Native 产品设计" en="Product Design" />
+    <SoiaVoiceChapter />
+  </section>
+
+  {[
+    ['03', 'delivery', '当设计师开始提交代码', 'Engineering'],
+    ['04', 'reflection', '回顾与思考', 'Reflection'],
+  ].map(([num, id, zh, en]) => (
+    <section class="container upcoming" id={id} aria-label={zh}>
+      <SectionHead num={num} zh={zh} en={en} />
+    </section>
+  ))}
 </CaseLayout>
 
 <style>
+  #design-system, #product-design, .upcoming { scroll-margin-top: calc(var(--library-space-64) + var(--library-space-24)); }
+
   /* 角色一句话（左）+ 两条主线（右） */
   :global(.case-hero):has(+ .overview-block) {
     padding-bottom: 0;

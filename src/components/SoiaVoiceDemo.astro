@@ -1,0 +1,289 @@
+---
+import Icon from './Icon.astro';
+import SoiaVoiceBubble from './SoiaVoiceBubble.astro';
+
+interface Props { dual?: boolean }
+const { dual = false } = Astro.props;
+const label = dual
+  ? '双光标方案复现。在已有文字中插入蓝色语音转写，键盘同时在句尾输入型号。'
+  : '单光标混输。输入型号时语音暂停，停止键入半秒后恢复听写。';
+---
+
+<figure aria-label={label} class="demo reveal" data-voice-demo={dual ? 'dual' : 'single'}>
+  <div class="composer">
+    <span class="editor" aria-hidden="true">
+      {dual ? (
+        <>
+          <span class="prefix"><span>帮我</span>查<span>一下华东区各仓库的</span></span><span class="speech"><span data-text>本周剩余库存</span><span class="caret"></span></span><span class="keyboard">，型号 <span data-code>AB-204</span><span class="caret"></span></span>
+        </>
+      ) : (
+        <>
+          <span data-text>帮我查一下 AB-204</span><span class="caret">
+            <SoiaVoiceBubble />
+          </span>
+        </>
+      )}
+    </span>
+    {!dual && <span class="typing-hint" aria-hidden="true"><Icon name="keyboard" size={20} />键盘输入中</span>}
+    <span class="toolbar" aria-hidden="true">
+      <span class="action"><Icon name="plus" size={20}/></span>
+      <span class="option"><Icon name="shield-check" size={18}/>智能审批<Icon name="caret-down" size={14}/></span>
+      <span class="option plan">标准方案<Icon name="caret-down" size={14}/></span>
+      <span class="action mic"><Icon name="microphone" size={20}/><Icon name="microphone-fill" size={20}/></span>
+      <span class="action send"><Icon name="arrow-up" size={20}/></span>
+    </span>
+    {!dual && (
+      <span class="pointer" aria-hidden="true">
+        <Icon name="cursor-fill" size={22} />
+        <Icon name="hand-pointing" size={25} />
+      </span>
+    )}
+  </div>
+</figure>
+
+<script>
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const hold = 2000;
+  const delayAfterTyping = 500;
+
+  // 仅在文字或胶囊状态变化时更新，最后一帧保留两秒。
+  function timeline(dual: boolean) {
+    type VoiceState = 'off' | 'listening' | 'typing' | 'stop' | 'loading';
+    type Pointer = 'rest' | 'bubble' | 'click' | 'leave';
+    const frames: {at: number; text: string; code?: string; state?: VoiceState; pointer?: Pointer}[] = [];
+    if (dual) {
+      const speech = '本周剩余库存';
+      const code = 'AB-204';
+      const times = new Set<number>();
+      for (let i = 0; i < speech.length; i++) times.add(i * 510);
+      for (let i = 0; i < code.length; i++) times.add(300 + i * 475);
+      for (const at of [...times].sort((a, b) => a - b)) {
+        frames.push({
+          at,
+          text: speech.slice(0, 1 + Math.floor(at / 510)),
+          code: code.slice(0, Math.max(0, 1 + Math.floor((at - 300) / 475))),
+        });
+      }
+    } else {
+      let text = '';
+      const add = (at: number, fragment: string, state: VoiceState = 'listening', pointer: Pointer = 'rest') => {
+        text += fragment;
+        frames.push({ at, text, state, pointer });
+      };
+      add(0, '');
+      add(450, '帮我');
+      add(1050, '查一下');
+      const code = 'AB-204';
+      const start = 1800;
+      const interval = 220;
+      [...code].forEach((char, i) => add(start + i * interval, (i ? '' : ' ') + char, 'typing'));
+      const resume = start + (code.length - 1) * interval + delayAfterTyping;
+      add(resume, '');
+      add(resume + 650, ' 这周');
+      add(resume + 1250, '还有多少');
+      add(resume + 1650, '', 'listening', 'bubble');
+      add(resume + 2180, '', 'stop', 'bubble');
+      add(resume + 2880, '', 'loading', 'click');
+      add(resume + 3130, '', 'loading', 'leave');
+      add(resume + 4050, '库存？', 'off');
+    }
+    return frames;
+  }
+
+  for (const demo of document.querySelectorAll<HTMLElement>('[data-voice-demo]')) {
+    const dual = demo.dataset.voiceDemo === 'dual';
+    const frames = timeline(dual);
+    const composer = demo.querySelector<HTMLElement>('.composer')!;
+    const text = demo.querySelector<HTMLElement>('[data-text]')!;
+    const code = demo.querySelector<HTMLElement>('[data-code]');
+    const pointer = demo.querySelector<HTMLElement>('.pointer');
+    const mic = demo.querySelector<HTMLElement>('.mic')!;
+    const bubble = demo.querySelector<HTMLElement>('.voice-drop');
+    let visible = false;
+    let index = 0;
+    let timer: number | undefined;
+
+    function paint() {
+      const step = frames[index];
+      mic.classList.toggle('active', step.state !== 'off');
+      mic.classList.toggle('ending', step.state === 'loading');
+      composer.classList.toggle('empty', !step.text);
+      text.textContent = step.text;
+      if (code) code.textContent = step.code ?? '';
+      if (bubble) {
+        demo.classList.toggle('typing', step.state === 'typing');
+        const caret = bubble.parentElement!;
+        caret.classList.toggle('below', caret.offsetTop > caret.offsetHeight);
+        const hidden = step.state === 'typing' || step.state === 'off';
+        bubble.classList.toggle('away', hidden);
+        if (!hidden && step.state) bubble.dataset.state = step.state;
+      }
+      if (pointer && bubble) {
+        const target = step.pointer;
+        const atBubble = target === 'bubble' || target === 'click';
+        const box = composer.getBoundingClientRect();
+        const anchor = bubble.getBoundingClientRect();
+        const x = anchor.left - box.left + anchor.width / 2;
+        const y = anchor.top - box.top + anchor.height / 2;
+        pointer.classList.toggle('pressed', target === 'click');
+        pointer.classList.toggle('hand', step.state === 'stop' || target === 'click');
+        pointer.classList.toggle('visible', atBubble);
+        const left = atBubble ? x + 4 : Math.min(x + 100, box.width - 30);
+        pointer.style.transform = `translate(${left}px, ${y + (atBubble ? 4 : 64)}px)`;
+      }
+    }
+    if (pointer) new ResizeObserver(paint).observe(composer);
+    function advance() {
+      paint();
+      const next = frames[index + 1];
+      timer = window.setTimeout(() => {
+        index = (index + 1) % frames.length;
+        advance();
+      }, next ? next.at - frames[index].at : hold);
+    }
+    function sync() {
+      window.clearTimeout(timer);
+      const playing = visible && !document.hidden && !motion.matches;
+      demo.style.setProperty('--play-state', playing ? 'running' : 'paused');
+      if (playing) advance();
+    }
+    function reset() {
+      index = motion.matches ? (dual ? frames.length - 1 : frames.findIndex(step => step.text.endsWith('204') && step.state === 'listening')) : 0;
+      paint();
+      sync();
+    }
+    motion.addEventListener('change', reset);
+    document.addEventListener('visibilitychange', sync);
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    }).observe(demo);
+    reset();
+  }
+</script>
+
+<style>
+  .demo {
+    margin: var(--library-space-24) 0;
+    padding: clamp(var(--library-space-12), 3vw, var(--library-space-32));
+    background: color-mix(in oklch, var(--surface-accent) 67%, var(--border-strong));
+    border: 1px solid var(--border);
+    border-radius: var(--radius-media);
+    container-type: inline-size;
+  }
+  .composer {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--library-space-16);
+    padding: var(--library-space-12);
+    font: inherit;
+    color: var(--text);
+    text-align: left;
+  }
+  .editor {
+    position: relative;
+    display: block;
+    padding: var(--library-space-8);
+    min-height: 6em;
+    font-size: clamp(16px, 2.65cqi, 19px);
+    line-height: 1.75;
+    overflow-wrap: anywhere;
+  }
+  .typing-hint {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(1.2);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--library-space-8);
+    padding: var(--library-space-8) var(--library-space-12);
+    border-radius: var(--radius-card);
+    background: color-mix(in oklch, var(--btn-bg) 86%, transparent);
+    backdrop-filter: blur(var(--library-space-8));
+    color: var(--btn-text);
+    box-shadow: var(--shadow-card);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.5;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+  }
+  .typing .typing-hint { opacity: 1; }
+  @media (prefers-reduced-motion: no-preference) {
+    .typing-hint { transition: opacity 140ms; }
+  }
+  .keyboard { white-space: nowrap; }
+  @container (max-width: 490px) {
+    .prefix span { display: none; }
+  }
+  @container (max-width: 290px) {
+    [data-voice-demo="dual"] .editor { font-size: 14px; }
+  }
+  .speech { color: var(--accent-strong); }
+  .caret {
+    position: relative;
+    display: inline-block;
+    width: 2px;
+    height: 1.15em;
+    vertical-align: -.16em;
+    background: currentColor;
+  }
+  .editor :global(.voice-drop) { position: absolute; bottom: calc(100% + 7px); left: -12px; }
+  .caret.below :global(.voice-drop) {
+    bottom: auto;
+    top: calc(100% + 7px);
+  }
+  .caret.below :global(.voice-drop) { transform-origin: 50% 0; }
+  .caret.below :global(.voice-drop)::before { transform: rotate(-135deg); }
+  .editor :global(.away) { opacity: 0; transform: scale(.6); }
+  .toolbar, .option, .action { display: flex; align-items: center; gap: var(--library-space-8); }
+  .toolbar { font-size: 14px; width: 100%; }
+  .option { white-space: nowrap; }
+  .action { justify-content: center; width: 36px; height: 36px; }
+  .plan { margin-left: auto; }
+  .mic:not(.active) :global(svg:last-child), .mic.active :global(svg:first-child) { display: none; }
+  .mic.ending, .empty .send { opacity: .42; }
+  .pointer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: grid;
+    color: var(--text);
+    pointer-events: none;
+    opacity: 0;
+  }
+  .pointer.visible { opacity: 1; }
+  .pointer :global(svg) {
+    stroke: var(--surface);
+    stroke-width: 16;
+    paint-order: stroke fill;
+    transform-origin: top left;
+  }
+  .pointer:not(.hand) :global(svg:last-child), .pointer.hand :global(svg:first-child) { display: none; }
+  .pointer.hand :global(svg) {
+    fill: var(--text);
+    stroke: var(--text);
+    stroke-width: 4;
+    transform: translate(-9px, -2px);
+    filter: drop-shadow(0 0 1px var(--surface));
+  }
+  .pointer.pressed :global(svg) { transform: translate(-7px, -2px) scale(.82); }
+  @media (prefers-reduced-motion: no-preference) {
+    .pointer { transition: transform 540ms var(--ease-out), opacity 160ms; }
+    .pointer :global(svg) { transition: transform 100ms; }
+  }
+  .send { background: var(--btn-bg); color: var(--btn-text); border-radius: var(--radius-pill); }
+  @container (max-width: 400px) {
+    .plan { display: none; }
+    .mic { margin-left: auto; }
+  }
+  @container (max-width: 320px) {
+    .option { display: none; }
+  }
+</style>

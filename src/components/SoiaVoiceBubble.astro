@@ -1,0 +1,54 @@
+---
+import Icon from './Icon.astro';
+interface Props {
+  state?: 'listening' | 'stop' | 'loading' | 'cancel';
+}
+const {state = 'listening'} = Astro.props;
+---
+<span class="voice-drop" data-state={state} aria-hidden="true">
+  <span class="bars"><i></i><i></i><i></i></span>
+  <span class="spinner"></span>
+  <span class="stop"></span>
+  <span class="cancel"><Icon name="x" size={16} /></span>
+</span>
+<style>
+  /* ComposerVoiceBubble 的 26px 水滴，围绕靠近插入点的尖端缩放。 */
+  .voice-drop {
+    position: relative;
+    display: inline-grid;
+    width: 26px;
+    height: 26px;
+    place-items: center;
+    color: var(--btn-text);
+    transform-origin: 50% 100%;
+  }
+  .voice-drop::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50% 50% var(--radius) 50%;
+    background: var(--btn-bg);
+    transform: rotate(45deg);
+    box-shadow: 0 0 0 2px var(--surface);
+  }
+  .voice-drop > span { grid-area: 1/1; position: relative; opacity: 0; }
+  .bars { display: flex; align-items: center; gap: 2.5px; }
+  .bars i { width: 3px; height: 5px; border-radius: var(--radius-pill); background: currentColor; }
+  .bars i:nth-child(2) { height: 7px; --peak: 12px; }
+  .stop { width: 10px; height: 10px; background: currentColor; border-radius: calc(var(--radius) / 2); }
+  .spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid; border-bottom-color: transparent; }
+  .cancel { display: flex; }
+  [data-state="listening"] .bars, [data-state="stop"] .stop,
+  [data-state="loading"] .spinner, [data-state="cancel"] .cancel { opacity: 1; }
+  @media (prefers-reduced-motion: no-preference) {
+    .voice-drop { transition: opacity 140ms, transform 140ms var(--ease-out); }
+    .stop, .bars { transition: opacity 140ms; }
+    [data-state="loading"] .bars { transition: none; }
+    [data-state="listening"] .bars i { animation: level 1.1s ease-in-out infinite; animation-play-state: var(--play-state, running); }
+    [data-state="listening"] .bars i:first-child { animation-delay: -.3s; }
+    [data-state="listening"] .bars i:last-child { animation-delay: -.6s; }
+    [data-state="loading"] .spinner { animation: spin .85s linear infinite; animation-play-state: var(--play-state, running); }
+  }
+  @keyframes level { 50% { height: var(--peak, 8px); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
