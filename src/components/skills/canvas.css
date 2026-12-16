@@ -1,0 +1,207 @@
+#canvas-design:has(.enlarged) {
+  container-type: normal;
+  overflow: visible;
+}
+body:has(.canvas-host.enlarged) {
+  overflow: hidden;
+}
+.canvas-host.enlarged {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+}
+[data-flow-canvas] {
+  min-height: clamp(480px, 70vh, 680px);
+}
+.canvas-host .board-area {
+  position: relative;
+  height: clamp(480px, 70vh, 680px);
+  flex: 1;
+  background: var(--bg);
+}
+.canvas-host .react-flow__node {
+  font-family: var(--font-sans);
+}
+.canvas-host .react-flow__attribution {
+  background: transparent;
+}
+.canvas-host .react-flow__attribution a {
+  color: var(--text-3);
+}
+.canvas-host .react-flow__handle {
+  width: 8px;
+  height: 8px;
+  background: var(--accent);
+  border: 2px solid var(--surface);
+}
+
+/* ---------- 画布上的卡片 ---------- */
+.canvas-host .screen,
+.canvas-host dialog {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  color: var(--text);
+}
+.canvas-host .screen {
+  width: 254px;
+}
+.canvas-host .react-flow__node.selected .screen {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.canvas-host :is(.screen, dialog) > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--library-space-8);
+  padding: 6px 6px 6px var(--library-space-16);
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 600;
+}
+.canvas-host :is(.screen, dialog) > header button {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--text-2);
+}
+.canvas-host .drag-title {
+  cursor: grab;
+}
+.canvas-host .drag-title:active {
+  cursor: grabbing;
+}
+.canvas-host .start-flag {
+  position: absolute;
+  bottom: calc(100% + var(--library-space-8));
+  left: 0;
+  color: var(--accent-strong);
+}
+.canvas-host .invite-ui {
+  display: grid;
+  align-content: center;
+  gap: var(--library-space-12);
+  padding: var(--library-space-16);
+  font-size: 13px;
+  color: var(--text-2);
+}
+.canvas-host .screen .invite-ui {
+  min-height: 204px;
+}
+.canvas-host .invite-ui strong {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text);
+}
+.canvas-host .invite-ui label:not(:has(> input[type='checkbox'])) {
+  font-weight: 500;
+}
+.canvas-host .invite-ui .select {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 400;
+}
+.canvas-host .invite-ui button {
+  margin-top: var(--library-space-8);
+  font-size: 14px;
+}
+.canvas-host .screen footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 6px 6px;
+}
+.canvas-host .screen footer button {
+  height: 28px;
+  padding: 0 var(--library-space-8);
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+/* ---------- 浮在画布上的操作 ---------- */
+.canvas-host .directory,
+.canvas-host .zoom-tools {
+  position: absolute;
+  z-index: 5;
+}
+.canvas-host .directory {
+  top: var(--library-space-12);
+  left: var(--library-space-12);
+}
+.canvas-host .zoom-tools,
+.canvas-host .directory aside {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+}
+.canvas-host .directory aside {
+  display: grid;
+  gap: 2px;
+  min-width: 168px;
+  max-height: 320px;
+  margin-top: var(--library-space-8);
+  padding: 6px;
+  border-radius: var(--radius-card);
+  overflow: auto;
+}
+.canvas-host .directory aside button {
+  justify-content: flex-start;
+  padding-inline: var(--library-space-8);
+}
+.canvas-host .directory aside button[aria-pressed='true'] {
+  border-color: transparent;
+}
+.canvas-host .directory aside :is(label, button:last-child) {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+}
+.canvas-host .directory aside button:last-child {
+  height: auto;
+  padding-bottom: 6px;
+  color: var(--text-2);
+}
+.canvas-host .directory label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--library-space-12);
+  padding-inline: var(--library-space-8);
+  font-size: 12px;
+  color: var(--text-2);
+}
+.canvas-host .zoom-tools {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  bottom: var(--library-space-24);
+  right: var(--library-space-12);
+}
+.canvas-host .zoom-tools button {
+  border-radius: var(--radius-pill);
+  font-variant-numeric: tabular-nums;
+}
+.canvas-host .zoom-tools button:not(.icon) {
+  min-width: 48px;
+  padding: 0 6px;
+}
+
+/* ---------- 独立预览 ---------- */
+.canvas-host dialog {
+  margin: auto;
+  padding: 0;
+  width: min(350px, 90vw);
+}
+.canvas-host dialog::backdrop {
+  background: color-mix(in oklch, var(--band-bg) 40%, transparent);
+}
+.canvas-host dialog .invite-ui {
+  padding: var(--library-space-24) var(--library-space-16);
+}

@@ -1,0 +1,298 @@
+/* 积木编辑器：直接嵌在页面里的可交互示例。 */
+[data-stage-root] {
+  max-width: 320px;
+  padding: var(--library-space-24);
+}
+[data-stage-root] :is(button, select, input:not([type='checkbox'])) {
+  width: 100%;
+}
+[data-stage-root] label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+[data-stage-root] label:has(> input[type='checkbox']) {
+  font-weight: 400;
+}
+[data-stage-root] label :is(input:not([type='checkbox']), .select) {
+  display: block;
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 400;
+}
+[data-stage-root] .button-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--accent-strong);
+}
+[data-stage-root] .placeholder {
+  padding: var(--library-space-20);
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-3);
+  background: var(--surface-2);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-btn);
+}
+[data-stage-root] hr {
+  margin: 0;
+  border: none;
+  border-top: 1px solid var(--border);
+}
+#block-stage .fallback {
+  display: block;
+  width: calc(100% - var(--library-space-32));
+  min-height: 120px;
+  margin: var(--library-space-16);
+  font: 12px/1.6 var(--font-mono);
+  resize: vertical;
+}
+#block-stage .variables {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--library-space-8);
+}
+#block-stage .variables label {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 30px;
+  padding: 0 2px 0 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-btn);
+  font-size: 12px;
+  color: var(--text-2);
+}
+#block-stage .variables select {
+  height: 24px;
+  padding-left: 6px;
+  border-color: transparent;
+  background: transparent;
+  font-variant-numeric: tabular-nums;
+}
+[data-stage-editor] {
+  display: grid;
+  min-height: 560px;
+  grid-template-columns: 196px minmax(0, 1fr) 196px;
+  grid-template-rows: auto 1fr;
+}
+/* 编辑器外壳里的操作：xs 档 */
+[data-stage-editor] :is(header, aside, [role='toolbar']) :is(button, select) {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+[data-stage-editor] aside .select select {
+  padding-right: var(--library-space-24);
+}
+[data-stage-editor] aside .select svg {
+  right: var(--library-space-8);
+}
+
+/* ---------- 顶栏 ---------- */
+[data-stage-editor] > header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--library-space-8) var(--library-space-12);
+  grid-column: 1/-1;
+  padding: var(--library-space-12) var(--library-space-16);
+  border-bottom: 1px solid var(--border);
+}
+[data-stage-editor] > header b {
+  margin-right: auto;
+  font-size: 14px;
+  font-weight: 600;
+}
+[data-stage-editor] > header label {
+  display: flex;
+  align-items: center;
+  gap: var(--library-space-8);
+  font-size: 12px;
+  color: var(--text-2);
+}
+[data-stage-editor] > header .select select {
+  padding-right: var(--library-space-24);
+}
+[data-stage-editor] > header .select svg {
+  right: var(--library-space-8);
+}
+[data-stage-editor] > header [role='status'] {
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+/* ---------- 两侧面板 ---------- */
+[data-stage-editor] > aside {
+  padding: var(--library-space-16) var(--library-space-12);
+  overflow: auto;
+  font-size: 13px;
+}
+[data-stage-editor] > aside:first-of-type {
+  border-right: 1px solid var(--border);
+}
+[data-stage-editor] > aside:last-of-type {
+  border-left: 1px solid var(--border);
+  padding-inline: var(--library-space-16);
+}
+[data-stage-editor] > aside > b {
+  display: block;
+  margin-bottom: var(--library-space-12);
+  font-size: 13px;
+  font-weight: 600;
+}
+[data-stage-editor] > aside:first-of-type > b {
+  padding-inline: var(--library-space-8);
+}
+/* 结构树 */
+[data-stage-editor] aside:first-of-type button {
+  width: 100%;
+  justify-content: space-between;
+  padding-inline: var(--library-space-8);
+  font-weight: 400;
+}
+[data-stage-editor] aside:first-of-type button[aria-pressed='true'] {
+  border-color: transparent;
+  font-weight: 500;
+}
+[data-stage-editor] aside:first-of-type button span {
+  font: 11px var(--font-mono);
+  color: var(--text-3);
+}
+[data-stage-editor] aside:first-of-type div {
+  display: grid;
+  gap: 2px;
+  margin-top: 2px;
+}
+[data-stage-editor] aside:first-of-type div div {
+  margin-left: var(--library-space-12);
+  padding-left: 6px;
+  border-left: 1px solid var(--border);
+}
+/* 属性 */
+[data-stage-editor] aside:last-of-type b + * {
+  margin-top: 0;
+}
+[data-stage-editor] aside:last-of-type b ~ b {
+  margin-bottom: var(--library-space-12);
+  font-weight: 500;
+  color: var(--text-2);
+}
+[data-stage-editor] aside:last-of-type label {
+  display: grid;
+  gap: 6px;
+  margin-bottom: var(--library-space-16);
+  font-size: 12px;
+  color: var(--text-2);
+}
+[data-stage-editor] aside:last-of-type label:has(> input[type='checkbox']) {
+  display: flex;
+  gap: var(--library-space-8);
+  font-size: 13px;
+  color: var(--text);
+}
+[data-stage-editor] aside p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+
+/* ---------- 画布 ---------- */
+[data-stage-editor] > section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--library-space-32);
+  padding: var(--library-space-16) var(--library-space-20) var(--library-space-40);
+  background: radial-gradient(var(--border-strong) 0.8px, transparent 1px) center / var(--library-space-16)
+    var(--library-space-16) var(--surface-2);
+  min-width: 0;
+}
+[data-stage-editor] [role='toolbar'] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  padding: 3px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+[data-stage-editor] [role='toolbar'] button {
+  padding: 0 var(--library-space-8);
+  border-radius: var(--radius);
+}
+[data-stage-editor] [role='toolbar'] small {
+  padding: 0 6px 0 var(--library-space-8);
+  font-size: 11px;
+  color: var(--text-3);
+}
+[data-stage-editor] [role='toolbar'] [role='separator'] {
+  width: 1px;
+  height: 16px;
+  margin-inline: 4px;
+  background: var(--border);
+}
+[data-stage-editor] [data-stage-root] {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+[data-stage-editor] [data-stage-root] p {
+  margin: 0;
+  padding: var(--library-space-12);
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-3);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-btn);
+}
+[data-stage-editor] [data-editable] {
+  cursor: grab;
+  touch-action: none;
+  border-radius: var(--radius);
+}
+[data-editable] :is(button, label, select, input) {
+  pointer-events: none;
+}
+[data-stage-editor] [data-selected] {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: var(--radius);
+}
+[data-stage-editor] [data-drop='before'] {
+  box-shadow: 0 -3px var(--accent);
+}
+[data-stage-editor] [data-drop='after'] {
+  box-shadow: 0 3px var(--accent);
+}
+@container (max-width: 700px) {
+  [data-stage-editor] {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto auto;
+  }
+  [data-stage-editor] > section {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  [data-stage-editor] > aside {
+    border-top: 1px solid var(--border);
+  }
+}
+@media (pointer: coarse) {
+  [data-stage-editor] :is(header, aside, [role='toolbar']) :is(button, select) {
+    height: 36px;
+  }
+}
+/* 结构树里单位下的元素行：比单位缩进一级 */
+[data-stage-editor] aside:first-of-type div > button ~ button {
+  padding-left: var(--library-space-20);
+  color: var(--text-2);
+}

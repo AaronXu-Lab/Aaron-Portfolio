@@ -1,3 +1,5 @@
+/* 两个可交互示例（积木舞台 / 组件画布）共用的外壳与控件。
+   控件形态对齐 /design 的 Button：外壳里的操作用 xs 档（28px），示例界面里的表单用 36px。 */
 .skill-demo {
   container-type:inline-size;
   scroll-margin-top:calc(var(--library-space-64) + var(--library-space-24));
@@ -8,34 +10,107 @@
   font-size:14px;
   line-height:1.5;
 }
+/* 脚本还没接管时的占位 */
+.skill-demo > div:not(:has(*)) {
+  display:grid; place-items:center; min-height:320px;
+  color:var(--text-3); font-size:13px;
+}
 .skill-demo .toolbar,.skill-demo .bar {
-  display:flex; align-items:center; flex-wrap:wrap; gap:var(--library-space-12);
-  padding:var(--library-space-16);
+  display:flex; align-items:center; flex-wrap:wrap; gap:var(--library-space-8) var(--library-space-12);
+  padding:var(--library-space-12) var(--library-space-16);
 }
 .skill-demo .toolbar { justify-content:space-between; border-bottom:1px solid var(--border); }
 .skill-demo .bar { border-top:1px solid var(--border); }
 .skill-demo .stage {
-  padding:var(--library-space-24);
+  padding:var(--library-space-40) var(--library-space-24);
   background:radial-gradient(var(--border-strong) 0.8px,transparent 1px) center / var(--library-space-16) var(--library-space-16) var(--surface-2);
 }
 .skill-demo .card {
   background:var(--surface); padding:var(--library-space-16); border:1px solid var(--border);
   border-radius:var(--radius-card); box-shadow:var(--shadow-card); min-width:0;
 }
+
+/* ---------- 控件 ---------- */
 .skill-demo :is(button,input,select,textarea) {
-  font:inherit; border:1px solid var(--border-strong); border-radius:var(--radius-lg);
-  background:var(--surface); padding:var(--library-space-8) var(--library-space-12); color:var(--text); min-width:0;
+  font:inherit; color:var(--text); min-width:0;
+  border:1px solid var(--border-strong); border-radius:var(--radius-btn);
+  background:var(--surface);
 }
-.skill-demo button { cursor:pointer; }
-.skill-demo button:hover { border-color:var(--accent); }
-.skill-demo button:active { transform:scale(.98); }
+.skill-demo :is(button,select,input:not([type=checkbox])) { height:36px; padding:0 var(--library-space-12); }
+.skill-demo textarea { padding:var(--library-space-8) var(--library-space-12); }
+.skill-demo button {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  font-weight:500; white-space:nowrap; cursor:pointer;
+}
+.skill-demo button svg { width:14px; height:14px; flex:none; }
+.skill-demo button:active { transform:scale(.98); background:color-mix(in oklch,var(--text) 5%,var(--surface)); }
+.skill-demo button:disabled { opacity:.4; cursor:not-allowed; }
 .skill-demo button[aria-pressed=true] { background:var(--surface-accent); color:var(--accent-strong); border-color:var(--accent-border); }
-.skill-demo button.primary { background:var(--btn-bg); color:var(--btn-text); border-color:transparent; }
-.skill-demo button.primary:hover { background:var(--accent-strong); }
-.skill-demo .choices { display:flex; gap:var(--library-space-8); flex-wrap:wrap; }
+.skill-demo button.primary { background:var(--btn-bg); color:var(--btn-text); border-color:transparent; font-weight:600; }
+.skill-demo button.primary:active { background:var(--btn-bg); opacity:.82; }
+.skill-demo button.ghost { background:transparent; border-color:transparent; }
+.skill-demo button.ghost:active { background:color-mix(in oklch,var(--text) 9%,transparent); }
+.skill-demo button.icon { width:36px; padding:0; }
+@media (hover:hover) and (pointer:fine) {
+  .skill-demo :is(button,input,select,textarea):hover { border-color:var(--text-3); }
+  .skill-demo button.primary:hover { border-color:transparent; opacity:.88; }
+  .skill-demo button.ghost:hover { border-color:transparent; background:color-mix(in oklch,var(--text) 6%,transparent); }
+}
+.skill-demo :is(input:not([type=checkbox]),select,textarea):focus-visible {
+  outline:none; border-color:var(--accent);
+  box-shadow:0 0 0 3px color-mix(in oklch,var(--accent) 18%,transparent);
+}
+.skill-demo ::placeholder { color:var(--text-3); }
+.skill-demo input[type=checkbox] { width:14px; height:14px; margin:0; accent-color:var(--accent); flex:none; }
+.skill-demo label:has(> input[type=checkbox]) { display:flex; align-items:center; gap:var(--library-space-8); cursor:pointer; }
+
+/* 下拉：去掉系统箭头，换成图标 */
+.skill-demo .select { position:relative; display:block; min-width:0; }
+.skill-demo .select select { appearance:none; width:100%; padding-right:var(--library-space-32); cursor:pointer; }
+.skill-demo .select svg {
+  position:absolute; right:10px; top:50%; width:12px; height:12px; margin-top:-6px;
+  color:var(--text-3); pointer-events:none;
+}
+
+/* 外壳里的操作：xs 档 */
+.skill-demo :is(.toolbar,.bar,.variables,.directory,.zoom-tools) :is(button,select) {
+  height:28px; padding:0 10px; font-size:12px;
+}
+.skill-demo :is(.toolbar,.bar,.variables,.directory,.zoom-tools) button.icon { width:28px; padding:0; }
+.skill-demo :is(.toolbar,.bar,.variables,.directory,.zoom-tools) .select select { padding-right:var(--library-space-24); }
+.skill-demo :is(.toolbar,.bar,.variables,.directory,.zoom-tools) .select svg { right:var(--library-space-8); }
+
+/* 分段切换 */
+.skill-demo .seg {
+  display:inline-flex; gap:2px; padding:2px;
+  background:var(--surface-2); border:1px solid var(--border); border-radius:var(--radius-lg);
+}
+.skill-demo .seg button {
+  height:24px; padding:0 var(--library-space-12); font-size:12px;
+  background:transparent; border-color:transparent; border-radius:var(--radius); color:var(--text-2);
+}
+.skill-demo .seg button[aria-pressed=true] { background:var(--surface); border-color:var(--border-strong); color:var(--text); }
+@media (hover:hover) and (pointer:fine) {
+  .skill-demo .seg button:not([aria-pressed=true]):hover { border-color:transparent; color:var(--text); }
+}
+
+.skill-demo .choices { display:flex; align-items:center; gap:var(--library-space-8); flex-wrap:wrap; }
 .skill-demo .hint { font-size:13px; color:var(--text-2); }
 .skill-demo [hidden] { display:none; }
+
+@media (prefers-reduced-motion:no-preference) {
+  .skill-demo :is(button,input,select,textarea) {
+    transition:border-color .2s ease, background-color .2s ease, color .2s ease, opacity .2s ease,
+      box-shadow .2s ease, transform .25s var(--ease-out);
+  }
+}
+/* 触屏上把外壳操作放大到好点的尺寸 */
+@media (pointer:coarse) {
+  .skill-demo :is(.toolbar,.bar,.variables,.directory,.zoom-tools) :is(button,select) { height:36px; }
+  .skill-demo :is(.toolbar,.bar,.variables,.directory,.zoom-tools) button.icon { width:36px; }
+  .skill-demo .seg button { height:32px; }
+}
 @container (max-width:520px) {
-  .skill-demo .stage,.skill-demo .toolbar,.skill-demo .bar { padding:var(--library-space-12); }
-  .skill-demo :is(button,select) { padding-inline:var(--library-space-8); }
+  .skill-demo .stage { padding:var(--library-space-24) var(--library-space-12); }
+  .skill-demo .toolbar,.skill-demo .bar { padding:var(--library-space-12); }
 }

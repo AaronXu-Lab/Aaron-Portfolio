@@ -64,13 +64,17 @@ export interface Job {
 
 export const jobs: Job[] = [
   {
-    // TODO：职位、入职月份、业务方向与要点待补充
     span: '2026 - 今',
     time: '2026 - 至今',
     company: '实在智能',
-    role: '职位待补充',
-    domain: '业务方向待补充',
-    points: ['工作内容待补充'],
+    role: '设计工程师',
+    domain: 'AI 产品设计 · 设计工程化',
+    points: [
+      '独立负责企业 AI 工作台从 0 到 1 的整体产品设计',
+      '搭建可供 AI 调用的设计系统，快速生成前端原型',
+      '推动设计师直接参与前端交付，创新 AI 时代的设计生产',
+    ],
+    link: { href: '/work/soia-work-case/', label: '阅读案例' },
     core: true,
     current: true,
     badge: { text: 'NOW', tone: 'accent' },

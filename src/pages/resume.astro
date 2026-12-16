@@ -66,7 +66,7 @@ import { profile, skills, jobs } from '../data/about';
         <ol class="jobs" role="list">
           {
             jobs
-              .filter((j) => !j.draft)
+              .filter((j) => j.core && !j.draft)
               .map((job) => (
                 <li class:list={['job', { current: job.current }]}>
                   <div class="when">

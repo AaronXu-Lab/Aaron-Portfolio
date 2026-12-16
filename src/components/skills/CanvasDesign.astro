@@ -1,98 +1,17 @@
 ---
 import './demo.css';
-import Icon from '../Icon.astro';
 ---
-<section class="skill-demo" id="canvas-design" aria-label="邀请成员画布">
-  <div class="toolbar">
-    <b>邀请成员</b>
-    <div class="choices">
-      <button type="button" data-mode="flow" aria-pressed="true">流程</button>
-      <button type="button" data-mode="tiles" aria-pressed="false">平铺</button>
-    </div>
-  </div>
-  <div class="stage" data-view="flow">
-    <form class="card" data-state="invite">
-      <b>分配权限</b>
-      <label>成员<select name="member"><option>Alex</option><option>Mia</option></select></label>
-      <label>权限<select name="role"><option>可查看</option><option>可编辑</option></select></label>
-      <button class="primary">发送邀请</button>
-    </form>
-    <span class="edge"><Icon name="arrow-right" size={20}/></span>
-    <div class="card" data-state="failed">
-      <b>发送失败</b>
-      <span class="person">Alex · 可查看</span>
-      <span class="hint">连接超时，邀请未送达。</span>
-      <button type="button" data-retry>重试</button>
-    </div>
-    <span class="edge"><Icon name="arrow-right" size={20}/></span>
-    <div class="card" data-state="sent">
-      <b>已发送邀请</b>
-      <span class="person">Alex · 可查看</span>
-      <span class="hint">等待对方接受邀请。</span>
-      <button type="button" data-reset>重新体验</button>
-    </div>
-  </div>
-  <div class="bar hint" aria-live="polite">选好权限后发送邀请，再试试失败后重试。演示不会发出真实邀请。</div>
+<section id="canvas-design" class="skill-demo" aria-label="邀请成员设计画布">
+  <div data-flow-canvas>正在加载组件画布…</div>
 </section>
 <script>
-  const canvas = document.querySelector<HTMLElement>('#canvas-design')!;
-  const stage = canvas.querySelector<HTMLElement>('.stage')!;
-  const cards = canvas.querySelectorAll<HTMLElement>('[data-state]');
-  const modes = canvas.querySelectorAll<HTMLButtonElement>('[data-mode]');
-  const form = canvas.querySelector('form')!;
-  const notice = canvas.querySelector<HTMLElement>('.bar')!;
-  const hints = [
-    '选好权限后发送邀请，再试试失败后重试。演示不会发出真实邀请。',
-    '第一次发送模拟超时。重试时，刚才选中的成员和权限会保留。',
-    '重试成功。切到平铺视图，可以对照三个状态。',
-  ];
-  let current = 0;
-  function render() {
-    const flow = stage.dataset.view === 'flow';
-    modes.forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.mode===stage.dataset.view)));
-    cards.forEach((card,i)=>{
-      card.classList.toggle('active',flow && current===i);
-      card.inert = flow && current!==i;
-    });
-    notice.textContent = flow ? hints[current] : '平铺对照各状态。修改成员或权限，查看同一组数据在不同界面中的呈现。';
-    canvas.querySelectorAll<HTMLButtonElement>('.card button').forEach(btn=>btn.disabled=!flow);
-    const values = new FormData(form);
-    canvas.querySelectorAll('.person').forEach(el=>el.textContent=values.get('member')+' · '+values.get('role'));
+  {
+    const host = document.querySelector<HTMLElement>('[data-flow-canvas]')!;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      import('./canvas').then(({mountCanvas}) => mountCanvas(host));
+    }, {rootMargin:'500px'});
+    observer.observe(host);
   }
-  function go(step:number) {
-    current=step;
-    render();
-    cards[current].querySelector<HTMLElement>('select,button')?.focus({preventScroll:true});
-    cards[current].scrollIntoView({block:'nearest'});
-  }
-  form.onchange=render;
-  form.onsubmit=e=>{ e.preventDefault(); go(1); };
-  canvas.querySelector<HTMLButtonElement>('[data-retry]')!.onclick=()=>go(2);
-  canvas.querySelector<HTMLButtonElement>('[data-reset]')!.onclick=()=>{form.reset();go(0);};
-  modes.forEach(btn=>btn.onclick=()=>{stage.dataset.view=btn.dataset.mode;render();});
-  render();
 </script>
-<style>
-  .stage { display:grid; grid-template-columns:1.15fr auto 1fr auto 1fr; align-items:center; gap:var(--library-space-8); }
-  .stage[data-view="tiles"] { grid-template-columns:repeat(3,minmax(0,1fr)); align-items:stretch; gap:var(--library-space-16); }
-  [data-view="tiles"] .edge { display:none; }
-  .edge { display:grid; color:var(--text-2); }
-  .card,label { display:grid; gap:var(--library-space-8); }
-  .card { grid-template-rows:auto; align-content:center; }
-  .card[inert] { opacity:.58; box-shadow:none; }
-  .card.active { border-color:var(--accent); }
-  .card button { margin-top:var(--library-space-8); }
-  [data-state="failed"] b { color:var(--danger); }
-  [data-state="sent"] b { color:var(--accent-strong); }
-  .card button:disabled { pointer-events:none; }
-  @media (prefers-reduced-motion:no-preference) {
-    .card { transition:opacity 200ms, border-color 200ms; }
-  }
-  @container (max-width:640px) {
-    .stage,.stage[data-view="tiles"] { grid-template-columns:1fr; }
-    .edge { justify-self:center; }
-    .edge :global(svg) { transform:rotate(90deg); }
-    .card { scroll-margin-top:calc(var(--library-space-64) + var(--library-space-16)); }
-    .card[inert] > :not(b,.person) { display:none; }
-  }
-</style>

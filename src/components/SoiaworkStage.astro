@@ -139,9 +139,12 @@ const {
       if (!doc || doc.documentElement.dataset.soiaEmbedGuarded === '1') return;
       doc.documentElement.dataset.soiaEmbedGuarded = '1';
 
-      // 隐藏嵌入演示中不需要的 DEV 调试浮标
+      // 仅精简案例内嵌视图，保留侧栏开关和会话导航。
       const style = doc.createElement('style');
       style.textContent = `
+        #app-navigation [data-slot="sidebar-topbar"] + [class*="__brandLabel"],
+        #app-navigation button[aria-label^="使用指引"],
+        [data-tool-surface="调试面板"],
         button[aria-label="DEV"],
         div:has(> div > button[aria-label="DEV"]) {
           display: none !important;

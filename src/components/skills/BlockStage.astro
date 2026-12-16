@@ -1,84 +1,11 @@
 ---
 import './demo.css';
+import './blocks.css';
 ---
 <section class="skill-demo" id="block-stage" aria-label="表单积木舞台">
-  <div class="toolbar">
-    <b>筛选区布局</b>
-    <div class="choices">
-      <button type="button" data-place="inline" aria-pressed="true">重置放行尾</button>
-      <button type="button" data-place="row" aria-pressed="false">单独一行</button>
-    </div>
-  </div>
-  <div class="stage">
-    <form class="card" data-layout="inline">
-      <label>项目状态<select><option>全部状态</option><option>进行中</option><option>已结束</option></select></label>
-      <label data-owner>负责人<select><option>所有人</option><option>Alex</option><option>Mia</option></select></label>
-      <button type="reset">重置</button>
-    </form>
-  </div>
-  <div class="bar">
-    <button type="button" data-toggle>移除负责人</button>
-    <label>间距
-      <select data-spacing>
-        {[8,12,16,24].map(n=><option value={n} selected={n===12}>{n} px</option>)}
-      </select>
-    </label>
-    <button type="button" class="primary" data-copy-layout>复制给 AI</button>
-    <output class="hint"></output>
-    <textarea hidden readonly aria-label="复制以下布局说明" rows="4"></textarea>
-  </div>
+  <div data-blocks>正在加载积木舞台…</div>
 </section>
 <script>
-  const block = document.querySelector<HTMLElement>('#block-stage')!;
-  const form = block.querySelector('form')!;
-  const owner = block.querySelector<HTMLElement>('[data-owner]')!;
-  const toggle = block.querySelector<HTMLButtonElement>('[data-toggle]')!;
-  const spacing = block.querySelector<HTMLSelectElement>('[data-spacing]')!;
-  const presets = block.querySelectorAll<HTMLButtonElement>('[data-place]');
-  const message = block.querySelector('output')!;
-  const fallback = block.querySelector('textarea')!;
-  function update() {
-    message.value = '';
-    fallback.hidden = true;
-    form.style.setProperty('--field-gap', `var(--library-space-${spacing.value})`);
-    toggle.textContent = owner.hidden ? '添加负责人' : '移除负责人';
-    presets.forEach(btn=>btn.setAttribute('aria-pressed',String(form.dataset.layout===btn.dataset.place)));
-  }
-  presets.forEach(btn=>btn.onclick=()=>{ form.dataset.layout=btn.dataset.place; update(); });
-  toggle.onclick=()=>{ owner.hidden=!owner.hidden; update(); };
-  spacing.onchange=update;
-  block.querySelector<HTMLButtonElement>('[data-copy-layout]')!.onclick=async()=>{
-    const text = `请实现项目筛选区。依次排列项目状态${owner.hidden?'':'、负责人'}下拉框。重置按钮${form.dataset.layout==='row'?'单独放在下一行右侧':'放在行尾'}，点击恢复筛选初始值。横向与纵向间距均使用 --field-gap: var(--library-space-${spacing.value})。窄屏允许换行。`;
-    try {
-      await navigator.clipboard.writeText(text);
-      message.value='已复制布局说明';
-    } catch {
-      fallback.value=text;
-      fallback.hidden=false;
-      fallback.select();
-      message.value='请手动复制';
-    }
-  };
-  update();
+  import { mountBlocks } from './blocks/app';
+  mountBlocks();
 </script>
-<style>
-  form { display:grid; grid-template-columns:1fr auto; gap:var(--field-gap,var(--library-space-12)); align-items:end; }
-  form:has([data-owner]:not([hidden])) { grid-template-columns:repeat(2,minmax(0,1fr)) auto; }
-  form label[hidden] { display:none; }
-  form label { display:grid; min-width:0; gap:var(--library-space-8); }
-  form[data-layout="row"]:has([data-owner]:not([hidden])) { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  form[data-layout="row"]:has([data-owner][hidden]) { grid-template-columns:1fr; }
-  form[data-layout="row"] button { grid-column:1/-1; justify-self:end; }
-  .bar label { display:flex; align-items:center; gap:var(--library-space-8); }
-  [data-copy-layout] { margin-left:auto; }
-  textarea { width:100%; }
-  @container (max-width:440px) {
-    form.card { padding:var(--library-space-8); font-size:12px; }
-    form.card :is(select,button) { padding-inline:calc(var(--library-space-8) / 2); }
-  }
-  @container (max-width:310px) {
-    form.card[data-layout="inline"]:has([data-owner]:not([hidden])) { grid-template-columns:1fr auto; }
-    form[data-layout="inline"] label:first-child { grid-column:1/-1; }
-  }
-  output:empty { display:none; }
-</style>
