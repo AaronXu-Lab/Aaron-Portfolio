@@ -17,7 +17,7 @@ import SoiaRegionDemo from './SoiaRegionDemo.astro';
     <h3>抓大放小</h3>
     <div class="copy">
       <p>直至今日，合适的工作流表现形式仍在探索中，所以这里不做过多展开，只介绍一个核心的设计思路——“抓大放小”。</p>
-      <p>我最常用的工作流产品是 <a href="https://www.xuweinan.com/work/comic-manga/#comfyui" target="_blank" rel="noopener noreferrer">ComfyUI</a>。搭建工作流时，最核心的部分是规划整体流程。例如模块一需要完成图像内容识别，模块 N 负责最终的图像修复。繁琐的是实现模块内部的细节。有时设想得很美好，真到了执行层面却相当麻烦。</p>
+      <p>我最常用的工作流产品是 <a href="https://www.xuweinan.com/work/comic-manga/#comfyui" target="_blank" rel="noopener noreferrer">ComfyUI</a>。搭建工作流时，最核心的部分是规划整体流程。例如模块 1 需要完成图像内容识别，模块 N 负责最终的图像修复。繁琐的是实现模块内部的细节。有时设想得很美好，真到了执行层面却相当麻烦。</p>
       <figure class="workflow-map reveal" aria-label="漫漫书架的 ComfyUI 工作流">
         <WorkflowViewer floating />
       </figure>
@@ -59,7 +59,6 @@ import SoiaRegionDemo from './SoiaRegionDemo.astro';
   .copy > :global(figure) { margin: var(--gap) 0; }
   .workflow-map { overflow: hidden; background: var(--band-bg); border-radius: var(--radius-card); }
   @media (min-width: 1024px) {
-    .row { display: grid; grid-template-columns: minmax(13rem, 1fr) minmax(0, var(--w-prose)); gap: var(--library-space-64); align-items: start; }
     h3 { position: sticky; top: calc(var(--library-space-64) + var(--gap)); }
   }
   @media (max-width: 1023px) {

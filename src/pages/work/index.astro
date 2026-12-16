@@ -1,7 +1,7 @@
 ---
 /**
- * /work/ 作品页 —— 对应 Design 画板「子页面 · 重设计 › 作品 /work」。
- * 内容与首页 01 精选作品同源（src/data/showcase.ts）。
+ * /work/ 项目页 —— 对应 Design 画板「子页面 · 重设计 › 作品 /work」。
+ * 内容与首页 01 精选项目同源（src/data/showcase.ts）。
  */
 import Base from '../../layouts/Base.astro';
 import MediaSlot from '../../components/MediaSlot.astro';
@@ -11,11 +11,11 @@ import { works, earlyWorks, experiments } from '../../data/showcase';
 const ext = { target: '_blank', rel: 'noopener' };
 ---
 
-<Base title="作品 - Aaron Xu" description="Aaron Xu 做过的设计项目：AI 产品、独立应用，以及在 OPPO、小鹏汇天时期的作品。">
+<Base title="项目 - Aaron Xu" description="Aaron Xu 做过的设计项目：AI 产品、独立应用，以及在 OPPO、小鹏汇天时期的项目。">
   <div class="work-page container">
     <header class="page-head">
-      <div class="mono-label reveal">Work</div>
-      <h1 class="page-title reveal" style="--d:.05s">作品</h1>
+      <div class="mono-label reveal">Projects</div>
+      <h1 class="page-title reveal" style="--d:.05s">项目</h1>
       <p class="lead reveal" style="--d:.1s">
         这里放我做过的设计项目。每个案例都会讲清楚当时要解决什么问题、怎么做，以及最后的结果。
       </p>
@@ -69,7 +69,7 @@ const ext = { target: '_blank', rel: 'noopener' };
     </section>
 
     <section class="block" aria-labelledby="early-title">
-      <h2 id="early-title" class="block-title reveal">更早的作品</h2>
+      <h2 id="early-title" class="block-title reveal">更早的项目</h2>
       <ul class="early" role="list">
         {
           earlyWorks.map((e, i) => (
@@ -282,7 +282,7 @@ const ext = { target: '_blank', rel: 'noopener' };
     opacity: 0.85;
   }
 
-  /* ---- 更早的作品 ---- */
+  /* ---- 更早的项目 ---- */
   .early {
     list-style: none;
     margin: 0;

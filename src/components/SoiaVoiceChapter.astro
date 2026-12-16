@@ -35,7 +35,7 @@ const states = [
   <section class="row" id="voice-modes">
     <h3 class="reveal">从竞品开始</h3>
     <div class="copy reveal">
-      <p>像 ChatGPT、Claude Code、WorkBuddy 等产品，通常有两种做法，说完一段语音再转成文字，或是直接进入实时语音对话。</p>
+      <p>像 ChatGPT、Claude Code、WorkBuddy 等产品，通常有两种做法：说完一段语音再转成文字，或是直接进入实时语音对话。</p>
       <p>但这两种模式都无法满足上一节提到的需求，即在语音输入过程中使用键盘输入专有名词。</p>
       <p>我想要的体验倒是更像在 iPhone 上使用键盘右下角的听写功能，开启后，转写的文字会实时出现在光标处。</p>
       <figure class="modes">
@@ -53,7 +53,7 @@ const states = [
       <p class="reveal">一开始的理想设计是，让语音输入和键盘输入并行，因此在输入框中引入了两个光标，分别负责语音和键盘的输入。</p>
       <p class="reveal">但实际接入 API 并拿出去让人体验之后，反而发现了一个致命的问题：<strong>两个光标分散了用户的注意力，降低了输入的确定性，从而影响了最终的输入效率。</strong>直白一点说，就是两个光标同时出字，用户反而不确定应该关注哪里。</p>
       <SoiaVoiceDemo dual />
-      <p class="reveal">因此还是 fallback 到了单光标的方案。语音和键盘共用一个光标，键盘介入时暂停语音转写，停止键入后自动恢复。</p>
+      <p class="reveal">因此还是退回到了单光标的方案。语音和键盘共用一个光标，键盘介入时暂停语音转写，停止键入后自动恢复。</p>
     </div>
   </section>
 
@@ -62,7 +62,7 @@ const states = [
     <div class="copy">
       <div class="reveal">
         <p>回到单光标之后，设计的重点也就变成了如何让用户明确当前的输入状态，我开始设计完整的语音输入生命周期。</p>
-        <p>我先设计“内在”，也就是语音胶囊本身的几种状态。最初设计了三种：激活后准备中、正在听写、结束后等待转写。</p>
+        <p>我先设计“内层”，也就是语音胶囊本身的几种状态。最初设计了三种：激活后准备中、正在听写、结束后等待转写。</p>
         <p>而接入真实 API 后，发现准备阶段短到几乎可以忽略，因此又将状态收敛到了“正在听写”和“转写中”两种。</p>
       </div>
       <ul class="states reveal" aria-label="语音胶囊的两种状态和对应悬停操作">
@@ -73,7 +73,7 @@ const states = [
       <div class="reveal">
         <p>然后是“外层”。语音输入作为一个整体，需要考虑用户如何结束输入。因此我设计了两套交互，分别是 2s 无声自动停止，以及悬停后点击停止。</p>
         <p>但在后续客户的实际体验中，发现受微信语音“按住说话、松手结束”的使用习惯影响，用户习惯于主动结束输入。2s 的无声自动停止反而有些多余，甚至会和用户的操作冲突，因此最终取消了无声自动停止。</p>
-        <p>然后是一些枝枝叶叶，像是短按、长按快捷键输入、主动取消转写等支线流程的补齐。</p>
+        <p>接着是一些枝枝叶叶，像是短按、长按快捷键输入、主动取消转写等支线流程的补齐。</p>
       </div>
       <SoiaVoiceDemo />
       <p class="reveal">还有一点，就是及时知道什么时候该打住了。本来还想做一下几种状态之间的形态过渡动效，不过考虑了一下，觉得边际收益太小，就不做了。</p>
@@ -118,7 +118,6 @@ const states = [
   }
   .states :global(.voice-drop) { margin: var(--library-space-12) 0 var(--library-space-24); transform:scale(1.5); }
   @media(min-width:1024px) {
-    .row { display:grid; grid-template-columns:minmax(13rem,1fr) minmax(0,var(--w-prose)); column-gap:var(--library-space-64); align-items:start; }
     h3 { position:sticky; top:calc(var(--library-space-64) + var(--gap)); }
   }
   @media(max-width:1023px) {

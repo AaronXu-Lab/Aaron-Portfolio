@@ -56,19 +56,20 @@ export interface CaseEntry {
   nextLine: string;
 }
 
-export const shuyaTitle: [string, string] = ['Soiawork', '搭建 Design Agent，加快产品设计迭代'];
+export const shuyaTitle: [string, string] = ['Soiawork', '在 AI 时代，重新设计自己的工作方式'];
 
 export const shuyaWork = {
   slug: 'soia-work-case',
   kind: 'featured',
   featured: true,
+  num: '01',
   category: '设计工程',
   title: shuyaTitle.join(' '),
   summary: '在企业 AI 工作台里，我用 Design Agent 把方案搭成可操作的原型，再把打磨好的组件、交互和动效迁回正式前端。',
   tags: ['Design Agent', 'AaronUI', '设计工程'],
   media: { label: '树芽工作 · 工作台界面' },
   footerLabel: '树芽工作',
-  nextHint: '精选案例',
+  nextHint: 'Case 01',
   nextLine: shuyaTitle.join(' '),
 } satisfies CaseEntry;
 
@@ -78,7 +79,7 @@ export const cases: CaseEntry[] = [
     slug: 'followup-ai',
     kind: 'featured',
     featured: true,
-    num: '01',
+    num: '02',
     category: 'AI 产品设计',
     title: 'Followup.AI',
     summary:
@@ -86,14 +87,14 @@ export const cases: CaseEntry[] = [
     tags: ['B端 SaaS', '设计系统', 'AI Agent', 'Playbook 探索'],
     media: { label: 'Followup.AI 产品截图', node: '539:8738', ratio: '16 / 10', src: '/media/followup/overview.jpg' },
     footerLabel: 'Followup.AI',
-    nextHint: 'Case 01',
+    nextHint: 'Case 02',
     nextLine: 'Followup.AI —— 基于 AI Agent 工作流的项目管理平台',
   },
   {
     slug: 'comic-manga',
     kind: 'featured',
     featured: true,
-    num: '02',
+    num: '03',
     category: '独立设计 & 开发产品',
     title: '漫漫书架',
     subEn: 'Comic&Manga',
@@ -103,7 +104,7 @@ export const cases: CaseEntry[] = [
     tags: ['ComfyUI', 'SwiftUI', 'Design to Code', 'AI 绘图'],
     media: { label: '漫漫书架 App 截图', node: '539:9342', ratio: '16 / 10', src: '/media/comic/collection.jpg' },
     footerLabel: '漫漫书架 Comic&Manga',
-    nextHint: 'Next Case · 02',
+    nextHint: 'Next Case · 03',
     nextLine: '漫漫书架 Comic&Manga —— 独立设计 & 开发的 iPad 漫画应用',
   },
   {
@@ -115,7 +116,7 @@ export const cases: CaseEntry[] = [
     labKicker: 'LAB · LONG ESSAY',
     labFrames: '15 SECTIONS',
     footerLabel: 'AI 设计系统 · 长案例',
-    nextHint: 'Long Essay · Lab',
+    nextHint: 'Case 04 · Long Essay',
     nextLine: '让 AI 稳定产出 production-level 设计稿 —— 复合设计系统探索',
   },
   {
@@ -127,7 +128,7 @@ export const cases: CaseEntry[] = [
     minorLabel: 'Design Engineering',
     minorDesc: 'Design Agent · 并行协作 · 设计迁移',
     footerLabel: '设计工程工作流',
-    nextHint: 'Case 04',
+    nextHint: 'Case 05',
     nextLine: '把设计带进真实产品 —— Design Agent 与设计迁移工作流',
   },
 ];

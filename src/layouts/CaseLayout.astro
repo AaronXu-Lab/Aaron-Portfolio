@@ -14,19 +14,21 @@ interface Meta {
 interface Props {
   title: string;
   description?: string;
-  index: string; // 案例编号，如 "01"
+  index?: string; // 未登记案例的备用编号
   category: string; // 分类，如 "AI 产品设计"
   heading: string | [string, string];
   summary: string;
+  fullWidthSummary?: boolean;
   meta?: Meta[];
   metaCard?: boolean;
   /** 当前案例的 slug(用于自动生成下一个案例卡) */
   slug?: string;
 }
-const { title, description, index, category, heading, summary, meta = [], metaCard = false, slug } = Astro.props;
+const { title, description, index, category, heading, summary, fullWidthSummary = false, meta = [], metaCard = false, slug } = Astro.props;
 
 const hasCustomNext = Astro.slots.has('next');
 const order = slug ? cases.findIndex((c) => c.slug === slug) : -1;
+const caseIndex = cases[order]?.num ? `CASE ${cases[order].num}` : index;
 const backHref = order >= 0 && !cases[order].featured ? '/work/' : '/#projects';
 const nextCase = !hasCustomNext && order >= 0 ? (cases[order + 1] ?? null) : null;
 ---
@@ -39,10 +41,10 @@ const nextCase = !hasCustomNext && order >= 0 ? (cases[order + 1] ?? null) : nul
       <div class="container">
         <a class="back mono-sm" href={backHref}><span class="arr">←</span> 返回</a>
         <div class="kicker reveal">
-          <span class="mono-accent index">{index}</span>
+          {caseIndex && <span class="mono-accent index">{caseIndex}</span>}
           <span class="badge">{category}</span>
         </div>
-        <h1 class:list={['display', 'reveal', { 'two-line': Array.isArray(heading) }]} style="--d:.06s">
+        <h1 class:list={['display', 'reveal', { 'two-line': Array.isArray(heading), 'full-summary': fullWidthSummary }]} style="--d:.06s">
           {Array.isArray(heading) ? <>{heading[0]}<br /><span>{heading[1]}</span></> : heading}
         </h1>
         <p class="lead reveal" style="--d:.12s" set:html={summary} />
@@ -87,7 +89,7 @@ const nextCase = !hasCustomNext && order >= 0 ? (cases[order + 1] ?? null) : nul
 <script>
   // 测量双行标题的实际行宽，让下方描述的右边缘与标题对齐
   const fitLead = () => {
-    document.querySelectorAll<HTMLElement>('.case-hero h1.two-line').forEach((h1) => {
+    document.querySelectorAll<HTMLElement>('.case-hero h1.two-line:not(.full-summary)').forEach((h1) => {
       const lead = h1.nextElementSibling as HTMLElement | null;
       if (!lead) return;
       const range = document.createRange();
@@ -166,6 +168,8 @@ const nextCase = !hasCustomNext && order >= 0 ? (cases[order + 1] ?? null) : nul
     text-align: justify;
     text-justify: inter-character;
   }
+
+  h1.full-summary + .lead { max-width: none; }
 
   .meta {
     display: flex;

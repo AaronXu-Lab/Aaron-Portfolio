@@ -1,7 +1,7 @@
 ---
 /**
  * 首页（2026 改版）—— 对应 Design 画板「xuweinan.com 首屏方案」的「已确定」页：
- * 首屏 B1 卡片版 → 00 关于与经历（D-1）→ 01 精选作品 → 02 造物（大产品 / 小工具 / Skill）→ 03 博客 → 04 联系 + 页脚。
+ * 首屏 B1 卡片版 → 00 关于与经历（D-1）→ 01 精选项目 → 02 造物（大产品 / 小工具 / Skill）→ 03 博客 → 04 联系 + 页脚。
  * 顶栏暂不改（子页面还没调整），首页沿用 Header 的锚点：#about / #experience / #projects / #contact。
  */
 import { getCollection } from 'astro:content';
@@ -55,7 +55,7 @@ const proofs = [
 const visibleJobs = jobs.filter((j) => !j.draft);
 const hasExtraJobs = visibleJobs.some((j) => !j.core);
 
-/* ---------- 01 精选作品 / 02 造物：数据与 /work/、/products/ 共用，见 src/data/showcase.ts ---------- */
+/* ---------- 01 精选项目 / 02 造物：数据与 /work/、/products/ 共用，见 src/data/showcase.ts ---------- */
 const homeSkillDescriptions: Record<string, string> = {
   'aw-ux-info-redundancy-audit': '找出重复信息并建议精简',
   'aw-canvas-design': '在可交互画布上串起页面流程',
@@ -150,7 +150,7 @@ const badgeTone = { dark: 'badge-dark', accent: 'badge-accent' } as const;
       <div class="about-body">
         <div class="about-top">
           <div class="about-skip reveal">
-            <TextLink size="md" icon="arrow-bend-right-down" data-about-skip>不想看履历？直接看作品</TextLink>
+            <TextLink size="md" icon="arrow-bend-right-down" data-about-skip>不想看履历？直接看项目</TextLink>
           </div>
 
           <div class="about-card reveal" style="--d:.06s">
@@ -236,13 +236,13 @@ const badgeTone = { dark: 'badge-dark', accent: 'badge-accent' } as const;
     </div>
   </section>
 
-  <!-- ================= 01 精选作品 ================= -->
+  <!-- ================= 01 精选项目 ================= -->
   <section id="work" data-spy="projects" class="block work" aria-labelledby="work-title">
     <span id="projects" class="anchor-alias" aria-hidden="true"></span>
     <div class="wrap block-inner">
       <div class="sec-head reveal">
         <div class="sec-titles">
-          <h2 id="work-title" class="sec-label" tabindex="-1"><span class="sec-num mono-sm">01</span>精选作品</h2>
+          <h2 id="work-title" class="sec-label" tabindex="-1"><span class="sec-num mono-sm">01</span>精选项目</h2>
           <p class="sec-statement">一些值得拿出来讲的项目</p>
         </div>
       </div>
@@ -279,7 +279,7 @@ const badgeTone = { dark: 'badge-dark', accent: 'badge-accent' } as const;
       </div>
 
       <div class="early reveal">
-        <span class="early-label">更早的作品</span>
+        <span class="early-label">更早的项目</span>
         <ul class="early-list" role="list">
           {
             earlyWorks.map((e, i) => (
@@ -293,7 +293,7 @@ const badgeTone = { dark: 'badge-dark', accent: 'badge-accent' } as const;
             ))
           }
         </ul>
-        <TextLink href="/work/">查看所有作品</TextLink>
+        <TextLink href="/work/">查看所有项目</TextLink>
       </div>
     </div>
   </section>
@@ -617,7 +617,7 @@ const badgeTone = { dark: 'badge-dark', accent: 'badge-accent' } as const;
     else addEventListener('load', idle, { once: true });
   }
 
-  // 00 关于：「直接看作品」滚到 01 精选作品（不折叠本屏）；「更多经历」展开非核心经历
+  // 00 关于：「直接看项目」滚到 01 精选项目（不折叠本屏）；「更多经历」展开非核心经历
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   document.querySelector('[data-about-skip]')?.addEventListener('click', () => {
     // 先把焦点交给 01 的标题（键盘用户接着往下 Tab），再平滑滚动；顺序反过来 focus 会打断滚动
@@ -1527,7 +1527,7 @@ const badgeTone = { dark: 'badge-dark', accent: 'badge-accent' } as const;
     }
   }
 
-  /* ---------- 01 精选作品 ---------- */
+  /* ---------- 01 精选项目 ---------- */
   .works {
     display: flex;
     flex-direction: column;

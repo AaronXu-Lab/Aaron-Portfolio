@@ -1,0 +1,328 @@
+---
+import Icon from './Icon.astro';
+interface Props { kind: 'branches' | 'compare' }
+const { kind } = Astro.props;
+const branches = kind === 'branches';
+const comparison = [
+  ['第一轮比对', '同时打开两边的菜单。'],
+  ['第一轮比对', '正式前端偏右 16 px，仍在加载。'],
+  ['自动修正', '调整菜单位置、缩放和内容显示时机。'],
+  ['第二轮比对', '从头重放同一个操作。'],
+  ['第二轮比对', '同一帧下，位置和动效已对齐。'],
+  ['人工 Review', '自动比对完成，等待设计师确认。'],
+];
+const steps = branches ? [
+  '设计原型和开发主线各自迭代。',
+  '确定本次设计迁移的范围，锁定原型版本。',
+  '从开发主线切出迁移分支，对照原型还原设计。',
+  '自动比对通过后，我再做人工 Review。',
+  '我提交小 PR，由开发同事评审后合入主线。',
+] : comparison.map(([stage, text]) => stage + '，' + text);
+const points = [
+  { lane: 0, x: 36, label: '设计迁移', step: 1 },
+  { lane: 2, x: 18, label: '开发主线', step: 0 },
+  { lane: 1, x: 36, label: '迁移分支', step: 2 },
+  { lane: 1, x: 74, label: '人工 Review', step: 3 },
+  { lane: 2, x: 91, label: 'PR', step: 4 },
+];
+const tracks = [
+  { title: 'Design Mock', dots: [4, 18, 36, 55, 78, 96] },
+  { title: '迁移分支', dots: [36, 55, 74] },
+  { title: '开发主线', dots: [4, 18, 41, 66, 91] },
+];
+---
+<figure class="demo reveal" data-delivery={kind}>
+  <div class="scene" role={branches ? "group" : "img"} aria-label={branches ? "设计迁移分支图" : steps.join('')}>
+    {branches ? (
+      <div class="graph">
+        <div class="legend">{tracks.map(track => <span>{track.title}</span>)}</div>
+        <div class="history">
+          <svg class="routes" viewBox="0 0 100 200" preserveAspectRatio="none" aria-hidden="true">
+            <path class="design" d="M4 0 H100" />
+            <path class="main" d="M4 200 H100" />
+            <path class="fork" d="M18 200 C29 200 25 100 36 100 H74" />
+            <path class="merge" d="M74 100 C85 100 81 200 91 200" />
+            <path class="reference" d="M36 0 V100" />
+          </svg>
+          {tracks.map(({ dots }, lane) => (
+            <div class={`lane lane-${lane}`}>
+              {dots.map(x => <i style={`left:${x}%`} data-x={x} />)}
+            </div>
+          ))}
+          {points.map(({ lane, x, label, step }) => (
+            <button type="button" hidden={step > 0} data-step={step} style={`left:${x}%;top:${lane * 50}%`}
+              aria-label={label} aria-describedby={`branch-tip-${step}`}>
+              {[1, 3, 4].includes(step) && <span>{label}</span>}
+            </button>
+          ))}
+          {points.map(({step}) => (
+            <div role="tooltip" id={`branch-tip-${step}`} hidden>{steps[step]}</div>
+          ))}
+        </div>
+      </div>
+    ) : (
+      <div class="comparison">
+        {['设计原型', '正式前端'].map(title => (
+          <div class="sample">
+            <b>{title}</b>
+            <div class="preview" lang="en">
+              <span class="trigger">Export <Icon name="caret-down" size={14} /></span>
+              <div class="guide"></div>
+              <ul class="popover">
+                {['PDF', 'PNG', 'SVG'].map((format, i) => (
+                  <li><Icon name={i === 0 ? 'book-open-text' : i === 1 ? 'squares-four' : 'code'} size={15} />{format}</li>
+                ))}
+              </ul>
+            </div>
+            <div class="metrics mono-sm" data-metrics>0 px · 100% · 已显示</div>
+          </div>
+        ))}
+        <div class="clock mono-sm"><span>慢放示意</span><span class="rail"></span><span data-time>240 ms</span></div>
+      </div>
+    )}
+  </div>
+  {!branches && <figcaption>
+    {comparison.map(([stage, text], i) => (
+      <span hidden={i !== comparison.length - 1}><strong>{stage}</strong>{text}</span>
+    ))}
+  </figcaption>}
+</figure>
+
+<script>
+  for (const demo of document.querySelectorAll<HTMLElement>('[data-delivery]')) {
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const graph = demo.querySelector<HTMLElement>('.graph');
+    const samples = demo.querySelectorAll<HTMLElement>('.sample');
+    const clock = demo.querySelector<HTMLElement>('[data-time]');
+    const captions = demo.querySelectorAll<HTMLElement>('figcaption span');
+    const points = demo.querySelectorAll<HTMLButtonElement>('button[data-step]');
+    if (graph) {
+      const tips = graph.querySelectorAll<HTMLElement>('[role="tooltip"]');
+      function closeTips() { tips.forEach(tip => tip.hidden = true); }
+      points.forEach((point, i) => {
+        const tip = tips[i];
+        function show() {
+          closeTips();
+          tip.hidden = false;
+          const width = point.offsetParent!.clientWidth;
+          const x = point.offsetLeft;
+          tip.style.left = Math.min(Math.max(0, x - tip.offsetWidth / 2), width - tip.offsetWidth) + 'px';
+          tip.style.top = (point.offsetTop === 0
+            ? point.offsetHeight / 2
+            : point.offsetTop - point.offsetHeight / 2 - tip.offsetHeight) + 'px';
+        }
+        point.onpointerenter = show;
+        point.onpointerleave = closeTips;
+        point.onfocus = show;
+        point.onblur = closeTips;
+        point.onclick = show;
+        point.onkeydown = e => { if (e.key === 'Escape') closeTips(); };
+      });
+      document.addEventListener('pointerdown', e => {
+        if (!(e.target instanceof Element && graph.contains(e.target) && e.target.closest('button'))) closeTips();
+      });
+    }
+    const starts = graph ? [0, 2000, 4100, 7100, 9900] : [0, 2000, 4700, 6800, 8800, 11400];
+    const finish = starts[starts.length - 1] + 3000;
+    let start = 0, timer = 0, phase = -1, lastSample = '';
+    let visible = false;
+
+    // Both previews use the same simulated clock. Freeze on the same frame before and after correction.
+    function compare(ms: number, correction: number) {
+      const key = ms + ':' + correction;
+      if (key === lastSample) return;
+      lastSample = key;
+      clock!.textContent = ms + ' ms';
+      demo.style.setProperty('--progress', String(ms / 240));
+      samples.forEach((sample, i) => {
+        const error = i === 1 ? 1 - correction : 0;
+        const offset = Math.round(16 * error);
+        const progress = Math.min(1, ms / (120 + 120 * error));
+        const scale = .9 + .1 * progress;
+        const loading = ms < 80 + 120 * error;
+        sample.style.setProperty('--offset', offset + 'px');
+        sample.style.setProperty('--alpha', String(progress));
+        sample.style.setProperty('--scale', String(scale));
+        sample.classList.toggle('loading', loading);
+        sample.classList.toggle('mismatch', error > 0 && ms > 0);
+        sample.querySelector('[data-metrics]')!.textContent =
+          `${offset ? '+' : ''}${offset} px · ${Math.round(scale * 100)}% · ${loading ? '加载中' : '已显示'}`;
+      });
+    }
+
+    function paint(t: number) {
+      const next = Math.max(0, starts.filter(at => t >= at).length - 1);
+      if (phase !== next) {
+        phase = next;
+        captions.forEach((caption, i) => caption.hidden = i !== phase);
+        if (graph) {
+          points.forEach(point => point.hidden = Number(point.dataset.step) > phase);
+          graph.classList.toggle('drawing', phase === 0);
+          graph.classList.toggle('locked', phase >= 1);
+          graph.classList.toggle('migrating', phase >= 2);
+          graph.classList.toggle('reviewed', phase >= 3);
+          graph.classList.toggle('merged', phase >= 4);
+        }
+      }
+      if (!graph) {
+        // Hold the sample at 120 ms while the implementation changes, then replay from zero.
+        const elapsed = t - (phase >= 3 ? starts[3] : 0);
+        const ms = phase === 5
+          ? Math.min(240, 120 + Math.floor((t - starts[5]) / 80) * 16)
+          : Math.max(0, Math.min(120, Math.floor((elapsed - 400) / 190) * 16));
+        const correction = Math.max(0, Math.min(1, (t - starts[2] - 300) / 850));
+        compare(ms, correction);
+      }
+    }
+
+    function tick() {
+      const now = performance.now();
+      if (!graph && now - start >= finish) start = now;
+      const t = now - start;
+      paint(t);
+      if (graph && phase === 4) return;
+      const sampling = !graph && (phase === 0 || phase === 2 || phase === 3 || (phase === 5 && t < starts[5] + 720));
+      const wait = sampling ? 40 : (starts[phase + 1] ?? finish) - t;
+      timer = window.setTimeout(tick, Math.max(1, wait));
+    }
+
+    function sync() {
+      if (graph && phase === 4) return;
+      clearTimeout(timer);
+      if (reduced.matches) return paint(finish);
+      if (!visible || document.hidden) {
+        if (graph && phase >= 0) paint(finish);
+        return;
+      }
+      start = performance.now();
+      tick();
+    }
+    new IntersectionObserver(([entry]) => {
+      visible = entry.intersectionRatio >= .35;
+      sync();
+    }, {threshold: .35}).observe(demo);
+    reduced.addEventListener('change', sync);
+    document.addEventListener('visibilitychange', sync);
+  }
+</script>
+
+<style>
+  .demo {
+    container-type:inline-size;
+    position:relative;
+    border:1px solid var(--border);
+    border-radius:var(--radius-card);
+    overflow:hidden;
+    background:var(--surface);
+    color:var(--text);
+    font-size:14px;
+    line-height:1.5;
+  }
+  .scene { background:var(--surface-2); }
+  figcaption { display:grid; place-items:center; text-align:center; padding:var(--library-space-16); border-top:1px solid var(--border); }
+  figcaption strong { color:var(--accent-strong); font-weight:600; margin-right:var(--library-space-12); }
+  .graph {
+    display:grid; grid-template-columns:auto 1fr; gap:var(--library-space-20);
+    padding:var(--library-space-40) var(--library-space-32);
+    background:radial-gradient(var(--border) 1px, transparent 1px) center / var(--library-space-16) var(--library-space-16);
+  }
+  .legend,.history { height:168px; position:relative; }
+  .legend { display:flex; flex-direction:column; justify-content:space-between; font-weight:500; line-height:0; }
+  .legend span:first-child,.lane-0,[data-step="1"] { color:var(--accent-strong); }
+  .legend span:nth-child(2),.lane-1,[data-step="3"],[data-step="4"] { color:var(--accent-deep); }
+  .routes { position:absolute; width:100%; height:100%; overflow:visible; }
+  .routes path { stroke:var(--text-2); stroke-width:2; fill:none; vector-effect:non-scaling-stroke; }
+  .routes .design,.routes .reference { stroke:var(--accent-strong); }
+  .routes .reference { stroke-dasharray:4 5; }
+  .routes .fork,.routes .merge { stroke:var(--accent-deep); }
+  .lane { position:absolute; inset-inline:0; }
+  .lane-1 { top:50%; }
+  .lane-2 { top:100%; color:var(--text-2); }
+  .lane i {
+    position:absolute; width:var(--library-space-12); height:var(--library-space-12);
+    border-radius:var(--radius-pill); border:2px solid currentColor; background:var(--surface);
+    transform:translate(-50%,-50%);
+  }
+  .locked .lane-0 [data-x="36"],.reviewed .lane-1 [data-x="74"],.merged .lane-2 [data-x="91"] {
+    background:currentColor;
+    box-shadow:0 0 0 var(--library-space-8) color-mix(in oklch,currentColor 12%,transparent);
+  }
+  .history button {
+    position:absolute; transform:translate(-50%,-50%);
+    width:var(--library-space-32); height:var(--library-space-32);
+    border:none; background:transparent; padding:0; cursor:help;
+    border-radius:var(--radius-pill); font:inherit;
+  }
+  .history button:is(:hover,:focus-visible) { background:color-mix(in oklch,var(--accent) 14%,transparent); }
+  .history button:active { background:color-mix(in oklch,var(--accent) 24%,transparent); }
+  .history span { position:absolute; font-size:13px; font-weight:500; white-space:nowrap; }
+  [data-step="1"] span { left:75%; top:90%; }
+  [data-step="3"] span { bottom:90%; left:50%; transform:translateX(-50%); }
+  [data-step="4"] span { bottom:145%; left:68%; }
+  [role="tooltip"] {
+    position:absolute; z-index:1; pointer-events:none;
+    width:max-content; max-width:min(100%, 18em);
+    font-size:13px; padding:var(--library-space-8) var(--library-space-12);
+    border-radius:var(--radius-lg); background:var(--btn-bg); color:var(--btn-text);
+    box-shadow:var(--shadow-card);
+  }
+  .graph:not(.migrating) :is(.fork,.reference,.lane-1,.legend span:nth-child(2)),
+  .graph:not(.reviewed) .lane-1 [data-x="74"],
+  .graph:not(.merged) :is(.merge,.lane-2 [data-x="91"]) { opacity:0; }
+  .comparison { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); padding:var(--library-space-20) 0; }
+  .sample { text-align:center; }
+  .sample + .sample { border-left:1px solid var(--border); }
+  .sample b { font-weight:600; }
+  .preview { width:min(62%, 160px); margin:var(--library-space-16) auto; position:relative; }
+  .trigger,.popover {
+    background:var(--surface); border:1px solid var(--border-strong); border-radius:var(--radius-card);
+  }
+  .trigger { padding:var(--library-space-8) var(--library-space-12); display:flex; align-items:center; justify-content:space-between; }
+  .guide,.popover { margin-top:var(--library-space-8); }
+  .guide { position:absolute; inset:calc(1.5em + var(--library-space-16) + 2px) 0 0; border:1px dashed var(--accent); border-radius:var(--radius-card); }
+  .popover {
+    box-shadow:var(--shadow-card); padding:calc(var(--library-space-8) / 2);
+    list-style:none; transform-origin:top left;
+    transform:translateX(var(--offset,0px)) scale(var(--scale,1)); opacity:var(--alpha,1);
+  }
+  .popover li { display:flex; align-items:center; gap:var(--library-space-8); padding:var(--library-space-8); position:relative; }
+  .loading li { color:transparent; }
+  .loading li::after { content:""; position:absolute; left:var(--library-space-8); width:65%; height:.8em; background:var(--border-strong); border-radius:var(--radius); }
+  .loading li:nth-child(2)::after { width:45%; }
+  .sample .metrics { color:var(--accent-strong); font-size:12px; }
+  .mismatch .metrics { color:var(--danger); }
+  .mismatch .guide { border-color:var(--danger); }
+  .clock { grid-column:1/-1; display:flex; align-items:center; gap:var(--library-space-12); margin:var(--library-space-20) var(--library-space-24) 0; color:var(--text-2); }
+  .rail { flex:1; height:2px; background:var(--border-strong); }
+  .rail::after { content:""; display:block; height:100%; background:var(--accent); transform:scaleX(var(--progress,1)); transform-origin:left; }
+  [data-time] { min-width:6ch; text-align:right; }
+  @media (prefers-reduced-motion:no-preference) {
+    [role="tooltip"]:not([hidden]), .history button:not([hidden]) span { animation:appear 150ms var(--ease-out); }
+    .lane,.lane i,.legend span,.routes path { transition:opacity 240ms, box-shadow 280ms; }
+    .graph.drawing .routes :is(.design,.main) { animation:trace 1450ms var(--ease-out) both; }
+    .graph.drawing :is(.lane-0,.lane-2) i { animation:commit 280ms var(--ease-out) backwards; }
+    .graph.drawing .lane i:nth-child(2) { animation-delay:100ms; }
+    .graph.drawing .lane i:nth-child(3) { animation-delay:220ms; }
+    .graph.drawing .lane i:nth-child(4) { animation-delay:400ms; }
+    .graph.drawing .lane i:nth-child(n+5) { animation-delay:700ms; }
+    .migrating .fork,.merged .merge { animation:trace 650ms var(--ease-out) both; }
+    .migrating .lane-1 { transition-delay:280ms; }
+    figcaption span:not([hidden]) { animation:appear 220ms var(--ease-out); }
+    @keyframes commit { from { opacity:0; scale:.75; } }
+    @keyframes trace { from { clip-path:inset(-10% 100% -10% -10%); } to { clip-path:inset(-10%); } }
+    @keyframes appear { from { opacity:0; transform:translateY(.25em); } }
+  }
+  @container (max-width:540px) {
+    .graph { padding:var(--library-space-32) var(--library-space-16); gap:var(--library-space-8); }
+    .legend,.history span,.comparison { font-size:12px; }
+    .legend span:first-child { width:4em; line-height:1.15; transform:translateY(-50%); position:absolute; }
+    .legend span:nth-child(2) { margin-block:auto; }
+    [data-step="3"] span { left:30%; }
+    figcaption { min-height:calc(3em + var(--library-space-32)); padding:var(--library-space-12); font-size:13px; }
+    figcaption strong { display:block; margin:0 0 calc(var(--library-space-8) / 2); }
+    .sample .metrics { font-size:10px; }
+    .preview { width:72%; }
+    .trigger { padding:var(--library-space-8); }
+    .clock { margin-inline:var(--library-space-12); }
+  }
+</style>

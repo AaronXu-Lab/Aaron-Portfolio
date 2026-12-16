@@ -1,20 +1,24 @@
 ---
 import CaseLayout from '../../layouts/CaseLayout.astro';
+import Icon from '../../components/Icon.astro';
 import SectionHead from '../../components/SectionHead.astro';
 import SoiaworkChapter from '../../components/SoiaworkChapter.astro';
 import SoiaVoiceChapter from '../../components/SoiaVoiceChapter.astro';
 import SoiaWorkflowChapter from '../../components/SoiaWorkflowChapter.astro';
+import SoiaDeliveryChapter from '../../components/SoiaDeliveryChapter.astro';
 import SoiaworkStage from '../../components/SoiaworkStage.astro';
 import { shuyaWork, shuyaTitle } from '../../data/cases';
 
 const missions = [
   {
-    title: '支援产品设计上线',
-    desc: '主导核心交互设计，推进方案从原型走到线上。',
+    title: '设计方式重构',
+    desc: '搭建 Design Agent，打通原型生成与设计交付',
+    href: '#design-system',
   },
   {
-    title: '搭建 AI 原生设计系统',
-    desc: '用 AI 快速产出 60 分初版，专注判断与打磨。',
+    title: 'AI 产品设计',
+    desc: '从零设计 AI Native 产品，深入打磨核心体验',
+    href: '#product-design',
   },
 ];
 ---
@@ -23,22 +27,22 @@ const missions = [
   slug={shuyaWork.slug}
   title={`${shuyaWork.title} - Aaron Xu`}
   heading={shuyaTitle}
-  index="CASE 00"
   category={shuyaWork.category}
   description={shuyaWork.summary}
-  summary="Soiawork 是一个企业 AI 工作台。作为全新项目，它从一开始就决定全面引入 AI。在这个项目里，我有机会从头开始设计一款 AI Native 产品。更重要的是，我也有机会用各种 AI 工具重构自己的设计方式。"
+  fullWidthSummary
+  summary="Soiawork 是一个企业 AI 工作台。作为全新项目，它从一开始就决定全面引入 AI。这让我有机会从头设计一款 AI Native 产品，更重要的是，也有机会用各种 AI 工具重构自己的设计方式。"
 >
   <!-- 角色一句话 + 两条主线 -->
   <section class="container overview-block reveal" style="--d:.16s" aria-label="我的职责与任务">
     <p class="role-line"><span>在这个项目里，我正式完成了「<span class="role-highlight">设计工程师</span>」转型。</span></p>
 
-    <div class="mission-index">
+    <nav class="mission-index" aria-label="本案两条主线">
       {missions.map((m) => (
-        <div class="mission-row">
-          <strong>{m.title}</strong>：{m.desc.replace(/。$/, '')}
-        </div>
+        <a class="mission-row" href={m.href}>
+          <strong>{m.title}</strong>：{m.desc}<span class="mission-go" aria-hidden="true"><Icon name="arrow-bend-right-down" size={15} /></span>
+        </a>
       ))}
-    </div>
+    </nav>
   </section>
 
   <!-- 可交互产品原型舞台 -->
@@ -58,18 +62,30 @@ const missions = [
     <SoiaWorkflowChapter />
   </section>
 
-  {[
-    ['03', 'delivery', '当设计师开始提交代码', 'Engineering'],
-    ['04', 'reflection', '回顾与思考', 'Reflection'],
-  ].map(([num, id, zh, en]) => (
-    <section class="container upcoming" id={id} aria-label={zh}>
-      <SectionHead num={num} zh={zh} en={en} />
-    </section>
-  ))}
+  <section class="container case-section" id="delivery" aria-label="从 Designer 到 Builder">
+    <SectionHead num="03" zh="从 Designer 到 Builder" en="Engineering" />
+    <SoiaDeliveryChapter />
+  </section>
 </CaseLayout>
 
 <style>
-  #design-system, #product-design, .upcoming { scroll-margin-top: calc(var(--library-space-64) + var(--library-space-24)); }
+  #design-system, #product-design, #delivery { scroll-margin-top: calc(var(--library-space-64) + var(--library-space-24)); }
+
+  @media (min-width: 1024px) {
+    :is(#design-system, #product-design, #delivery) {
+      --w-prose: 840px;
+      --rail-width: 260px;
+      --reading-gap: calc(2 * var(--library-space-24));
+    }
+    :is(#design-system, #product-design, #delivery) :global(.row) {
+      display: grid;
+      grid-template-columns: var(--rail-width) minmax(0, 1fr);
+      column-gap: var(--reading-gap);
+      align-items: start;
+      max-width: calc(var(--rail-width) + var(--reading-gap) + var(--w-prose));
+      margin-inline: auto;
+    }
+  }
 
   /* 角色一句话（左）+ 两条主线（右） */
   :global(.case-hero):has(+ .overview-block) {
@@ -113,6 +129,8 @@ const missions = [
 
   .mission-row {
     display: block;
+    text-decoration: none;
+    text-wrap: pretty;
     padding: 14px 0;
     color: var(--text-2);
     font-size: 16px;
@@ -134,6 +152,29 @@ const missions = [
   .mission-row strong {
     font-weight: 600;
     color: var(--text);
+  }
+
+  .mission-go {
+    margin-left: var(--library-space-8);
+    vertical-align: -2px;
+    color: var(--text-3);
+    display: inline-flex;
+  }
+
+  .mission-row:is(:focus-visible, :active) :is(strong, .mission-go) {
+    color: var(--accent-strong);
+  }
+
+  .mission-row:active { color: var(--accent-deep); }
+  .mission-row:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+    border-radius: var(--radius);
+  }
+
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .mission-go { transition: transform 0.25s var(--ease-out); }
+    .mission-row:hover .mission-go { transform: translateY(3px); }
   }
 
   @media (max-width: 820px) {

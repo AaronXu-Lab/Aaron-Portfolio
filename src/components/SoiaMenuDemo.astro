@@ -1,0 +1,310 @@
+---
+import Icon from './Icon.astro';
+
+const files = [
+  ['Brief.pdf', 'file-pdf', 'Alex Chen', 820, 17],
+  ['Insights.docx', 'file-doc', 'Mia Lin', 248, 16],
+  ['Interviews.xlsx', 'file-xls', 'Alex Chen', 189, 14],
+  ['Notes.docx', 'file-doc', 'Mia Lin', 43, 11],
+  ['Storyboard.png', 'file-image', 'Jay Wu', 915, 9],
+  ['Workshop.pptx', 'file-ppt', 'Jay Wu', 642, 8],
+  ['.notes.docx', 'file-doc', 'Mia Lin', 21, 7],
+] as const;
+const fields = ['Owner', 'Size', 'Updated date', 'Type'];
+---
+<figure class="menu-demo" data-menu-demo data-menu="fields" role="img"
+  aria-label="文件列表的视图设置。悬停查看排序选项，保留按名称排序。勾选 Updated date 增加日期列，再打开 Show hidden files 显示隐藏文件。">
+  <div class="folder" lang="en" aria-hidden="true">
+    <header>
+      <strong><Icon name="folder" size={24} />Research</strong>
+      <span class="trigger"><Icon name="sliders-horizontal" />View settings</span>
+    </header>
+    <table>
+      <thead><tr><th>Name</th><th>Owner</th><th>Size</th><th>Updated<span class="year"> date</span></th></tr></thead>
+      <tbody>
+        {files.map(([name, icon, owner, size, day]) => (
+          <tr class:list={{ concealed: name.startsWith('.') }}>
+            <td><span class="file"><Icon name={icon} size={20} /><span>{name}</span></span></td>
+            <td>{owner}</td><td>{size} KB</td><td>Oct {day}<span class="year">, 2026</span></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <div class="popup main-menu">
+      <div class="item sort" data-opens="sort">
+        <span>Sort by<small>Name</small></span><Icon name="caret-right" />
+      </div>
+      <div class="item fields" data-opens="fields">
+        <span>Visible fields<small class="selection">Owner, Size</small></span><Icon name="caret-right" />
+      </div>
+      <div class="item hidden-files" data-opens="switch">Show hidden files<span class="switch"></span></div>
+      <div class="popup sorting">
+        {['Name', ...fields].map((field,i) => <div class="item">{field}{i === 0 && <Icon name="check" />}</div>)}
+      </div>
+      <div class="popup columns">
+        {fields.map((field,i) => (
+          <div class:list={['item', {date:i === 2}]}>
+            {field}<span class:list={['box', {checked:i < 2}]}><Icon name="check" size={13}/></span>
+          </div>
+        ))}
+      </div>
+    </div>
+    <span class="mouse"><Icon name="cursor-fill" size={22} /><Icon name="hand-pointing" size={24} /></span>
+  </div>
+</figure>
+
+<script>
+  const demo = document.querySelector<HTMLElement>('[data-menu-demo]');
+  if (demo) {
+    const board = demo.querySelector<HTMLElement>('.folder')!;
+    const cursor = board.querySelector<HTMLElement>('.mouse')!;
+    const selection = board.querySelector<HTMLElement>('.selection')!;
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    let visible = false;
+    let timer: number;
+
+    const trigger = board.querySelector<HTMLElement>('.trigger')!;
+    const targets = board.querySelectorAll<HTMLElement>('.trigger, .item');
+    let hovered: HTMLElement | undefined;
+    let animation = 0;
+    let x = 0, y = 0;
+
+    function highlight(item?: HTMLElement) {
+      if (item === hovered) return;
+      hovered?.classList.remove('over');
+      hovered = item;
+      item?.classList.add('over');
+      cursor.classList.toggle('hand', !!item);
+      if (item?.dataset.opens && demo) demo.dataset.menu = item.dataset.opens;
+    }
+
+    // The simulated pointer and hit testing share one coordinate system, independent of page scroll.
+    function move(selector: string, duration = 440) {
+      cancelAnimationFrame(animation);
+      const from = board.getBoundingClientRect();
+      const to = board.querySelector(selector)!.getBoundingClientRect();
+      const startX = x, startY = y;
+      const dx = to.left - from.left + to.width * .55 - x;
+      const dy = to.top - from.top + to.height * .55 - y;
+      const hits = Array.from(targets)
+        .filter(item => getComputedStyle(item).visibility === 'visible')
+        .map(item => ({ item, rect: item.getBoundingClientRect() }));
+      const start = performance.now();
+      function position(now: number) {
+        const t = duration ? Math.max(0, Math.min(1, (now - start) / duration)) : 1;
+        const progress = t * t * (3 - 2 * t);
+        x = startX + dx * progress;
+        y = startY + dy * progress;
+        cursor.style.transform = `translate(${x}px,${y}px)`;
+        const hit = hits.find(({ rect }) => x >= rect.left - from.left && x < rect.right - from.left
+          && y >= rect.top - from.top && y < rect.bottom - from.top);
+        highlight(hit?.item);
+        if (t < 1) animation = requestAnimationFrame(position);
+      }
+      position(start);
+    }
+    type Frame = [number, () => void];
+    function* click(selector: string): Generator<Frame> {
+      yield [640, () => move(selector)];
+      yield [150, () => cursor.classList.add('pressed')];
+      cursor.classList.remove('pressed');
+    }
+    function* play(root: HTMLElement): Generator<Frame> {
+      while (true) {
+        yield [550, () => {
+          root.dataset.menu = 'closed';
+          root.classList.remove('extra','show-hidden');
+          selection.textContent = 'Owner, Size';
+          cursor.className = 'mouse';
+          move('th:nth-child(2)', 0);
+        }];
+        yield* click('.trigger');
+        yield [450, () => root.dataset.menu = 'open'];
+        yield [1760, () => move('.sort')];
+        yield [880, () => move('.fields')];
+        yield [510, () => move('.columns .item:first-child', 390)];
+        yield* click('.date .box');
+        yield [1300, () => {
+          root.classList.add('extra');
+          selection.textContent = '3 values';
+        }];
+        yield [870, () => move('.hidden-files .switch')];
+        yield [150, () => cursor.classList.add('pressed')];
+        yield [420, () => {
+          cursor.classList.remove('pressed');
+          root.classList.add('show-hidden');
+        }];
+        yield [1480, () => {
+          move('.concealed td:nth-child(2)');
+        }];
+      }
+    }
+    function sync() {
+      clearTimeout(timer);
+      cancelAnimationFrame(animation);
+      highlight();
+      if (!demo) return;
+      if (motion.matches || !visible || document.hidden) {
+        demo.dataset.menu = 'fields';
+        demo.classList.remove('extra','show-hidden');
+        selection.textContent = 'Owner, Size';
+        cursor.className = 'mouse';
+        return;
+      }
+      const frames = play(demo);
+      function advance() {
+        const frame = frames.next();
+        if (frame.done) return;
+        const [duration, paint] = frame.value;
+        paint();
+        timer = window.setTimeout(advance,duration);
+      }
+      advance();
+    }
+    new ResizeObserver(() => {
+      board.style.setProperty('--anchor', trigger.offsetLeft + 'px');
+      sync();
+    }).observe(board);
+    new IntersectionObserver(([entry]) => {
+      visible = entry.intersectionRatio >= .25;
+      sync();
+    }, {threshold:.25}).observe(demo);
+    motion.addEventListener('change',sync);
+    document.addEventListener('visibilitychange',sync);
+  }
+</script>
+
+<style>
+  .menu-demo {
+    container-type:inline-size;
+    margin:var(--block) 0 0;
+    overflow:hidden;
+    border-radius:var(--radius-card);
+    border:1px solid var(--border);
+    background:color-mix(in oklch,var(--surface-accent) 75%,var(--border));
+    color:var(--text);
+    line-height:1.4;
+    overflow-wrap:normal;
+    user-select:none;
+  }
+  .folder {
+    --unit:var(--library-space-8);
+    --pad:clamp(var(--unit),3cqi,var(--library-space-24));
+    --menu:200px;
+    --row:clamp(38px,6cqi,51px);
+    --line:clamp(33px,5cqi,40px);
+    --inset:calc(var(--unit) / 2);
+    --gap:calc(var(--unit) / 4);
+    --popup-pad:calc(var(--unit) - var(--gap));
+    --hover:color-mix(in srgb,var(--text) 6%, transparent);
+    --item-height:calc(2 * var(--library-space-12) + var(--unit) + var(--inset));
+    --pair-height:calc(var(--item-height) + var(--library-space-20));
+    position:relative; margin:var(--pad); padding:var(--pad);
+    background:var(--surface); border-radius:var(--radius-media);
+    font-size:clamp(12px,1.8cqi,14px);
+  }
+  header,strong,.trigger,.file,.item { display:flex; align-items:center; gap:var(--unit); }
+  header { height:var(--line); margin-bottom:var(--library-space-16); }
+  strong { font-size:clamp(16px,3cqi,23px); font-weight:600; }
+  strong :global(svg),.file :global(svg) { color:var(--accent-strong); flex:none; }
+  tr:first-child .file :global(svg) { color:var(--danger); }
+  tr:nth-child(3) .file :global(svg) { color:var(--success); }
+  .trigger {
+    margin-left:var(--library-space-16); padding:0 var(--library-space-12);
+    height:100%; border-radius:var(--radius-pill); border:1px solid var(--border-strong);
+    white-space:nowrap;
+  }
+  table {
+    width:100%; border-collapse:separate; border-spacing:0; table-layout:fixed;
+    border:1px solid var(--border); border-radius:var(--radius-card);
+    font-size:inherit; margin-bottom:var(--row);
+  }
+  th,td { height:var(--row); text-align:left; padding:0 var(--library-space-12); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  th { font-weight:500; color:var(--text-2); }
+  th:first-child { width:36%; }
+  th:nth-child(3) { width:19%; }
+  td { border-top:1px solid var(--border); }
+  .file span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .menu-demo:not(.extra) :is(th,td):last-child,.menu-demo:not(.show-hidden) .concealed { display:none; }
+  .show-hidden table { margin-bottom:0; }
+  .concealed { color:var(--text-2); }
+  .popup {
+    display:flex; flex-direction:column; gap:var(--gap);
+    position:absolute; padding:var(--popup-pad); width:var(--menu);
+    border-radius:var(--radius-card); border:1px solid var(--border);
+    background:var(--surface);
+    box-shadow:0 4px 20px -6px color-mix(in srgb,var(--text) 10%,transparent), 0 2px 8px color-mix(in srgb,var(--text) 4%,transparent);
+    opacity:0; visibility:hidden; transform-origin:top left;
+  }
+  .main-menu {
+    top:calc(var(--pad) + var(--line) + var(--popup-pad));
+    left:clamp(var(--inset),var(--anchor,var(--pad)),calc(100% - 2 * var(--menu) - var(--unit)));
+  }
+  .item {
+    justify-content:space-between; min-height:var(--item-height);
+    padding:var(--popup-pad) calc(var(--unit) + var(--gap));
+    border-radius:var(--radius-lg);
+  }
+  .sort,.fields { min-height:var(--pair-height); }
+  .item small { display:block; font:inherit; color:var(--text-2); }
+  .hidden-files { position:relative; margin-top:calc(var(--popup-pad) + 1px); }
+  .hidden-files::before {
+    content:''; position:absolute; inset-inline:var(--gap);
+    top:calc(-1 * var(--inset)); height:1px; background:var(--border);
+  }
+  .switch { width:36px; height:20px; border-radius:var(--radius-pill); background:var(--border-strong); padding:2px; flex:none; }
+  .switch::before { content:''; display:block; width:16px; height:16px; background:var(--surface); border-radius:50%; }
+  .show-hidden .switch,.checked,.extra .date .box { background:var(--btn-bg); }
+  .show-hidden .switch::before { transform:translateX(100%); }
+  .box { display:grid; place-items:center; width:16px; height:16px; border-radius:var(--radius); border:1px solid var(--border-strong); color:transparent; }
+  .checked,.extra .date .box { color:var(--btn-text); border-color:var(--btn-bg); }
+  .sorting,.columns { width:var(--menu); left:calc(100% + var(--gap) + 1px); top:-1px; }
+  .columns { top:calc(var(--pair-height) + var(--gap) - 1px); }
+  .trigger.over,.item.over,[data-menu="sort"] .sort,[data-menu="fields"] .fields { background:var(--hover); }
+  .menu-demo:not([data-menu="closed"]) .main-menu,[data-menu="sort"] .sorting,[data-menu="fields"] .columns {
+    opacity:1; visibility:visible;
+  }
+  .mouse { display:grid; position:absolute; top:0; left:0; opacity:0; pointer-events:none; }
+  .mouse :global(svg) { grid-area:1/1; stroke:var(--surface); stroke-width:16; paint-order:stroke fill; transform:translate(-4px,-3px); }
+  .mouse:not(.hand) :global(svg:last-child),.mouse.hand :global(svg:first-child) { visibility:hidden; }
+  .mouse.hand :global(svg:last-child) { stroke:var(--text); stroke-width:4; filter:drop-shadow(0 0 1px var(--surface)); transform:translate(-10px,-3px); }
+  .mouse.pressed :global(svg) { scale:.8; }
+  .mouse.pressed::after { content:''; grid-area:1/1; width:28px; height:28px; border:2px solid var(--accent); border-radius:50%; transform:translate(-50%,-50%); }
+  @media (prefers-reduced-motion:no-preference) {
+    .mouse { opacity:1; }
+    .mouse :global(svg) { transform-origin:top left; transition:scale 120ms; }
+    .popup { transform:scale(.96); transition:opacity 140ms, visibility 140ms, transform 140ms var(--ease-out); }
+    .menu-demo:not([data-menu="closed"]) .main-menu,[data-menu="sort"] .sorting,[data-menu="fields"] .columns { transform:none; }
+    .switch,.box,.item,.trigger { transition:background-color 140ms, color 140ms; }
+    .switch::before { transition:transform 200ms var(--ease-out); }
+    .extra :is(td,th):last-child,.show-hidden .concealed { animation:show 220ms var(--ease-out); }
+    @keyframes show { from { opacity:0; } }
+  }
+  @container (max-width:580px) {
+    .year { display:none; }
+    .folder { --menu:min(180px, 45cqi); }
+    .trigger { order:-1; margin-left:0; }
+    strong { margin-left:auto; }
+    .folder { --item-height:var(--library-space-32); --pair-height:calc(var(--item-height) + var(--library-space-16)); }
+    .item { padding-inline:var(--unit); }
+    th,td { padding-inline:var(--inset); }
+    .file :global(svg) { width:14px; }
+    .file { gap:var(--inset); }
+  }
+  @container (max-width:385px) {
+    .folder { --menu:calc(49cqi - var(--pad) - var(--inset)); --popup-pad:var(--inset); font-size:clamp(10px,3.4cqi,12px); }
+    .main-menu { left:var(--inset); }
+    .item { padding-inline:var(--inset); gap:var(--inset); }
+    .switch { width:26px; height:15px; }
+    .switch::before { width:11px; height:11px; }
+    .box { width:13px; height:13px; }
+    strong :global(svg) { width:16px; }
+    .trigger { padding-inline:var(--unit); }
+    th:first-child { width:32%; }
+    th:nth-child(3) { width:21%; }
+  }
+  @container (max-width:300px) {
+    .hidden-files { padding-inline:0; letter-spacing:-.04em; gap:var(--gap); }
+    .file :global(svg) { display:none; }
+  }
+</style>
