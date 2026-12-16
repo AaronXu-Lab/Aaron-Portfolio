@@ -66,21 +66,11 @@ npm run import:blog
 
 AI 上手必读：[AGENTS.md](AGENTS.md)（`CLAUDE.md` 指向同一文件）。
 
-## 🖼 媒体图状态
+## 页面配图
 
-已通过 Figma MCP 从 📝简历 文件(key `S01WbvJxrtsbrUqbaF7sdT`)批量导出并填充 **30 处**真实图片（存放于 `public/media/`,`MediaSlot` 组件传 `src` 即渲染真图）。旧清单指向的 `Playground` 文件(key `cpxGuEaNoMIHF4IZcmbUfx`)已失效，539 系列节点不存在。首页历史作品集 4 项的 Figma 链接也已精确到各自画板（`data-node-id` 见 `src/pages/index.astro` 的 `historical`）。
+页面配图存放在 `public/media/<分组>/`。使用 `MediaSlot` 时，传入图片路径 `src`、替代文本 `label` 和宽高比 `ratio`。设计系统中的 `000:0000` 是组件示例。
 
-### 仍待真实素材替换（8 张，其中 2 张已接入 AI 临时图）
-
-| 页面 | 用途 | 比例 | 说明 |
-| --- | --- | --- | --- |
-| /work/ai-design-system/ | 结果示例 A/B/C（3 处） | 4/5 | A 仪表盘已接入 temporary/dashboard.png 概念图，带 HTML 水印；B/C 仍为空占位，三张均需真实脱敏截图 |
-| / | 个人头像 | 4/5 | 已接入 temporary/portrait.png 虚构人物插画，带 HTML 水印；仍需本人照片 |
-
-> 补图方式：图片放入 `public/media/<分组>/`,给对应 `<MediaSlot … src="/media/…" />` 传 `src` 即可；`/design/` 页的 `node="000:0000"` 是样式指南演示占位，非真实待替换项。
-
-
-临时素材位于 `public/media/temporary/`，生成提示词见同目录 `generation-prompts.json`。待替换的临时图使用 `MediaSlot temporary` 通过 HTML 覆盖「AI 临时生成 · 待替换」，图片文件本身不含水印。换成真实素材后移除 `temporary` 属性，并更新本表。
+[AI 设计系统案例](src/pages/work/ai-design-system.astro)第 11 节的仪表盘、项目数据表和编辑表单由 AI 参考 AaronUI 生成，存放在 `public/media/ai-design-system/`。首页早期项目的图片和 Figma 链接见 [showcase.ts](src/data/showcase.ts) 和 [cases.ts](src/data/cases.ts)。
 
 ## 更多设计组件库
 

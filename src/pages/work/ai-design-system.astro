@@ -141,9 +141,9 @@ const examples = [
 ];
 
 const results = [
-  { idx: 'A', zh: '仪表盘', en: 'Dashboard', body: '高信息密度，多组件并置。' },
-  { idx: 'B', zh: '数据表', en: 'Data Table', body: '以表格为主，强调对齐与可读性。' },
-  { idx: 'C', zh: '表单 / 详情', en: 'Form & Detail', body: '留白充足，引导式的纵向布局。' },
+  { idx: 'A', image: 'dashboard', alt: '项目仪表盘，展示任务趋势、状态分布和截止日期', zh: '仪表盘', en: 'Dashboard', body: '高信息密度，多组件并置。' },
+  { idx: 'B', image: 'projects', alt: '项目数据表，按列展示状态、负责人和截止日期', zh: '数据表', en: 'Data Table', body: '以表格为主，强调对齐与可读性。' },
+  { idx: 'C', image: 'project-detail', alt: '项目编辑表单，包含负责人、状态、截止日期和团队通知设置', zh: '表单 / 详情', en: 'Form & Detail', body: '留白充足，引导式的纵向布局。' },
 ];
 
 const issues = [
@@ -713,7 +713,7 @@ const Dots = (n: number, danger = false) =>
         {
           results.map((r, i) => (
             <div class="reveal" style={`--d:${i * 0.08}s`}>
-              <MediaSlot label={r.idx === 'A' ? '仪表盘概念界面' : '替换为脱敏截图'} ratio="4 / 5" src={r.idx === 'A' ? '/media/temporary/dashboard.png' : undefined} temporary={r.idx === 'A'} />
+              <MediaSlot label={r.alt} ratio="4 / 5" src={`/media/ai-design-system/${r.image}.webp`} />
               <div class="r-cap">
                 <span class="mono-accent">{r.idx}</span>
                 <span class="r-zh">{r.zh}</span>
@@ -724,6 +724,7 @@ const Dots = (n: number, danger = false) =>
           ))
         }
       </div>
+      <p class="r-body reveal">以上三张图由 AI 参考 AaronUI 生成，界面和数据仅作示意。</p>
       <div class="result-note reveal">
         <span class="mono-sm">Result</span>
         <p>
