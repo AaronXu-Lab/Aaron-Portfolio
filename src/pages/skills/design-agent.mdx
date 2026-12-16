@@ -1,0 +1,105 @@
+---
+layout: ../../layouts/SkillGuide.astro
+title: Aaron's Skill —— Design Agent
+description: 用 Design Agent 把需求做成可操作的原型，再走查流程、信息和文案。附两个可以直接操作的示例。
+---
+
+import BlockStage from '../../components/skills/BlockStage.astro';
+import CanvasDesign from '../../components/skills/CanvasDesign.astro';
+
+## 设计工作流
+
+### 设计工作流协调 · [aw-design-orchestrator](https://github.com/AaronXu-Lab/Design-Agent/tree/main/aw-design-orchestrator)
+
+整套 Design Agent 的入口。可以把想法、PRD 或已有原型交给它。第一次用，输入 `$aw-design-orchestrator /help` 就能查看流程说明。
+
+我把几个 Skill 按下面的顺序串了起来。
+
+1. 设计方向塑形，确定这次要解决的问题和初步方案。
+1. 组件使用顾问查阅设计系统，由当前会话里的 AI 用真实组件实现初版。
+1. 先审计重复信息，再由组件使用顾问复查实现。
+1. 审计用户流程的完整性，我看完报告后决定改哪些地方。
+1. 另开会话独立走查任务，再由我确认需要修正的问题。
+1. 最后走查文案，统一术语和格式。
+
+已有页面只需要检查其中一项，也可以直接调用对应的 Skill。
+
+> $aw-design-orchestrator 根据这份 PRD 做一个可交互原型。方向还没确定的地方，先给我看几个方案。
+
+### 设计方向塑形 · [aw-design-shaping](https://github.com/AaronXu-Lab/Design-Agent/tree/main/aw-design-shaping)
+
+需求还不明确时，先把用户要解决的问题、使用场景和限制条件梳理出来。影响设计方向的分歧，可以用竞品对照或低保真线框图来讨论。最后整理成设计简报，分开记录已经确定的要求和 AI 提出的建议。
+
+> $aw-design-shaping 用户经常找不到刚看过的文件。比较「最近打开」和「最近修改」各自能解决什么问题，先不用写代码。
+
+### 组件使用顾问 · [aw-component-advisor](https://github.com/AaronXu-Lab/Design-Agent/tree/main/aw-component-advisor)
+
+设计前用 guidance，通过 MCP 按需读取 [AaronUI](https://www.xuweinan.com/aaronui/) 的组件用法、相关设计范式和示例代码。设计完成后用 audit，对照同一套规范检查组件的实际用法和交互表现。
+
+> $aw-component-advisor guidance 查一下 Menu 的子菜单在单选、多选和执行操作后分别该怎么关闭。
+
+### UX 重复信息审计 · [aw-ux-info-redundancy-audit](https://github.com/AaronXu-Lab/Design-Agent/tree/main/aw-ux-info-redundancy-audit)
+
+把当前界面和前后步骤放在一起，逐条看每处信息回答了用户的什么问题。两句话用词不同，可能表达的是同一件事。同一个文件名在列表和删除确认里出现两次，后一次却能帮用户确认删的是哪个文件。审计时会把这些情况分开处理。
+
+> $aw-ux-info-redundancy-audit 对照列表、详情和删除确认，哪些信息可以删，哪些删了会让用户认错文件？
+
+### 用户流程完整性审计 · [aw-flow-completeness-audit](https://github.com/AaronXu-Lab/Design-Agent/tree/main/aw-flow-completeness-audit)
+
+从任务入口一直查到完成后的结果，重点看正常流程之外的分支。比如用户中途退出，回来以后从哪一步继续，之前填的内容还在不在。审计报告会列出问题出现的位置、依据和最小修改建议，交由设计师确认。
+
+> $aw-flow-completeness-audit 检查修改权限的流程，尤其是保存失败、重复提交和重新打开时的状态。
+
+### 独立任务走查 · [aw-task-walkthrough](https://github.com/AaronXu-Lab/Design-Agent/tree/main/aw-task-walkthrough)
+
+另开一个会话，让 AI 实际操作原型。给它任务目标和入口，先别告诉它该点哪里，也别把之前的审计报告带过去。这样更容易发现入口难找、操作绕远、做完却不知道有没有成功的问题。默认只记录问题。
+
+> $aw-task-walkthrough 打开这个原型，找到最近修改的文件，告诉我它有多大。记录你在哪些地方犹豫了。
+
+### 文案走查 · [aw-wording-reviewer](https://github.com/AaronXu-Lab/Design-Agent/tree/main/aw-wording-reviewer)
+
+检查简体中文界面里的中英文间距、标点、术语、日期和数据格式。能用脚本判断的先交给脚本。涉及按钮和弹窗的措辞，再结合用户操作的实际后果和项目规范判断。默认只给修改建议。
+
+> $aw-wording-reviewer 检查这组弹窗里的「取消」「关闭」和「知道了」是否符合点击后的行为。
+
+## 独立工具
+
+### 设计系统 Gallery · [aw-design-system-gallery](https://github.com/AaronXu-Lab/Design-Agent/tree/main/aw-design-system-gallery)
+
+维护设计系统里供人查阅和试用的组件页面。根据组件源码核对默认示例、可调属性和状态差异。能在 Playground 里直接试到的交互，就不必再单独做一份演示。
+
+> $aw-design-system-gallery 检查输入框的 Gallery 页面，看看哪些属性能在 Playground 里直接调整，哪些状态还缺少对照。
+
+### 原型假数据与演示 · [aw-design-fake](https://github.com/AaronXu-Lab/Design-Agent/tree/main/aw-design-fake)
+
+接口还没准备好时，给原型提供统一的示例数据和临时交互。需要跨页面演示的状态可以暂存在本地，支持关闭和重置，接入真实接口时再替换。
+
+> $aw-design-fake 给文件列表加一组演示数据，能切换空列表和加载失败，刷新后保留选择，并提供重置入口。
+
+### UI 组件查找与移植 · [aw-find-and-port-ui-component](https://github.com/AaronXu-Lab/Design-Agent/tree/main/aw-find-and-port-ui-component)
+
+分 Find 和 Port 两步。先从 Base UI、Lobe UI 等来源查找具体组件，比较实现、依赖和许可证。选定后，再把组件移植到使用 Base UI 和 CSS Modules 的项目里。新增依赖或无法保留的交互需要提前确认。
+
+> $aw-find-and-port-ui-component Find 帮我找支持搜索和多选的 React 组件，列出各个方案接入现有工程的成本。
+
+### 表单积木舞台 · [aw-blocks](https://github.com/AaronXu-Lab/Design-Agent/tree/main/aw-blocks)
+
+用真实组件拼装表单、按钮区或列表里的局部布局。可以从预设开始，自己调整字段组合、顺序和间距，再把选中的配置复制给 AI 实现。
+
+> $aw-blocks 用项目里的组件搭一个筛选区，让我比较重置按钮放在行尾和单独放一行的效果。
+
+<BlockStage />
+
+### 组件画布设计 · [aw-canvas-design](https://github.com/AaronXu-Lab/Design-Agent/tree/main/aw-canvas-design)
+
+把能实际操作的页面、弹窗和抽屉放到同一张画布上。看一个任务有哪些分支，用流程视图。想对照几个页面的布局，或比较加载、空数据和报错状态，用平铺视图。
+
+> $aw-canvas-design 把邀请成员、分配权限、提交失败和重试成功这几个页面按流程排到画布上。
+
+<CanvasDesign />
+
+### 视觉设计审查（试验性） · [aw-temp-visual-design-review](https://github.com/AaronXu-Lab/Design-Agent/tree/main/aw-temp-visual-design-review)
+
+单独审阅已经渲染的界面、截图或设计稿。可以指定只看构图、视觉层级或某个设计方向。它会结合画面说明问题和复查方法，只在明确调用时运行，不直接修改界面。
+
+> $aw-temp-visual-design-review 只看这张截图的视觉层级，指出哪些次要操作抢了主操作的注意力。

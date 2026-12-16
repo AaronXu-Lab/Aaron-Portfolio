@@ -1,0 +1,41 @@
+.skill-demo {
+  container-type:inline-size;
+  scroll-margin-top:calc(var(--library-space-64) + var(--library-space-24));
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius-card);
+  overflow:hidden;
+  font-size:14px;
+  line-height:1.5;
+}
+.skill-demo .toolbar,.skill-demo .bar {
+  display:flex; align-items:center; flex-wrap:wrap; gap:var(--library-space-12);
+  padding:var(--library-space-16);
+}
+.skill-demo .toolbar { justify-content:space-between; border-bottom:1px solid var(--border); }
+.skill-demo .bar { border-top:1px solid var(--border); }
+.skill-demo .stage {
+  padding:var(--library-space-24);
+  background:radial-gradient(var(--border-strong) 0.8px,transparent 1px) center / var(--library-space-16) var(--library-space-16) var(--surface-2);
+}
+.skill-demo .card {
+  background:var(--surface); padding:var(--library-space-16); border:1px solid var(--border);
+  border-radius:var(--radius-card); box-shadow:var(--shadow-card); min-width:0;
+}
+.skill-demo :is(button,input,select,textarea) {
+  font:inherit; border:1px solid var(--border-strong); border-radius:var(--radius-lg);
+  background:var(--surface); padding:var(--library-space-8) var(--library-space-12); color:var(--text); min-width:0;
+}
+.skill-demo button { cursor:pointer; }
+.skill-demo button:hover { border-color:var(--accent); }
+.skill-demo button:active { transform:scale(.98); }
+.skill-demo button[aria-pressed=true] { background:var(--surface-accent); color:var(--accent-strong); border-color:var(--accent-border); }
+.skill-demo button.primary { background:var(--btn-bg); color:var(--btn-text); border-color:transparent; }
+.skill-demo button.primary:hover { background:var(--accent-strong); }
+.skill-demo .choices { display:flex; gap:var(--library-space-8); flex-wrap:wrap; }
+.skill-demo .hint { font-size:13px; color:var(--text-2); }
+.skill-demo [hidden] { display:none; }
+@container (max-width:520px) {
+  .skill-demo .stage,.skill-demo .toolbar,.skill-demo .bar { padding:var(--library-space-12); }
+  .skill-demo :is(button,select) { padding-inline:var(--library-space-8); }
+}

@@ -1,0 +1,99 @@
+---
+layout: ../../layouts/SkillGuide.astro
+title: Aaron's Skill —— Others
+description: AaronSkill 中的 14 个工具。从整理设计规范、找 Logo 到处理稍后阅读的邮件，每个 Skill 都附了一条调用示例。
+---
+
+## 设计与交付
+
+### DESIGN.md 编写助手 · [aw-design-md-author](https://github.com/AaronXu-Lab/AaronSkill/tree/main/aw-design-md-author)
+
+把已经确定的颜色、字号、组件用法和设计理由，按 Google 的格式整理成 `DESIGN.md`。有些规则还没定，比如主按钮究竟用多大的圆角，可以先在对应位置留个 TODO，等设计师确认后再补。
+
+> $aw-design-md-author 把我整理好的这份视觉规范写进 DESIGN.md。主按钮的圆角先留个 TODO，其他组件的定义保持不变。
+
+### 设计 Token 一致性审计 · [aw-design-token-consistency-auditor](https://github.com/AaronXu-Lab/AaronSkill/tree/main/aw-design-token-consistency-auditor)
+
+Figma 里改了一次品牌色，怎么知道代码里有没有跟着改？可以拿 Figma Variables、`DESIGN.md` 和 CSS 或 Less 里的 Token 做对照。只有其中两份也可以。报告里会列出缺了哪些变量、哪些值对不上，原文件留着不动。
+
+> $aw-design-token-consistency-auditor 对比这份 Figma Variables 导出文件和项目里的 CSS 变量。浅色、深色分开列，附上对应的文件位置。
+
+### MG 导入修复 · [mg-import-fix](https://github.com/AaronXu-Lab/AaronSkill/tree/main/mg-import-fix)
+
+这是我给 MasterGo2Figma 项目写的。遇到导入后文字换行、图层跑位之类的问题，可以用原始 `.mg` 文件准备对比测试页。在同一处复现差异，修改导入逻辑，再导入一次看效果。已经有测试页的话，直接从问题图层继续就行。
+
+> $mg-import-fix 继续用上次的测试页。只看订单卡片里第二行文字被截断的问题，修完留给我对稿。
+
+### 小型界面优化 · [temp-small-improves](https://github.com/AaronXu-Lab/AaronSkill/tree/main/temp-small-improves)
+
+页面做得差不多，想再过一遍细节时用。比如窄屏上按钮只剩最后一个字换行，鼠标移到卡片上时边框把内容挤动了一个像素。它会逐项检查，只列出当前页面能确认的问题。想先看看建议，直接说“检查”就可以。
+
+> $temp-small-improves 检查这个页面在手机上的排版和触控区域，给我看具体位置，先别改。
+
+## 找素材和做图标
+
+### 品牌 Logo 查找 · [aw-logo-finder](https://github.com/AaronXu-Lab/AaronSkill/tree/main/aw-logo-finder)
+
+做产品列表时，品牌官网左上角的字标、浏览器标签页里的小图标和应用商店里的 App 图标，经常是三张不同的图。给一张参考截图，或者说清楚要放在哪儿，它会查找候选、核对来源，再按需要导出 WebP。
+
+> $aw-logo-finder 找一下图里这款应用的 macOS 图标，和应用商店里的版本对照一下。先给我看候选和出处。
+
+### 图标资源生成 · [aw-logo-asset-cook](https://github.com/AaronXu-Lab/AaronSkill/tree/main/aw-logo-asset-cook)
+
+已经拿到 Logo，接下来要用同一份 SVG 做网站图标、桌面快捷方式和应用图标，就可以交给这个 Skill。它会按目标平台生成资源，检查尺寸和构图。要加留白或补背景色，可以分开决定。
+
+> $aw-logo-asset-cook 用这个 SVG 生成网站的 favicon 和 PWA 图标。保留透明背景，先给我看各尺寸的预览。
+
+## 阅读与写作
+
+### 稍后阅读邮件助手 · [aw-mail-read-later](https://github.com/AaronXu-Lab/AaronSkill/tree/main/aw-mail-read-later)
+
+把想读的邮件放进 Outlook 的 `Read Later` 文件夹。等有空了，告诉它还剩多少时间、想读点什么，它会结合文章长度和之前的阅读反馈，一次挑一篇。读完可以继续追问，也可以让它翻译其中一段。归档或移除邮件前会再确认。
+
+> $aw-mail-read-later 我还有十分钟，从 Read Later 里挑一篇讲设计工具的文章。先告诉我推荐它的理由，别剧透结论。
+
+### 漫画档案打包 · [aw-comic-dossier-packer](https://github.com/AaronXu-Lab/AaronSkill/tree/main/aw-comic-dossier-packer)
+
+输入漫画名，按卷整理封面，查找作品介绍并保留出处，最后打包成一份 Markdown 档案。要发小红书时，还可以单独做一张介绍用的封面。原版单行本封面和新做的配图会分开保存。
+
+> $aw-comic-dossier-packer 整理《乒乓》的日文单行本，按卷排列封面。简介附上来源，不做高清化。
+
+### Aaron 文风改写 · [rewrite-like-aaron](https://github.com/AaronXu-Lab/AaronSkill/tree/main/rewrite-like-aaron)
+
+我把一段口述丢给 AI，最怕它顺手把“我猜”改成“我发现”。这两个词一换，本来还需要验证的想法，读起来就像我已经试过了。这个 Skill 会先区分亲身经历、推测和引用，再按我的写作习惯整理中文草稿。
+
+> $rewrite-like-aaron 把这段录音转写整理成博客。保留我对第二个方案的犹豫，没做过的测试别替我下结论。
+
+## 开发与协作
+
+### 元 Skill · [aw-meta-skill](https://github.com/AaronXu-Lab/AaronSkill/tree/main/aw-meta-skill)
+
+用来写 Skill 的 Skill。可以把一次做完的任务整理成下次还能照着走的流程，也可以更新已有的 Skill。比如加了一条异常分支，除了修改执行说明，还要同步流程图、更新版本，再检查图和文字能不能对上。
+
+> $aw-meta-skill 把刚才整理图标的过程做成一个 Skill。缺少源文件时先停下来问我，把这个分支也画进流程图。
+
+### 分层任务派发 · [aw-tiered-task-dispatch](https://github.com/AaronXu-Lab/AaronSkill/tree/main/aw-tiered-task-dispatch)
+
+同样是改一个按钮，改掉已经定稿的文案，和重新设计点击后的整个流程，需要做的判断差得很远。这个 Skill 在 Codex 或 Claude 里按任务还有多少问题没定、会影响哪些地方来分配工作。主会话负责协调，执行会话在各自的工作区里修改和验证。
+
+> $aw-tiered-task-dispatch 把已定稿的导航文案替换和筛选器改版分开处理。筛选条件要不要跨页面保留，先和我确认。
+
+### SWF 转 H5 · [convert-swf-to-h5](https://github.com/AaronXu-Lab/AaronSkill/tree/main/convert-swf-to-h5)
+
+手头有自己制作或获准移植的 Flash 游戏，可以先用它检查 SWF 里的素材和脚本，评估用 Ruffle 运行，还是用 HTML5 重新实现。验收时拿原版对照操作手感、计分和重新开始这些细节。
+
+> $convert-swf-to-h5 看看我做的这个 SWF 小游戏能不能直接用 Ruffle 运行。先验证键盘操作和计分，保留原文件。
+
+## 已停止维护
+
+### 网络诊断与优化 · [aw-clash-network-doctor](https://github.com/AaronXu-Lab/AaronSkill/tree/main/aw-clash-network-doctor)
+
+用来检查 Clash 的网络接管、DNS 和应用分流。比如更新订阅后，之前给某个应用单独配的规则还在不在，可以对照当前生效的配置来查。macOS 和 Android 的检查流程不同，调用时记得说清楚设备。
+
+> $aw-clash-network-doctor 帮我检查这台 Mac 更新订阅后，原来的分流规则是否还在生效。只做诊断，不改配置。
+
+### Figma 组件库治理 · [aw-figma-component-governance](https://github.com/AaronXu-Lab/AaronSkill/tree/main/aw-figma-component-governance)
+
+整理 Figma 组件库里的命名、变体和属性。拿按钮来说，尺寸和状态可以分别做成变体，图标是否显示、文字能不能改，又是另外两类属性。可以先选一个组件集梳理调整方案，确认后再逐项修改。
+
+> $aw-figma-component-governance 看一下选中的 Button 组件集。哪些变体可以合并成属性？列出调整前后的对应关系，先不改文件。

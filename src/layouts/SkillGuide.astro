@@ -1,0 +1,36 @@
+---
+import Base from './Base.astro';
+import Icon from '../components/Icon.astro';
+import TextLink from '../components/TextLink.astro';
+interface Props { frontmatter: { title: string; description: string } }
+const { title, description } = Astro.props.frontmatter;
+const design = Astro.url.pathname.includes('/design-agent');
+---
+<Base title={title + ' - Aaron Xu'} description={description}>
+  <article class="guide container">
+    <a class="back" href="/skills/"><Icon name="arrow-left" size={14} />全部 Skill</a>
+    <h1>{title}</h1>
+    {design && <nav aria-label="交互示例">
+      <TextLink href="#block-stage" icon="arrow-down">体验积木舞台</TextLink>
+      <TextLink href="#canvas-design" icon="arrow-down">体验组件画布</TextLink>
+    </nav>}
+    <div class="prose"><slot /></div>
+    <footer><TextLink href={design ? '/skills/others/' : '/skills/design-agent/'} size="md">
+      Aaron's Skill —— {design ? 'Others' : 'Design Agent'}
+    </TextLink></footer>
+  </article>
+</Base>
+<style>
+  .guide { max-width:var(--w-prose); padding-block:calc(2 * var(--library-space-64)) var(--library-space-64); }
+  .back,nav { display:flex; align-items:center; gap:var(--library-space-8); }
+  .back { width:fit-content; font-size:14px; color:var(--text-2); }
+  .back:hover { color:var(--accent-strong); }
+  .back:active { color:var(--accent-deep); }
+  h1 { margin-block:var(--library-space-24) var(--library-space-12); font-size:clamp(2rem,5vw,3.25rem); line-height:1.15; letter-spacing:-.04em; text-wrap:balance; }
+  nav { flex-wrap:wrap; column-gap:var(--library-space-24); }
+  .prose :global(h3 a) { font:500 .78em/1.6 var(--font-mono); color:var(--accent-strong); overflow-wrap:anywhere; }
+  .prose :global(h3 a:hover) { text-decoration:underline; }
+  .prose :global(h3 a:active) { color:var(--accent-deep); }
+  .prose :global(blockquote) { background:var(--surface); }
+  footer { border-top:1px solid var(--border); margin-top:var(--library-space-64); padding-top:var(--library-space-16); }
+</style>

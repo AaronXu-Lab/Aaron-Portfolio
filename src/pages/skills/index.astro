@@ -1,13 +1,14 @@
 ---
 import Icon from '../../components/Icon.astro';
+import TextLink from '../../components/TextLink.astro';
 import SkillCard from '../../components/SkillCard.astro';
 import SkillSheet from '../../components/SkillSheet.astro';
 import Base from '../../layouts/Base.astro';
 import { skills } from '../../data/skills';
 
 const groups = [
-  { id: 'design-agent', title: 'Design Agent', en: 'Design & UX' },
-  { id: 'other', title: '其他', en: 'Other Skills' },
+  { id: 'design-agent', title: 'Design Agent', en: 'Design & UX', guide: '/skills/design-agent/' },
+  { id: 'other', title: '其他', en: 'Other Skills', guide: '/skills/others/' },
 ] as const;
 ---
 
@@ -35,11 +36,14 @@ const groups = [
         <>
           {groups.map((group) => (
             <section class="block" aria-labelledby={`section-${group.id}`}>
-              <button class="section-head section-toggle reveal" type="button" aria-expanded="true" aria-controls={`panel-${group.id}`}>
+              <div class="section-head group-head reveal">
+              <button class="section-toggle" type="button" aria-expanded="true" aria-controls={`panel-${group.id}`}>
                 <span class="zh" id={`section-${group.id}`}>{group.title}</span>
                 <span class="en">{group.en}</span>
                 <Icon name="caret-down" size={15} class="toggle-caret" />
               </button>
+              <TextLink href={group.guide} aria-label={`阅读${group.title} Skill 介绍`}>使用介绍</TextLink>
+              </div>
               <div class="collapse" id={`panel-${group.id}`}>
               <div class="collapse-inner">
               <ol class="skill-list">
@@ -146,26 +150,33 @@ const groups = [
     margin-top: clamp(56px, 8vw, 88px);
   }
 
-  /* ---- 可折叠 Section 头(button 化,复用 .section-head 视觉) ---- */
+  .group-head {
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: var(--library-space-16);
+    margin-bottom: 0;
+    padding-bottom: var(--library-space-8);
+  }
   .section-toggle {
-    appearance: none;
-    -webkit-appearance: none;
-    width: 100%;
+    flex: 1;
+    display: flex;
+    gap: var(--library-space-12);
+    min-height: 44px;
+    align-items: center;
     background: transparent;
     border: none;
-    border-bottom: 1px solid var(--border);
-    text-align: left;
     color: inherit;
     font: inherit;
     cursor: pointer;
-    /* 头本身不再留下方间距,间距挪进可折叠区,折叠时一并收起 */
-    margin-bottom: 0;
-    transition: border-color 0.2s ease;
+    padding: 0;
+  }
+  .section-toggle:active { opacity: .7; }
+  @media (max-width: 520px) {
+    .section-toggle .en { display: none; }
   }
 
   /* caret 是 <Fragment set:html> 注入的原始 svg,拿不到 Astro 作用域属性,故用 :global */
   .section-toggle :global(.toggle-caret) {
-    margin-left: auto;
     align-self: center;
     color: var(--text-3);
     transition: transform 0.28s var(--ease-out), color 0.2s ease;
