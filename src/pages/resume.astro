@@ -54,6 +54,11 @@ const projects = cases
   </head>
   <body>
     <main class="paper">
+      <div class="top">
+      <!-- 个人照片位（竖版 3:4，跨页头与开场两行）。仓库里放的是首页插画做的占位图；
+           要出带真实照片的版本：本地用同名、同为 3:4 的图覆盖 public/media/resume/photo.jpg，
+           跑 npm run build:resume，生成的 PDF 自己留存，不要提交。 -->
+      <img class="photo" src="/media/resume/photo.jpg" width="600" height="800" alt={`${profile.name} 的照片`} />
       <header class="head">
         <div class="who">
           <h1>{profile.name}</h1>
@@ -80,6 +85,7 @@ const projects = cases
           <span><strong>{profile.education.school}</strong> · {profile.education.detail}</span>
         </p>
       </section>
+      </div>
 
       <section class="block" aria-labelledby="r-skills">
         <h2 id="r-skills" class="section-head">
@@ -235,8 +241,37 @@ const projects = cases
     align-items: flex-end;
     justify-content: space-between;
     gap: 24px;
-    padding-bottom: 14px;
+    padding-bottom: 12px;
     border-bottom: 1.5px solid var(--text);
+  }
+
+  /* 顶部：左边页头 + 开场两行，右边竖版照片跨这两行，页头横线只画到照片左侧 */
+  .top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'head photo'
+      'intro photo';
+    column-gap: 24px;
+  }
+
+  .top .head {
+    grid-area: head;
+  }
+
+  .top .intro {
+    grid-area: intro;
+  }
+
+  .photo {
+    grid-area: photo;
+    display: block;
+    width: 108px;
+    height: auto;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
   }
 
   .head h1 {
