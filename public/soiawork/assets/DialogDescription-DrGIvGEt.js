@@ -1,0 +1,1 @@
+import{r as n}from"./index-trswWasb.js";import{u as a}from"./DialogRoot-DY-tOfwk.js";import{b as p,d}from"./base-BG7T7thl.js";const x=n.forwardRef(function(e,r){const{render:l,className:m,style:u,id:s,...t}=e,i=a(),o=p(s);return i.useSyncedValueWithCleanup("descriptionElementId",o),d("p",e,{ref:r,props:[{id:o},t]})});export{x as D};
