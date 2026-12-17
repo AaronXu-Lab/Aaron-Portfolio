@@ -39,9 +39,7 @@ import SoiaRegionDemo from './SoiaRegionDemo.astro';
 <style>
   #workflow {
     --gap: var(--library-space-24);
-    margin-top: clamp(var(--library-space-64), 8vw, calc(2 * var(--library-space-64)));
-    padding-top: clamp(var(--library-space-40), 5vw, var(--library-space-64));
-    border-top: 1px solid var(--border);
+    margin-top: clamp(var(--library-space-64), 8vw, 112px);
     scroll-margin-top: var(--library-space-64);
     color: var(--text-2);
     font-size: clamp(1rem, 1.3vw, 1.0625rem);
@@ -57,7 +55,7 @@ import SoiaRegionDemo from './SoiaRegionDemo.astro';
   a:hover { text-decoration: underline; }
   a:active { color: var(--accent-deep); }
   .copy > :global(figure) { margin: var(--gap) 0; }
-  .workflow-map { overflow: hidden; background: var(--band-bg); border-radius: var(--radius-card); }
+  .workflow-map { overflow: hidden; background: var(--band-bg); border: 1px solid var(--border); border-radius: var(--radius-card); }
   @media (min-width: 1024px) {
     h3 { position: sticky; top: calc(var(--library-space-64) + var(--gap)); }
   }

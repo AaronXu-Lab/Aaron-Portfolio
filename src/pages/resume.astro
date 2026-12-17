@@ -1,14 +1,46 @@
 ---
 /**
- * 简历打印源：首页「00 关于与经历」的 A4 排版版本（不含顶部的跳转文字）。
- * `npm run build:resume` 用本机 Chrome 无头打印本页，产出 public/media/resume/aaron-xu-resume.pdf；
- * 首页「下载简历」按钮下载的就是那份 PDF。数据与首页共用 src/data/about.ts。
+ * 简历打印源：一页 A4。`npm run build:resume` 用本机 Chrome 无头打印本页，
+ * 产出 public/media/resume/aaron-xu-resume.pdf；首页「下载简历」下载的就是那份 PDF。
+ * 个人信息 / 能力 / 经历与首页共用 src/data/about.ts，精选项目取 src/data/cases.ts 的 featured。
+ * 版面固定为 210 × 297mm：内容超出一页时 PDF 会多出第二页，改完务必看一眼页数。
  */
 import '@fontsource-variable/inter';
 import '@fontsource-variable/jetbrains-mono';
 import '../styles/global.css';
 import Icon from '../components/Icon.astro';
 import { profile, skills, jobs } from '../data/about';
+import { cases, shuyaWork, shuyaTitle } from '../data/cases';
+
+const SITE = 'https://www.xuweinan.com';
+
+const contacts = [
+  { label: '邮箱', text: profile.email, href: `mailto:${profile.email}` },
+  { label: '作品集', text: profile.site, href: SITE },
+  { label: 'GitHub', text: profile.github, href: `https://${profile.github}` },
+];
+
+const coreJobs = jobs.filter((j) => j.core && !j.draft);
+
+/** 精选项目封面：各案例页已有图的 720px 缩小版（只给简历用，控制 PDF 体积），position 决定露出哪一块 */
+const covers: Record<string, { src: string; position: string }> = {
+  [shuyaWork.slug]: { src: '/media/resume/cover-soiawork.jpg', position: 'left top' },
+  'followup-ai': { src: '/media/resume/cover-followup-ai.jpg', position: 'center' },
+  'comic-manga': { src: '/media/resume/cover-comic-manga.jpg', position: 'center top' },
+};
+
+const projects = cases
+  .filter((c) => c.featured)
+  .map((c) => ({
+    num: c.num,
+    category: c.category,
+    title: c.slug === shuyaWork.slug ? shuyaTitle[0] : c.title,
+    // 一句话说明：Soiawork 用主标题后半句，其余取「下一个案例」卡里破折号后的描述
+    sub: c.slug === shuyaWork.slug ? shuyaTitle[1] : c.nextLine.split('——')[1]?.trim(),
+    rating: c.rating,
+    cover: covers[c.slug],
+    href: `${SITE}/work/${c.slug}/`,
+  }));
 ---
 
 <!doctype html>
@@ -27,10 +59,15 @@ import { profile, skills, jobs } from '../data/about';
           <h1>{profile.name}</h1>
           <p class="role">{profile.title}</p>
         </div>
-        <ul class="contact mono-sm" role="list">
-          <li>{profile.email}</li>
-          <li>{profile.site}</li>
-          <li>{profile.github}</li>
+        <ul class="contact" role="list">
+          {
+            contacts.map((c) => (
+              <li>
+                <span class="mono-sm label">{c.label}</span>
+                <a class="mono-sm" href={c.href}>{c.text}</a>
+              </li>
+            ))
+          }
         </ul>
       </header>
 
@@ -45,16 +82,20 @@ import { profile, skills, jobs } from '../data/about';
       </section>
 
       <section class="block" aria-labelledby="r-skills">
-        <h2 id="r-skills" class="block-title">能力</h2>
+        <h2 id="r-skills" class="section-head">
+          <span class="num">01</span><span class="zh">能力</span><span class="en">Skills</span>
+        </h2>
         <ul class="skills" role="list">
           {
             skills.map((s) => (
               <li class="skill">
                 <span class="skill-icon" aria-hidden="true">
-                  <Icon name={s.icon} size={16} />
+                  <Icon name={s.icon} size={15} />
                 </span>
-                <h3>{s.title}</h3>
-                <p>{s.desc}</p>
+                <div>
+                  <h3>{s.title}</h3>
+                  <p>{s.desc}</p>
+                </div>
               </li>
             ))
           }
@@ -62,43 +103,85 @@ import { profile, skills, jobs } from '../data/about';
       </section>
 
       <section class="block" aria-labelledby="r-jobs">
-        <h2 id="r-jobs" class="block-title">工作经历</h2>
+        <h2 id="r-jobs" class="section-head">
+          <span class="num">02</span><span class="zh">工作经历</span><span class="en">Experience</span>
+        </h2>
         <ol class="jobs" role="list">
           {
-            jobs
-              .filter((j) => j.core && !j.draft)
-              .map((job) => (
-                <li class:list={['job', { current: job.current }]}>
-                  <div class="when">
-                    <span class="span">{job.span}</span>
-                    <span class="mono-sm time">{job.time}</span>
+            coreJobs.map((job) => (
+              <li class:list={['job', { current: job.current }]}>
+                <span class="mono-sm time">{job.time}</span>
+                <div class="main">
+                  <div class="title-row">
+                    <span class="company">{job.company}</span>
+                    <span class="job-role">{job.role}</span>
+                    {job.badge && (
+                      <span class:list={['badge', 'badge-text', 'badge-fill', 'badge-tag', job.badge.tone === 'dark' ? 'badge-dark' : 'badge-accent']}>
+                        {job.badge.text}
+                      </span>
+                    )}
+                    <span class="domain">{job.domain}</span>
                   </div>
-                  <div class="main">
-                    <div class="title-row">
-                      <span class="company">{job.company}</span>
-                      <span class="job-role">{job.role}</span>
-                      {job.badge && <span class:list={['badge', 'badge-text', 'badge-fill', 'badge-tag', job.badge.tone === 'dark' ? 'badge-dark' : 'badge-accent']}>{job.badge.text}</span>}
-                    </div>
-                    <p class="domain">{job.domain}</p>
-                    <ul class="points" role="list">
-                      {job.points.map((p) => (
-                        <li>{p}</li>
-                      ))}
-                    </ul>
-                  </div>
-                </li>
-              ))
+                  <ul class="points" role="list">
+                    {job.points.map((p) => (
+                      <li>{p}</li>
+                    ))}
+                  </ul>
+                </div>
+              </li>
+            ))
           }
         </ol>
       </section>
+
+      <section class="block" aria-labelledby="r-projects">
+        <h2 id="r-projects" class="section-head">
+          <span class="num">03</span><span class="zh">精选项目</span><span class="en">Selected Work</span>
+        </h2>
+        <ul class="projects" role="list">
+          {
+            projects.map((p) => (
+              <li class="project">
+                {p.cover && (
+                  <div class="project-cover">
+                    <img src={p.cover.src} style={`object-position: ${p.cover.position};`} alt="" />
+                  </div>
+                )}
+                <div class="project-body">
+                  <p class="project-meta">
+                    <span class="mono-sm num">{p.num}</span>
+                    <span class="mono-sm cat">{p.category}</span>
+                  </p>
+                  <h3>{p.title}</h3>
+                  {p.sub && <p class="project-sub">{p.sub}</p>}
+                  {p.rating && <p class="mono-sm rating">{p.rating}</p>}
+                  <a class="project-link" href={p.href}>
+                    阅读案例
+                    <Icon name="arrow-up-right" size={11} />
+                  </a>
+                </div>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+
+      <footer class="foot">
+        <span>更多项目、完整经历与博客，都在作品集里。</span>
+        <a class="mono-sm" href={SITE}>
+          {profile.site}
+          <Icon name="arrow-up-right" size={11} />
+        </a>
+      </footer>
     </main>
   </body>
 </html>
 
 <style>
+  /* 页边距由 .paper 自己的内边距负责，打印与屏幕预览完全同一版面 */
   @page {
     size: A4;
-    margin: 14mm 15mm;
+    margin: 0;
   }
 
   :global(html),
@@ -108,14 +191,20 @@ import { profile, skills, jobs } from '../data/about';
 
   .paper {
     --text-body: color-mix(in oklch, var(--text-2) 65%, var(--text));
-    width: min(210mm, 100% - 32px);
+    --gap-block: 28px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    width: 210mm;
+    height: 297mm;
     margin: 32px auto;
-    padding: 14mm 15mm;
+    padding: 13mm 15mm 11mm;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
     color: var(--text);
-    font-size: 13px;
+    font-size: 12px;
     line-height: 1.5;
   }
 
@@ -128,12 +217,16 @@ import { profile, skills, jobs } from '../data/about';
     }
 
     .paper {
-      width: auto;
       margin: 0;
-      padding: 0;
       border: 0;
       border-radius: 0;
+      box-shadow: none;
     }
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
   }
 
   /* ---- 页头 ---- */
@@ -143,17 +236,18 @@ import { profile, skills, jobs } from '../data/about';
     justify-content: space-between;
     gap: 24px;
     padding-bottom: 14px;
-    border-bottom: 2px solid var(--text);
+    border-bottom: 1.5px solid var(--text);
   }
 
   .head h1 {
-    font-size: 30px;
-    line-height: 1.1;
-    font-weight: 800;
+    font-size: 34px;
+    line-height: 1;
+    font-weight: 700;
+    letter-spacing: -0.025em;
   }
 
   .role {
-    margin-top: 4px;
+    margin-top: 6px;
     font-size: 14px;
     color: var(--text-2);
   }
@@ -162,20 +256,35 @@ import { profile, skills, jobs } from '../data/about';
     list-style: none;
     margin: 0;
     padding: 0;
+    display: grid;
+    grid-template-columns: auto auto;
+    column-gap: 14px;
+    row-gap: 2px;
+    line-height: 1.6;
+  }
+
+  .contact li {
+    display: contents;
+  }
+
+  .contact .label {
+    color: var(--text-3);
     text-align: right;
-    color: var(--text-body);
-    line-height: 1.7;
+  }
+
+  .contact a {
+    color: var(--text);
   }
 
   /* ---- 开场 ---- */
   .intro {
-    padding: 12px 0 2px;
+    padding-top: 14px;
   }
 
   .hello {
-    font-size: 21px;
-    line-height: 1.3;
-    font-weight: 800;
+    font-size: 20px;
+    line-height: 1.35;
+    font-weight: 700;
     letter-spacing: -0.01em;
   }
 
@@ -183,8 +292,12 @@ import { profile, skills, jobs } from '../data/about';
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-top: 8px;
+    margin-top: 6px;
     color: var(--text-body);
+  }
+
+  .edu :global(svg) {
+    color: var(--text-3);
   }
 
   .edu strong {
@@ -192,40 +305,45 @@ import { profile, skills, jobs } from '../data/about';
     font-weight: 600;
   }
 
-  /* ---- 区块 ---- */
+  /* ---- 区块头：复用全站 .section-head（编号 + 中文 + 英文 mono），只收紧间距 ---- */
   .block {
-    margin-top: 14px;
+    margin-top: var(--gap-block);
   }
 
-  .block-title {
-    font-size: 15px;
-    letter-spacing: 0;
-    font-weight: 800;
-    padding-bottom: 6px;
-    margin-bottom: 10px;
-    border-bottom: 1px solid var(--border);
+  .block .section-head {
+    gap: 12px;
+    padding-bottom: 7px;
+    margin-bottom: 14px;
+    line-height: 1.4;
   }
 
+  .block .section-head .zh {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  /* ---- 能力：2 × 2 ---- */
   .skills {
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 28px;
   }
 
   .skill {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
     break-inside: avoid;
   }
 
   .skill-icon {
     width: 28px;
     height: 28px;
-    border-radius: 8px;
+    border-radius: var(--radius-lg);
     background: var(--surface-accent);
     color: var(--accent-strong);
     display: flex;
@@ -234,16 +352,20 @@ import { profile, skills, jobs } from '../data/about';
   }
 
   .skill h3 {
-    font-size: 13.5px;
-    letter-spacing: 0;
+    font-size: 13px;
+    line-height: 1.4;
+    font-weight: 600;
   }
 
   .skill p {
-    font-size: 12px;
+    margin-top: 2px;
+    text-wrap: balance;
+    font-size: 11px;
     line-height: 1.6;
     color: var(--text-body);
   }
 
+  /* ---- 工作经历：左侧时间，右侧带节点的时间线 ---- */
   .jobs {
     list-style: none;
     margin: 0;
@@ -252,38 +374,48 @@ import { profile, skills, jobs } from '../data/about';
 
   .job {
     display: grid;
-    grid-template-columns: 108px minmax(0, 1fr);
-    gap: 14px;
-    padding: 8px 0;
-    border-bottom: 1px solid var(--border-subtle);
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: 16px;
     break-inside: avoid;
   }
 
-  .job:last-child {
-    border-bottom: 0;
-  }
-
-  .when {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .span {
-    font-size: 14px;
-    font-weight: 800;
-    letter-spacing: -0.01em;
-    white-space: nowrap;
-  }
-
-  .job.current .span {
-    color: var(--accent);
-  }
-
   .time {
-    font-size: 10.5px;
+    padding-top: 3px;
+    font-size: 11px;
     color: var(--text-2);
     white-space: nowrap;
+  }
+
+  .job.current .time {
+    color: var(--accent-strong);
+  }
+
+  .main {
+    position: relative;
+    padding: 0 0 18px 20px;
+    border-left: 1px solid var(--border);
+  }
+
+  .job:last-child .main {
+    padding-bottom: 0;
+    border-left-color: transparent;
+  }
+
+  .main::before {
+    content: '';
+    position: absolute;
+    left: -4px;
+    top: 7px;
+    width: 7px;
+    height: 7px;
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    box-shadow: 0 0 0 1.5px var(--border-strong);
+  }
+
+  .job.current .main::before {
+    background: var(--accent);
+    box-shadow: 0 0 0 3px var(--surface-accent);
   }
 
   .title-row {
@@ -294,8 +426,8 @@ import { profile, skills, jobs } from '../data/about';
   }
 
   .company {
-    font-size: 16px;
-    font-weight: 800;
+    font-size: 15px;
+    font-weight: 700;
     letter-spacing: -0.01em;
   }
 
@@ -307,27 +439,25 @@ import { profile, skills, jobs } from '../data/about';
   .badge-tag {
     align-self: center;
     padding: 0 6px;
-    font-size: 10.5px;
+    font-size: 10px;
   }
 
+  /* 领域说明并进公司名那一行，靠右，省掉一整行 */
   .domain {
-    margin-top: 2px;
-    font-size: 12px;
-    color: var(--text-2);
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--text-3);
   }
 
   .points {
     list-style: none;
-    margin: 4px 0 0;
+    margin: 5px 0 0;
     padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
   }
 
   .points li {
     position: relative;
-    padding-left: 16px;
+    padding-left: 14px;
     color: var(--text-body);
   }
 
@@ -335,30 +465,129 @@ import { profile, skills, jobs } from '../data/about';
     content: '';
     position: absolute;
     left: 0;
-    top: 0.8em;
-    width: 8px;
-    height: 2px;
+    top: 0.78em;
+    width: 6px;
+    height: 1.5px;
     border-radius: 1px;
     background: var(--accent);
   }
 
-  @media (max-width: 640px) {
-    .head {
-      flex-direction: column;
-      align-items: flex-start;
-    }
+  /* ---- 精选项目：三张卡 ---- */
+  .projects {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
 
-    .contact {
-      text-align: left;
-    }
+  .project {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    break-inside: avoid;
+  }
 
-    .skills {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+  /* 固定比例的框包住图片：img 直接做 flex 子项时会按原图比例撑高，三张封面就不齐了 */
+  .project-cover {
+    position: relative;
+    flex: none;
+    aspect-ratio: 2 / 1;
+    overflow: hidden;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+  }
 
-    .job {
-      grid-template-columns: 1fr;
-      gap: 6px;
-    }
+  /* 绝对定位，原图尺寸就不会参与撑高外框 */
+  .project-cover img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .project-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 10px 12px 12px;
+  }
+
+  .project-meta {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .project-meta .num {
+    font-size: 11px;
+    color: var(--accent);
+  }
+
+  .project-meta .cat {
+    font-size: 10.5px;
+    letter-spacing: 0;
+    color: var(--text-mono);
+  }
+
+  .project h3 {
+    margin-top: 4px;
+    font-size: 14px;
+    line-height: 1.3;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .project-sub {
+    margin-top: 1px;
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--text-2);
+  }
+
+
+  .rating {
+    margin-top: 6px;
+    font-size: 10px;
+    letter-spacing: 0;
+    color: var(--text-2);
+  }
+
+  .project-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    margin-top: auto;
+    padding-top: 8px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--accent-strong);
+  }
+
+  /* ---- 页脚：钉在纸张底部 ---- */
+  .foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-subtle);
+    font-size: 11px;
+    color: var(--text-3);
+  }
+
+  .foot a {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 11px;
+    color: var(--text-2);
   }
 </style>

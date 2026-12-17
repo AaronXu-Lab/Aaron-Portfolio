@@ -33,7 +33,7 @@ const fullLoadParts = '设计原则 · 视觉基础 · 组件与用法 · 设计
     </div>
     <figure class="wide">
       <a class="figure reveal" href="/media/soia-work-case/aaronui-gallery.webp" target="_blank" rel="noopener noreferrer" aria-label="打开大图，AaronUI 速览，色阶与字阶、含加载状态的开关、面包屑、滑块及 Companion Surface 布局">
-        <MediaSlot src="/media/soia-work-case/aaronui-gallery.webp" label="AaronUI 速览，色阶与字阶、含加载状态的开关、面包屑、滑块及 Companion Surface 布局" ratio="2640 / 888" fit="contain" />
+        <MediaSlot src="/media/soia-work-case/aaronui-gallery.webp" label="AaronUI 速览，色阶与字阶、含加载状态的开关、面包屑、滑块及 Companion Surface 布局" ratio="2640 / 888" />
       </a>
       <figcaption class="reveal">为了和个人网站保持一致，我把展示版的主色从 Soiawork 的品牌色换成了蓝色。</figcaption>
     </figure>
@@ -203,7 +203,7 @@ const fullLoadParts = '设计原则 · 视觉基础 · 组件与用法 · 设计
         <p>发现问题、定大方向，都得靠对用户真实感受的理解，这些依然是设计师的核心工作。这也是目前 AI 能力的局限。得先把需求方向定清楚，AI 才能把方案做好。</p>
         <p>所以我的解决方案是，和 AI 把用户遇到问题的具体场景聊清楚，再定一个初步方案。我还会特意区分哪些是实际观察到的，哪些还只是猜测，免得 AI 直接把猜测当成了需求。</p>
         <a class="figure inline" href="/media/soia-work-case/shaping-options.webp" target="_blank" rel="noopener noreferrer" aria-label="打开大图，三个线框方案并排展示，设计师用蓝圈选中中间的方案">
-          <MediaSlot src="/media/soia-work-case/shaping-options.webp" label="三个线框方案并排展示，设计师用蓝圈选中中间的方案" ratio="2172 / 724" fit="contain" />
+          <MediaSlot src="/media/soia-work-case/shaping-options.webp" label="三个线框方案并排展示，设计师用蓝圈选中中间的方案" ratio="2172 / 724" />
         </a>
       </div>
     </div>
@@ -221,7 +221,7 @@ const fullLoadParts = '设计原则 · 视觉基础 · 组件与用法 · 设计
         <p>AI 很容易把用户可能用得上的信息都放上去。但要让 AI 自己检查哪些信息重复了，光对比文案还不够。</p>
         <p>我让 AI 把操作前后各个界面上的每一个信息展示元素都放在一起看，先不管一条信息是用文字、图标还是颜色来表达的，把它想告诉用户的事一件件列出来。每一件事，我把它叫作一条“元信息”。</p>
         <a class="figure inline" href="/media/soia-work-case/run-failure-audit.webp" target="_blank" rel="noopener noreferrer" aria-label="打开大图，工作流运行失败的示例，红圈标出了重复说明失败状态、出错步骤和重试操作的三处文案">
-          <MediaSlot src="/media/soia-work-case/run-failure-audit.webp" label="工作流运行失败的示例，红圈标出了重复说明失败状态、出错步骤和重试操作的三处文案" ratio="1888 / 756" fit="contain" />
+          <MediaSlot src="/media/soia-work-case/run-failure-audit.webp" label="工作流运行失败的示例，红圈标出了重复说明失败状态、出错步骤和重试操作的三处文案" ratio="1888 / 756" />
         </a>
         <p>比如上图，红圈里的三句话都在重复界面上已有的信息。</p>
         <ul>
@@ -240,7 +240,7 @@ const fullLoadParts = '设计原则 · 视觉基础 · 组件与用法 · 设计
       <div class="body reveal">
         <p>前面提到的两个 Skill 只是整套 Design Agent 的冰山一角。如果你想了解其他 Skill 怎么用、怎么串成一套工作流程，可以看看我单独写的《<a href="/skills/design-agent/">Aaron's Skill —— Design Agent</a>》。</p>
         <a class="figure inline" href="/media/soia-work-case/design-agent-flow-review.svg" target="_blank" rel="noopener noreferrer" aria-label="打开大图，Design Agent 工作流程，依次为确定方向、组件指导与原型实现、信息冗余审计、复查、检查流程分支与异常恢复、模拟新用户完成任务、文案审查。第 02 和 04 步的组件顾问均通过 MCP 读取设计系统。">
-          <MediaSlot src="/media/soia-work-case/design-agent-flow-review.svg" label="Design Agent 工作流程，依次为确定方向、组件指导与原型实现、信息冗余审计、复查、检查流程分支与异常恢复、模拟新用户完成任务、文案审查。第 02 和 04 步的组件顾问均通过 MCP 读取设计系统。" ratio="988 / 416" fit="contain" />
+          <MediaSlot src="/media/soia-work-case/design-agent-flow-review.svg" label="Design Agent 工作流程，依次为确定方向、组件指导与原型实现、信息冗余审计、复查、检查流程分支与异常恢复、模拟新用户完成任务、文案审查。第 02 和 04 步的组件顾问均通过 MCP 读取设计系统。" ratio="988 / 416" />
         </a>
       </div>
     </div>
@@ -266,10 +266,9 @@ const fullLoadParts = '设计原则 · 视觉基础 · 组件与用法 · 设计
 
   /* ---------- 节与行 ---------- */
   section { scroll-margin-top: calc(var(--library-space-64) + var(--gutter)); }
+  /* 章内小节只用留白分隔；整页的横线只留给章头，层级才不会倒挂 */
   section + section {
     margin-top: clamp(var(--library-space-64), 8vw, 112px);
-    padding-top: clamp(var(--library-space-40), 5vw, var(--library-space-64));
-    border-top: 1px solid var(--border);
   }
   .row + .row,
   .wide + .row { margin-top: clamp(var(--library-space-40), 5vw, var(--library-space-64)); }

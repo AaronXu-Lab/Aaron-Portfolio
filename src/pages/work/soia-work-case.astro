@@ -71,6 +71,9 @@ const missions = [
 <style>
   #design-system, #product-design, #delivery { scroll-margin-top: calc(var(--library-space-64) + var(--library-space-24)); }
 
+  /* 章与章之间的留白要大过章内小节（112px），章头的横线才是全页最强的分隔 */
+  #product-design, #delivery { padding-top: clamp(var(--library-space-64), 10vw, calc(2 * var(--library-space-64))); }
+
   @media (min-width: 1024px) {
     :is(#design-system, #product-design, #delivery) {
       --w-prose: 840px;
