@@ -10,6 +10,8 @@ const result = await build({
   outdir: "public/tools/wardrobe",
   entryNames: "app",
   chunkNames: "chunks/[name]-[hash]",
+  assetNames: "chunks/[name]-[hash]",
+  loader: { ".woff2": "file" },
   splitting: true,
   bundle: true,
   format: "esm",
@@ -30,9 +32,11 @@ function visit(path) {
   if (staticFiles.has(path)) return;
   staticFiles.add(path);
   for (const entry of result.metafile.outputs[path]?.imports ?? [])
-    if (entry.kind === "import-statement") visit(entry.path);
+    if (!entry.external && (entry.kind === "import-statement" || entry.kind === "url-token"))
+      visit(entry.path);
 }
 visit("public/tools/wardrobe/app.js");
+visit("public/tools/wardrobe/app.css");
 await writeFile(
   "public/tools/wardrobe/heic-decoder-notice.txt",
   `heic-to: https://github.com/hoppergee/heic-to\n\n${await readFile("node_modules/heic-to/LICENSE", "utf8")}`,

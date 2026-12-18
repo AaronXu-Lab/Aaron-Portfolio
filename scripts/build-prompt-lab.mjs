@@ -1,8 +1,13 @@
 import { build } from 'esbuild';
+import { rm } from 'node:fs/promises';
+
+await rm('public/tools/prompt-lab/fonts', { recursive: true, force: true });
 await build({
   entryPoints: ['src/lib/prompt-lab/model-menu.tsx'],
   outdir: 'public/tools/prompt-lab',
   entryNames: 'model-menu',
+  assetNames: 'fonts/[name]-[hash]',
+  loader: { '.woff2': 'file' },
   bundle: true,
   format: 'esm',
   minify: true,

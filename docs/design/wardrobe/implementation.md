@@ -2,7 +2,7 @@
 
 ## 当前范围
 
-独立 React PWA，路由 `/tools/wardrobe/`，使用 `vendor/aaronxu-lab-aaron-ui-0.9.0.tgz`。界面采用真实 Button、Input、Checkbox、DialogBasic、UiProvider，通知通过 `useToast` 接入库内 Sonner。主站仅在产品注册表添加入口，不导入组件库样式。
+独立 React PWA，路由 `/tools/wardrobe/`，使用 `vendor/aaronxu-lab-aaron-ui-1.7.0.tgz`。界面采用真实 Button、Input、Checkbox、DialogBasic、UiProvider，通知通过 `useToast` 接入库内 Sonner。主站仅在产品注册表添加入口，不导入组件库样式。
 
 原文件保存在 `originalBlob`；另存最长边 2048 像素的 JPEG `preparedBlob` 用于 API。透明图和标签并行执行，每步完成后在独立 IndexedDB 读写事务里合并，避免互相覆盖。批量最多两件并发。刷新后保留成功结果和待处理记录，不自动重发收费请求。失败步骤由用户重试。
 

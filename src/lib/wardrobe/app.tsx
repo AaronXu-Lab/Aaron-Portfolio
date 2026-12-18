@@ -9,11 +9,10 @@ import {
   InputArea,
   Scrollbar,
   Collapsible,
-  BulkActionBar,
   EmptyState,
   ErrorState,
   Alert,
-  Loading,
+  Spinner,
   Switch,
   Checkbox,
   Radio,
@@ -918,7 +917,7 @@ function App() {
                 action={{ label: "重新打开", onClick: () => location.reload() }}
               />
             ) : !ready ? (
-              <Loading label="正在打开本地相册" />
+              <Spinner showText label="正在打开本地相册" />
             ) : page === "capture" && cameraOpen ? (
               <Tabs.Panel value="capture" className="camera-screen" aria-label="相机">
                 <div className="camera-frame">
@@ -1009,7 +1008,7 @@ function App() {
                     <Alert
                       className="context-alert"
                       role="status"
-                      color="blue"
+                      color="accent"
                       border={false}
                       text={MISSING_KEY_MESSAGE}
                       trailing={
@@ -1102,7 +1101,7 @@ function App() {
                   <Alert
                     className="context-alert"
                     role="status"
-                    color="blue"
+                    color="accent"
                     border={false}
                     text={MISSING_KEY_MESSAGE}
                     trailing={
@@ -1119,7 +1118,7 @@ function App() {
                 )}
                 {activeCount > 0 && (
                   <div className="processing" role="status">
-                    <Loading size="sm" label="正在整理衣服" />
+                    <Spinner size="sm" showText label="正在整理衣服" />
                     <span>
                       正在整理 {activeCount} 件衣服
                       {queue.length > 0
@@ -1240,35 +1239,45 @@ function App() {
                         <span>全选</span>
                       </label>
                       <div className="selection-bar">
-                        <BulkActionBar
-                          className="wardrobe-bulk-actions"
-                          count={selected.length}
-                          selectionLabel={(count) => `已选 ${count} 件`}
-                          cancelLabel="退出多选"
-                          downloadLabel={exporting ? "导出中…" : "导出"}
-                          deleteLabel="删除"
-                          moreActionsLabel="更多批量操作"
-                          onCancel={() => {
-                            setSelected([]);
-                            setSelecting(false);
-                          }}
-                          onDownload={
-                            selected.length > 0 &&
-                            !exporting &&
-                            !selected.some(
-                              (id) =>
-                                running.current.has(id) || queue.includes(id),
-                            )
-                              ? () => void exportItems(selected)
-                              : undefined
-                          }
-                          deleteDisabled={!selected.length}
-                          deleteTitle="请先选择衣服。"
-                          onDelete={() => {
-                            setDeleteError("");
-                            setConfirmDelete([...selected]);
-                          }}
-                        />
+                        <span role="status">已选 {selected.length} 件</span>
+                        <div className="row">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={
+                              !selected.length ||
+                              exporting ||
+                              selected.some(
+                                (id) => running.current.has(id) || queue.includes(id),
+                              )
+                            }
+                            onClick={() => void exportItems(selected)}
+                          >
+                            {exporting ? "导出中…" : "导出"}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            disabled={!selected.length}
+                            title={!selected.length ? "请先选择衣服。" : undefined}
+                            onClick={() => {
+                              setDeleteError("");
+                              setConfirmDelete([...selected]);
+                            }}
+                          >
+                            删除
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              setSelected([]);
+                              setSelecting(false);
+                            }}
+                          >
+                            退出多选
+                          </Button>
+                        </div>
                       </div>
                     </>
                   )}
@@ -1426,8 +1435,7 @@ function App() {
         heightMode="auto"
         minHeight="none"
         adaptiveHeight
-        contentOverflow="scroll"
-        contentInset="none"
+        inset={false}
         contentDivider
         className="settings-sheet"
         hideActions
@@ -1436,7 +1444,7 @@ function App() {
           {saveError && (
             <Alert
               className="context-alert"
-              color="red"
+              color="error"
               border={false}
               text={saveError}
               trailing={
@@ -1649,7 +1657,6 @@ function App() {
         heightMode="auto"
         minHeight="none"
         adaptiveHeight
-        contentOverflow="scroll"
         contentDivider
         className="detail-sheet"
         closeLabel="关闭详情"
@@ -1780,7 +1787,7 @@ function App() {
             </div>
             {detailSaveError && (
               <Alert
-                color="red"
+                color="error"
                 border={false}
                 text={detailSaveError}
                 className="context-alert"
@@ -1789,7 +1796,7 @@ function App() {
             {(current.imageError || current.tagError) && (
               <Alert
                 className="context-alert"
-                color="red"
+                color="error"
                 border={false}
                 text="部分处理未完成"
                 info="textDescription"
@@ -1923,7 +1930,7 @@ function App() {
         </BaseDialog.Description>
         {deleteError && (
           <Alert
-            color="red"
+            color="error"
             border={false}
             text={deleteError}
             className="context-alert"

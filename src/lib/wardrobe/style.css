@@ -665,13 +665,6 @@ body,
 .fine-filter {
   margin-bottom: 12px;
 }
-.selection-bar > :last-child {
-  flex: 1;
-  min-width: 0;
-}
-.selection-bar {
-  flex-wrap: nowrap;
-}
 .detail-sheet .detail {
   min-width: 0;
   padding: 0;
@@ -691,16 +684,6 @@ body,
   margin-bottom: 12px;
   font-size: 13px;
   cursor: pointer;
-}
-
-/* Keep the count intrinsic so the bar collapses actions before truncating selection. */
-.wardrobe-bulk-actions > :first-child {
-  flex-shrink: 0;
-}
-/* The library measures this action group even while hidden at width zero. */
-.wardrobe-bulk-actions > :nth-child(2) {
-  flex-shrink: 0;
-  min-width: max-content;
 }
 
 .detail-regenerate .row {

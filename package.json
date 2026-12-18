@@ -37,7 +37,7 @@
     "dev:blog": "npm run build && wrangler d1 migrations apply BLOG_DB --local && wrangler dev --env-file .dev.vars.blog"
   },
   "dependencies": {
-    "@aaronxu-lab/aaron-ui": "file:vendor/aaronxu-lab-aaron-ui-0.9.0.tgz",
+    "@aaronxu-lab/aaron-ui": "file:vendor/aaronxu-lab-aaron-ui-1.7.0.tgz",
     "@astrojs/mdx": "4.3.13",
     "@codemirror/commands": "^6.11.0",
     "@codemirror/state": "^6.7.4",
