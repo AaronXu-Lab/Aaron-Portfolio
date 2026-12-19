@@ -198,5 +198,15 @@
     "date": "2026-12-11",
     "promptVersion": "pelican-v1",
     "entry": "entries/gpt-6-3-astra-high-pelican-run-01/index.html"
+  },
+  {
+    "id": "gemini-helium-high-pelican-run-01",
+    "model": "Gemini Helium",
+    "version": "未提供",
+    "reasoningEffort": "High",
+    "title": "风车栈桥 · Windmill Pier",
+    "date": "2026-12-19",
+    "promptVersion": "pelican-v1",
+    "entry": "entries/gemini-helium-high-pelican-run-01/index.html"
   }
 ]
