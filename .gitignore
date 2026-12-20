@@ -30,3 +30,10 @@ output/playwright/
 
 # Local Claude worktrees
 /.claude/worktrees/
+
+# 漫漫书架：由 npm run build:comic 生成
+/public/tools/comic-manga/app.js
+/public/tools/comic-manga/app.css
+/public/tools/comic-manga/sw.js
+/public/tools/comic-manga/notice.txt
+/public/tools/comic-manga/fonts/

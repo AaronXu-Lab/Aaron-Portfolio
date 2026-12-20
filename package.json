@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "dev": "astro dev",
-    "build": "npm run build:stash && npm run build:wardrobe && npm run build:forest && npm run build:prompt-lab && npm run build:blog && astro build",
+    "build": "npm run build:stash && npm run build:comic && npm run build:wardrobe && npm run build:forest && npm run build:prompt-lab && npm run build:blog && astro build",
     "preview": "astro preview",
     "test:candy": "node --test tests/candy-match-core.test.mjs",
     "test:flypy": "node --test tests/flypy-core.test.mjs",
@@ -34,7 +34,10 @@
     "build:resume": "astro build && node scripts/build-resume-pdf.mjs",
     "build:blog": "node scripts/blog/vendor.mjs",
     "blog:set-key": "node scripts/blog/credentials.mjs",
-    "dev:blog": "npm run build && wrangler d1 migrations apply BLOG_DB --local && wrangler dev --env-file .dev.vars.blog"
+    "dev:blog": "npm run build && wrangler d1 migrations apply BLOG_DB --local && wrangler dev --env-file .dev.vars.blog",
+    "build:comic": "node scripts/build-comic.mjs",
+    "test:comic": "node --experimental-strip-types --test tests/comic-manga.test.mjs",
+    "check:comic": "tsc -p tsconfig.comic.json && npm run test:comic"
   },
   "dependencies": {
     "@aaronxu-lab/aaron-ui": "file:vendor/aaronxu-lab-aaron-ui-1.7.0.tgz",
@@ -46,6 +49,7 @@
     "@fontsource-variable/jetbrains-mono": "^5.2.5",
     "@phosphor-icons/react": "^2.1.10",
     "@xyflow/react": "12.12.1",
+    "@zip.js/zip.js": "2.28.0",
     "astro": "^5.12.0",
     "fflate": "^0.8.3",
     "heic-to": "1.6.7",
@@ -62,7 +66,9 @@
     "@phosphor-icons/core": "^2.1.1",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
+    "@xmldom/xmldom": "0.9.12",
     "esbuild": "^0.28.2",
+    "fake-indexeddb": "6.2.9",
     "github-slugger": "^2.0.0",
     "gray-matter": "^4.0.3",
     "three": "0.187.0",

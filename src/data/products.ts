@@ -198,6 +198,13 @@ export const games: ToolEntry[] = [
 
 export const tools: ToolEntry[] = [
   {
+    slug: 'comic-manga', name: '漫漫书架', en: 'Comic&Manga',
+    description: '把图片型 EPUB 存进本地书架，按系列整理。单页、双页或纵向滚动，离线也能接着读。',
+    icon: '/tools/comic-manga/icon-192.png', iconAlt: '漫漫书架：黄色漫画书',
+    pwa: true, status: 'shipped', tags: ['漫画', 'EPUB', '离线阅读'],
+    href: '/tools/comic-manga/', newTab: true,
+  },
+  {
     slug: 'wardrobe', name: '衣集', en: 'WARDROBE',
     description: '把衣架上的衣服整理成透明图片和标签，本地保存，筛选后打包导出。',
     icon: '/tools/wardrobe/icon-192.png', iconAlt: '衣集：衣架与衬衫',
