@@ -1,1 +1,0 @@
-import"./index-C8tZGU1I.js";import{g as e}from"./scope-BHk7Wt4T.js";import{A as o}from"./main-D8Iawx62.js";import{r as i,b as n,c as a,d as s,g as c}from"./shared-runtime-CockxRcM.js";function h(){o({requestSession:a,getAccessToken:n,getScopeKey:e,capture:()=>c(),recoverUnauthorized:i,reject:async t=>{await s(t)}})}export{h as i};

@@ -1,1 +1,0 @@
-import{j as u}from"./base-CtmB3v24.js";import{r as n}from"./index-trswWasb.js";import{u as f}from"./use-dialog-open-animation-C4ufhMnF.js";function d({value:t,children:i}){const e=t!==null,[s,r]=n.useState(t),[a,c]=n.useState(e),[o,m]=n.useState(0),p=f(e);return t!==null&&t!==s&&r(t),e!==a&&(c(e),e&&m(o+1)),s===null?null:u.jsx(n.Fragment,{children:i(s,p)},o)}export{d as D};

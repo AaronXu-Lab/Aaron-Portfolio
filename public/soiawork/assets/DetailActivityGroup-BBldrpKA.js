@@ -1,1 +1,0 @@
-import{j as e}from"./base-CtmB3v24.js";import{u as o}from"./index-D7EcW1ka.js";function s({showLine:t=!0,className:i,...r}){return e.jsx("div",{"data-slot":"detail-activity-group",className:[o.group,t?null:o.noLine,i].filter(Boolean).join(" "),...r})}export{s as n};

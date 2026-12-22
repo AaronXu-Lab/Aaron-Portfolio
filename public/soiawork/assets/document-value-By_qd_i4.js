@@ -1,0 +1,2 @@
+import{m as a,c}from"./flex-document-CKQS12UI.js";function i(s){return JSON.stringify(c(s).content.map(e=>{const r=[];for(const t of e.content??[])if(t.type==="resourceReference")r.push({resourceType:t.attrs.resourceType,resourceId:t.attrs.resourceId});else{const n=t.type==="hardBreak"?`
+`:t.text,o=r.length-1;typeof r[o]=="string"?r[o]+=n:n&&r.push(n)}return r}))}function f(s){return JSON.stringify(a(s,e=>e.type!=="resourceReference"?[e]:[{...e,attrs:{...e.attrs,available:!0,reason:void 0}}]))}export{i as m,f as r};
