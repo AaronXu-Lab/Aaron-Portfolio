@@ -1,0 +1,1 @@
+import{r as t}from"./index-B1K4JN5B.js";const o=t.createContext(null);function s(){return t.useContext(o)}const r=t.createContext({collapsed:!1,siderWidth:250,setCollapsed:()=>{}});export{r as L,o as T,s as u};

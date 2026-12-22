@@ -1,1 +1,0 @@
-import{u as r,j as e,i as n}from"./base-uxrOhLoD.js";function o({onGuided:s,onManual:t}){const{t:i}=r();return e.jsxs(e.Fragment,{children:[e.jsx(n.Item,{onClick:s,children:i("design_wiki.create.guided")}),e.jsx(n.Item,{onClick:t,children:i("design_wiki.create.manual")})]})}export{o as K};

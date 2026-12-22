@@ -1,0 +1,1 @@
+import{j as r}from"./base-CFiVn_PG.js";import{A as a}from"./index-BG93-Qe3.js";function l({size:s="lg",leading:i="symbol",supporting:n="description",aux:t="none",showActions:e=!1,...p}){const o=s==="md";return r.jsx(a,{...p,layout:o?"panel":"page",size:o?void 0:"md",leading:i,supporting:n,aux:t,showActions:e})}export{l as p};
