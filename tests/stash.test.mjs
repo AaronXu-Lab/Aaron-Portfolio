@@ -9,11 +9,23 @@ class Bucket {
     return value ? { ...value, json: async () => JSON.parse(value.data), body: value.data } : null;
   }
   async put(key, data, options = {}) {
+    if (data instanceof ReadableStream) data = new Uint8Array(await new Response(data).arrayBuffer());
     const old = this.objects.get(key), condition = options.onlyIf;
     if (condition?.get('If-Match') && old?.httpEtag !== condition.get('If-Match')) return null;
     if (condition?.get('If-None-Match') === '*' && old) return null;
     const value = { key, data, size: typeof data === 'string' ? Buffer.byteLength(data) : data.byteLength, httpEtag: `"${++this.version}"`, uploaded: new Date() };
     this.objects.set(key, value); return value;
+  }
+  async createMultipartUpload(key) {
+    const chunks = [];
+    return {
+      uploadPart: async (partNumber, bytes) => {
+        chunks.push(Buffer.from(bytes));
+        return { partNumber };
+      },
+      complete: async () => this.put(key, Buffer.concat(chunks)),
+      abort: async () => { chunks.length = 0; },
+    };
   }
   async delete(keys) { for (const key of Array.isArray(keys) ? keys : [keys]) this.objects.delete(key); }
   async list({ prefix }) { return { objects: [...this.objects.values()].filter(o => o.key.startsWith(prefix)), truncated: false }; }
@@ -39,13 +51,24 @@ test('file replaces text and blocks editing until removed; downloads do not exte
   assert.equal(empty.text, ''); assert.equal(empty.expiresAt, null);
   assert.equal((await call(b, '/text', { method: 'PUT', body: 'new text' })).status, 200);
 });
-test('enforces actual bytes even without Content-Length; accepts exactly 10 MiB', async () => {
+test('enforces actual bytes even without Content-Length; accepts exactly 100 MiB', async () => {
+  assert.equal(MAX_FILE, 100 * 1024 * 1024);
   const b = new Bucket();
   assert.equal((await call(b, '/file', { method: 'PUT', body: new Uint8Array(MAX_FILE) })).status, 200);
   const state = await (await call(b)).json();
   assert.equal((await call(b, '/file', { method: 'PUT', body: new Uint8Array(MAX_FILE + 1) })).status, 413);
   assert.equal((await (await call(b)).json()).file.key, state.file.key);
   assert.equal((await call(b, '/text', { method: 'PUT', body: '中'.repeat(40000) })).status, 413);
+});
+test('image uploads enforce the same 100 MiB limit with Content-Length', async () => {
+  const b = new Bucket();
+  const send = size => call(b, '/image', {
+    method: 'PUT', headers: { 'Content-Type': 'image/png', 'Content-Length': String(size) },
+    body: new Uint8Array(Math.min(size, MAX_FILE)),
+  });
+  assert.equal((await send(MAX_FILE)).status, 200);
+  assert.equal((await send(MAX_FILE + 1)).status, 413);
+  assert.deepEqual((await (await call(b)).json()).images.map(image => image.size), [MAX_FILE]);
 });
 test('expired contents cannot be read before cleanup runs; edits reset whole-box TTL', async () => {
   const b = new Bucket();

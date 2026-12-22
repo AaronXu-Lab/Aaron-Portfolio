@@ -1,4 +1,5 @@
-export const MAX_FILE = 10 * 1024 * 1024;
+import { MAX_FILE } from '../../src/lib/stash/limits.js';
+export { MAX_FILE };
 export const MAX_TEXT = 100 * 1024;
 export const TTL = 7 * 24 * 60 * 60 * 1000;
 const KEY = 'box.json';
@@ -41,6 +42,53 @@ async function bodyBytes(request, limit) {
   const bytes = new Uint8Array(size); let offset = 0;
   for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
   return bytes;
+}
+async function storeUpload(bucket, key, request) {
+  const options = { httpMetadata: { contentType: 'application/octet-stream' } };
+  // Browser uploads have a known length and can stream directly into R2.
+  if (request.headers.has('Content-Length') || !request.body) {
+    const length = Number(request.headers.get('Content-Length'));
+    if (length > MAX_FILE) throw new HttpError(413, '内容超过大小限制');
+    const stored = await bucket.put(key, request.body ?? new Uint8Array(), options);
+    if (stored.size > MAX_FILE) {
+      await bucket.delete(key);
+      throw new HttpError(413, '内容超过大小限制');
+    }
+    return stored.size;
+  }
+
+  // Chunked requests have no known length. Buffer only one R2 part at a time.
+  const upload = await bucket.createMultipartUpload(key, options);
+  const reader = request.body.getReader();
+  const parts = [], buffer = new Uint8Array(8 * 1024 * 1024);
+  let size = 0, used = 0;
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > MAX_FILE) {
+        await reader.cancel();
+        throw new HttpError(413, '内容超过大小限制');
+      }
+      for (let offset = 0; offset < value.length;) {
+        const count = Math.min(buffer.length - used, value.length - offset);
+        buffer.set(value.subarray(offset, offset + count), used);
+        used += count;
+        offset += count;
+        if (used === buffer.length) {
+          parts.push(await upload.uploadPart(parts.length + 1, buffer));
+          used = 0;
+        }
+      }
+    }
+    if (used || !parts.length) parts.push(await upload.uploadPart(parts.length + 1, buffer.subarray(0, used)));
+    await upload.complete(parts);
+    return size;
+  } catch (error) {
+    await upload.abort().catch(() => {});
+    throw error;
+  }
 }
 export async function cleanup(bucket, now = Date.now()) {
   const { state, etag } = await read(bucket);
@@ -88,14 +136,13 @@ export default {
         if (!['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/avif', 'image/bmp', 'image/x-icon', 'image/svg+xml'].includes(type)) {
           throw new HttpError(415, '不支持的图片格式');
         }
-        const data = await bodyBytes(request, MAX_FILE);
-        if (!data.byteLength) throw new HttpError(400, '图片为空');
         const id = crypto.randomUUID(), key = `files/${id}`;
-        await env.BOX.put(key, data, { httpMetadata: { contentType: 'application/octet-stream' } });
+        const size = await storeUpload(env.BOX, key, request);
         return json(await change(env.BOX, state => {
+          if (!size) throw new HttpError(400, '图片为空');
           if (state.file) throw new HttpError(409, '删除文件后才能添加图片');
           if (state.images.length >= 20) throw new HttpError(413, '最多添加 20 张图片');
-          return { ...state, images: [...state.images, { id, key, type, size: data.byteLength }] };
+          return { ...state, images: [...state.images, { id, key, type, size }] };
         }));
       }
       if (method === 'DELETE' && route === '/image') {
@@ -107,11 +154,10 @@ export default {
         try { name = decodeURIComponent(request.headers.get('X-File-Name') || '未命名文件'); }
         catch { throw new HttpError(400, '文件名无法识别'); }
         name = name.replace(/[\x00-\x1f\x7f/\\]/g, '_').slice(0, 240) || '未命名文件';
-        const data = await bodyBytes(request, MAX_FILE);
         const key = `files/${crypto.randomUUID()}`;
-        await env.BOX.put(key, data, { httpMetadata: { contentType: 'application/octet-stream' } });
+        const size = await storeUpload(env.BOX, key, request);
         // Uncommitted files are reclaimed by cleanup, including interrupted requests.
-        return json(await change(env.BOX, state => ({ ...state, text: '', file: { key, name, size: data.byteLength } })));
+        return json(await change(env.BOX, state => ({ ...state, text: '', file: { key, name, size } })));
       }
       if (method === 'DELETE' && route === '/file') return json(await change(env.BOX, state => ({ ...state, file: null })));
       if (method === 'DELETE' && route === '/') return json(await change(env.BOX, empty));

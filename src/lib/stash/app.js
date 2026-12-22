@@ -1,3 +1,4 @@
+import { MAX_FILE, MAX_FILE_MIB } from './limits.js';
 import { createInputImages, isImage, inputImageType } from './input-images.js';
 import { createImagePreview } from './image-preview.js';
 import { countdown } from './countdown.js';
@@ -89,7 +90,7 @@ function progress(loaded, total) {
 }
 function sizeDialog() {
   $('file').value = '';
-  error('文件超过大小限制', '选择不超过 10 MB 的文件');
+  error('文件超过大小限制', `选择不超过 ${MAX_FILE_MIB} MB 的文件`);
 }
 function error(title = '', description = '') {
   if (!title) return;
@@ -230,7 +231,7 @@ async function upload(file) {
   if (!file || !box) return;
   if (!navigator.onLine || !connected) { offlineNotice(); return; }
   const selected = ++selection;
-  if (file.size > 10 * 1024 * 1024) { sizeDialog(); return; }
+  if (file.size > MAX_FILE) { sizeDialog(); return; }
   let body;
   try {
     body = new Blob([await file.arrayBuffer()], { type: 'application/octet-stream' });
@@ -240,7 +241,7 @@ async function upload(file) {
     return;
   }
   if (selected !== selection) return;
-  if (body.size > 10 * 1024 * 1024) { sizeDialog(); return; }
+  if (body.size > MAX_FILE) { sizeDialog(); return; }
   if (activeUpload) { activeUpload.cancelled = true; activeUpload.xhr?.abort(); }
   clearTimeout(timer);
   stopSaveCountdown();
@@ -266,7 +267,7 @@ async function upload(file) {
         xhr.setRequestHeader('X-File-Name', encodeURIComponent(file.name));
         xhr.setRequestHeader('Content-Type', 'application/octet-stream');
         xhr.upload.onprogress = e => { if (activeUpload === operation) progress(e.loaded, file.size); };
-        xhr.onload = () => { try { const data = JSON.parse(xhr.responseText); xhr.status < 300 ? resolve(data) : xhr.status === 413 ? reject(failure('文件超过大小限制', '选择不超过 10 MB 的文件')) : reject(failure('文件上传失败', data.error || '重新选择文件上传')); } catch { reject(failure('文件上传失败', '重新选择文件上传')); } };
+        xhr.onload = () => { try { const data = JSON.parse(xhr.responseText); xhr.status < 300 ? resolve(data) : xhr.status === 413 ? reject(failure('文件超过大小限制', `选择不超过 ${MAX_FILE_MIB} MB 的文件`)) : reject(failure('文件上传失败', data.error || '重新选择文件上传')); } catch { reject(failure('文件上传失败', '重新选择文件上传')); } };
         xhr.onerror = () => reject(failure('文件上传失败', '无法连接服务器，请检查网络后重新上传'));
         xhr.ontimeout = () => reject(failure('文件上传超时', '重新选择文件上传'));
         xhr.timeout = 180000;
@@ -284,7 +285,7 @@ async function addImages(files) {
   if (!box || box.file || uploading) { error('暂时无法添加图片', '请先删除文件或等待上传完成'); return; }
   if (!navigator.onLine || !connected) { offlineNotice(); return; }
   if ((box.images?.length || 0) + pendingImages + files.length > 20) { error('图片数量超出限制', '最多添加 20 张图片'); return; }
-  if (files.some(file => file.size > 10 * 1024 * 1024)) { error('图片超过大小限制', '每张图片不能超过 10 MB'); return; }
+  if (files.some(file => file.size > MAX_FILE)) { error('图片超过大小限制', `每张图片不能超过 ${MAX_FILE_MIB} MB`); return; }
   for (const file of files) {
     pendingImages++;
     const done = inputImages.pending(file);
