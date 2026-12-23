@@ -1,1 +1,0 @@
-import{a as o,b as m}from"./format-time-ba18VM3U.js";import{c as t}from"./display-timezone-COZMI1Ic.js";function r(e,a){return o(e,{...a,timeZone:a.timeZone??t()})}function n(e,a=Date.now()){return m(e,a,t())}function f(e){return r(e,{mode:"absolute",showExactTime:!0,showSeconds:!0,baseTime:Date.now()})}export{r as a,n as b,f};

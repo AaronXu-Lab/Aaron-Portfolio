@@ -1,1 +1,0 @@
-import{r as s}from"./index-B1K4JN5B.js";import{c as t}from"./index-DBMRLJOS.js";import{c as f}from"./fixture-location-DVXV-xaH.js";function p(e,o,r){const{key:c}=f();s.useEffect(()=>{r&&o&&t(e,o,c)},[e,o,r,c])}export{p as u};
