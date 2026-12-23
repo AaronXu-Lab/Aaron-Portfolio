@@ -25,7 +25,7 @@ Aaron Xu,UX Engineer 的作品集 + 站内博客 + Skill / 产品集。Astro 5 �
 | `scripts/` | 新建/导入/标点脚本 |
 | `src/data/reviews.ts` | 首页 MasterGo Importer 评论墙的**唯一数据源**（用户评论原文、来源、来源链接、头像）。只放真实评论，不改写；评论取自作者整理的 MasterGo 评论合集（小红书 / Figma 社区）。`REVIEWS_ARE_SAMPLE` 为 true 时卡片上会显示「示例数据」标签 |
 | `src/components/ReviewWall.astro` + `src/lib/review-wall.mjs` | 评论墙组件与排布逻辑（评论是一条环形传送带，分三列滚动：向下 / 向上 / 向下，只有中间列居中抬起；窄屏只留一列）。`review-wall.mjs` 是纯函数，服务端首屏、浏览器脚本、`tests/` 共用，改它要跑 `npm run test:wall` |
-| `src/data/stats.json` + `src/data/stats.ts` | 首页 MasterGo Importer 统计数字（首屏证据卡、「大产品」主推卡）的唯一数据源。`github.stars` 由 `.github/workflows/update-stats.yml` 每天跑 `scripts/update-stats.mjs` 抓取，变了才提交；`figma.likes` / `figma.users` 手改（Figma 对非浏览器请求一律 403），改时连 `updatedAt` 一起改。格式化（1605 → 1.6k）在 `stats.ts` |
+| `src/data/stats.json` + `src/data/stats.ts` | 首页 MasterGo Importer 统计数字（首屏证据卡、「大产品」主推卡）的唯一数据源。`github.stars` 由 `.github/workflows/update-stats.yml` 每天跑 `scripts/update-stats.mjs` 抓取，变了才提交；`figma.likes` / `figma.users` 按部署流程核对，仅在数值变化时同步更新 `figma.updatedAt`。格式化（1605 → 1.6k）在 `stats.ts` |
 | `src/data/about.ts` | 首页「00 关于与经历」的数据（个人信息、能力、工作经历），首页与简历打印页 `/resume/` 共用。改完要跑 `npm run build:resume` 重新生成并提交 `public/media/resume/aaron-xu-resume.pdf`（首页「下载简历」下载的就是它；Cloudflare 构建环境没有 Chrome，不在线上生成） |
 | `public/media/home/quiet-work.json` | 首页首屏插图动画（Rive 项目 rive-quiet-work 导出的网页版转成的数据包）；由 `node scripts/import-hero-animation.mjs <web-animation/index.html>` 生成，勿手改。静态兜底图是同目录的 `hero-illustration.webp`，两者裁切框必须一致 |
 | `workflows/` | 沉淀工作流：新增案例（AI 剧本）、新增博客（脚本） |
@@ -51,6 +51,12 @@ macOS 下双击仓库根目录的 `新建文章.command` 等价于 `npm run new`
 **注意**:`npm run fix:punct` 会把「含中文的半角括号对」也转成全角，直接对源码文件跑会破坏 `foo（'中文'）` 这类调用。只对 `.md` / 纯文案跑，代码文件请手工核对。
 
 ## 部署
+
+**每次生产部署前核对 Figma 数据**。推送或合并到 `main`、手动部署或重新部署前，按以下步骤操作。
+
+1. 从 `src/data/stats.json` 读取 `figma.plugin`，用 Codex 内置浏览器（`iab`）打开插件页。等待 MasterGo Importer 标题下的统计行加载，读取 `tab.playwright.domSnapshot()` 中图片的 `N likes` 标签和同一行的 `N users` 文本。无头浏览器可能返回 403，优先用内置浏览器，无需调用 API。
+2. 若快照缺少数值，查看页面截图，或用桌面浏览器打开同一页面核对。仍无法读取时，请用户确认缺失的数据。缩写按显示精度换算（如 `2k` 记为 2000），不猜测尾数。
+3. 比较 `figma.likes` 和 `figma.users`。仅在任一数值发生变化时写入新值，并将 `figma.updatedAt` 设为当天日期。两项都没变就保留原日期。运行 `npm run build`，确保发布版本包含本次更新。
 
 主站实际部署为 Cloudflare Worker `aaron-portfolio`，通过 Workers Builds 关联 GitHub 仓库，监听 `main` 分支。Build command 为 `npm run build`，Deploy command 为 `npx wrangler deploy`，静态资产目录为 `dist/`，Node 22（见 `.node-version`）。根目录 `wrangler.jsonc` 定义静态资产与域名；不再使用 Pages 配置。
 

@@ -35,13 +35,15 @@ const xhs = '6364222434';
           <span>有合适的机会，或者想聊聊设计、代码和 AI，</span><span>都欢迎来信。</span>
         </p>
         <p class="cc-tag cc-layer-text">Design with Code, Think with AI</p>
+        <!-- 隐藏的弹窗会推迟懒加载，低优先级提前请求，避免首次打开时插画迟到。 -->
         <img
           class="cc-figure cc-layer-figure"
           src="/media/contact/aaron-sitting.webp"
           alt="Aaron 的卡通形象：戴圆框眼镜、穿橙色毛衣，盘腿坐着用笔记本电脑"
           width="560"
           height="625"
-          loading="lazy"
+          loading="eager"
+          fetchpriority="low"
           decoding="async"
           draggable="false"
         />
