@@ -1,0 +1,1 @@
+import{j as t,$ as a}from"./base-CFiVn_PG.js";const n="style-module__trigger___Uv1vI",o={trigger:n};function p({open:s,onOpen:e,label:r,icon:i}){return t.jsxs(a,{className:o.trigger,variant:"ghost",size:"md",type:"button","aria-label":r,"aria-haspopup":"dialog","aria-expanded":s,title:r,onClick:e,children:[i,t.jsx("span",{children:r})]})}export{p as D};

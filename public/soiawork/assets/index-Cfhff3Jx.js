@@ -1,0 +1,1 @@
+import{j as e,o as t,d as i}from"./base-CFiVn_PG.js";import{u as l}from"./index-DIFDK56w.js";function u({size:a="md",className:o,...s}){return e.jsx(l,{...s,size:t[a],className:[i.root,o].filter(Boolean).join(" "),"data-label-layout":"","data-size":a,"data-label-layout-size":a})}export{u};

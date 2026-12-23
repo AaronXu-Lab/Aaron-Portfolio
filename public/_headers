@@ -9,3 +9,6 @@
 
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
+
+/media/contact/aaron-sitting.webp
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
