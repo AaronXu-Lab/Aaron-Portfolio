@@ -37,7 +37,8 @@
     "dev:blog": "npm run build && wrangler d1 migrations apply BLOG_DB --local && wrangler dev --env-file .dev.vars.blog",
     "build:comic": "node scripts/build-comic.mjs",
     "test:comic": "node --experimental-strip-types --test tests/comic-manga.test.mjs",
-    "check:comic": "tsc -p tsconfig.comic.json && npm run test:comic"
+    "check:comic": "tsc -p tsconfig.comic.json && npm run test:comic",
+    "sync:figma": "node scripts/sync-figma.mjs"
   },
   "dependencies": {
     "@aaronxu-lab/aaron-ui": "file:vendor/aaronxu-lab-aaron-ui-1.7.0.tgz",
@@ -71,6 +72,7 @@
     "fake-indexeddb": "6.2.9",
     "github-slugger": "^2.0.0",
     "gray-matter": "^4.0.3",
+    "playwright-core": "1.66.1",
     "three": "0.187.0",
     "typescript": "^5.9.3",
     "wrangler": "^4.129.0"
