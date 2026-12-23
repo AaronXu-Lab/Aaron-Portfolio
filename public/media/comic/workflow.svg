@@ -6,7 +6,7 @@
 <path d="M0 0v122.4M0 0h122.4M12.24 0v122.4M0 12.24h122.4M24.48 0v122.4M0 24.48h122.4M36.72 0v122.4M0 36.72h122.4M48.96 0v122.4M0 48.96h122.4M61.2 0v122.4M0 61.2h122.4M73.44 0v122.4M0 73.44h122.4M85.68 0v122.4M0 85.68h122.4M97.92 0v122.4M0 97.92h122.4M110.16 0v122.4M0 110.16h122.4" stroke="#1e1e1e" stroke-width=".55"/>
 <path d="M0 0H122.4M0 0V122.4" stroke="#191919" stroke-width="1"/>
 </pattern>
-<clipPath id="graph"><path clip-rule="evenodd" d="M0 0H2607V1225H0ZM73 714h12v13h-12ZM645 376h13v12h-13ZM906 198h12v12h-12ZM910 318h12v12h-12ZM2379 222h11v11h-11ZM1600 280h39v15h-39ZM130 698h119v14h-119ZM699 359h121v14h-121ZM2436 203h118v15h-118Z"/></clipPath>
+<clipPath id="graph"><path clip-rule="evenodd" d="M0 0H2607V1225H0ZM73 714h12v13h-12ZM645 376h13v12h-13ZM906 198h12v12h-12ZM910 318h12v12h-12ZM2379 222h11v11h-11ZM1600 280h39v15h-39Z"/></clipPath>
 </defs><g clip-path="url(#graph)">
 <rect x="0" y="0" width="2607" height="1225" rx="0" fill="url(#grid)" stroke="none" stroke-width=".6"/>
 <g fill="#8A8"><rect x="1458.97" y="161.7" width="402.24" height="367.75" fill-opacity=".24" stroke="#8A8" stroke-opacity=".7" stroke-width=".6"/>
@@ -669,4 +669,10 @@
 <text x="2534" y="335.05" text-anchor="end" fill="#fff">compressed_</text>
 <text x="2379" y="349.55" fill="#ccc">output_path</text>
 <text x="2530" y="349.55" text-anchor="end" fill="#fff"></text>
+<rect x="132" y="699" width="116" height="12.4" rx="2.6" fill="#0e1e10"/>
+<text x="244.5" y="707.7" fill="#fff" font-size="7.3" text-anchor="end" textLength="109" lengthAdjust="spacingAndGlyphs">#CR Upscaler Comfyroll_Custo...</text>
+<rect x="701" y="360" width="118" height="12.4" rx="2.6" fill="#0e1e10"/>
+<text x="815.5" y="368.7" fill="#fff" font-size="7.3" text-anchor="end" textLength="111" lengthAdjust="spacingAndGlyphs">#WD14 Tagger comfyui-wd14-ta...</text>
+<rect x="2436" y="205" width="116" height="12.4" rx="2.6" fill="#0e1e10"/>
+<text x="2548.5" y="213.7" fill="#fff" font-size="7.3" text-anchor="end" textLength="109" lengthAdjust="spacingAndGlyphs">#Save Image comfyui-image-co...</text>
 </g></svg>

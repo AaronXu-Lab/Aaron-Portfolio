@@ -17,11 +17,21 @@ const { floating = false } = Astro.props;
       <span class="mouse">滚轮缩放，拖动查看</span>
       <span class="touch">双指缩放</span>
     </>}
-    <button type="button" data-out aria-label="缩小">−</button>
+    <button type="button" data-out aria-label="缩小">
+      {floating ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg> : '−'}
+    </button>
     <button type="button" data-reset aria-label="重置缩放" title="重置缩放">100%</button>
-    <button type="button" data-in aria-label="放大">+</button>
+    <button type="button" data-in aria-label="放大">
+      {floating ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg> : '+'}
+    </button>
+    {floating && <button type="button" data-fullscreen aria-label="全屏" title="全屏">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M4 15v5h5M20 15v5h-5" /></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h5V4M20 9h-5V4M9 20v-5H4M15 20v-5h5" /></svg>
+    </button>}
   </div>
 </div>
+
+{floating && <dialog aria-label="ComfyUI 工作流全屏预览"></dialog>}
 
 <script>
   const view = document.querySelector<HTMLElement>('.viewer .viewport')!;
@@ -32,7 +42,37 @@ const { floating = false } = Astro.props;
   const reset = controls.querySelector<HTMLButtonElement>('[data-reset]')!;
   controls.hidden = false;
   let scale = 1;
-  const floating = controls.closest('.floating');
+  const floating = controls.closest<HTMLElement>('.floating');
+  if (floating) {
+    const toggle = controls.querySelector<HTMLButtonElement>('[data-fullscreen]')!;
+    const dialog = floating.nextElementSibling as HTMLDialogElement;
+    function syncFullscreen() {
+      const expanded = document.fullscreenElement === floating || dialog.open;
+      toggle.title = expanded ? '退出全屏' : '全屏';
+      toggle.setAttribute('aria-label', toggle.title);
+      toggle.classList.toggle('expanded', expanded);
+      zoom(1);
+      if (expanded) view.focus({ preventScroll: true });
+      else toggle.focus({ preventScroll: true });
+    }
+    floating.addEventListener('fullscreenchange', syncFullscreen);
+    dialog.addEventListener('close', () => {
+      dialog.before(floating);
+      syncFullscreen();
+    });
+    toggle.onclick = async () => {
+      if (dialog.open) return dialog.close();
+      if (document.fullscreenElement === floating) return document.exitFullscreen();
+      try {
+        await floating.requestFullscreen();
+      } catch {
+        // Embedded browsers and some phones only support an in-page preview.
+        dialog.append(floating);
+        dialog.showModal();
+        syncFullscreen();
+      }
+    };
+  }
   let hideTimer: number;
   function revealZoom() {
     if (!floating) return;
@@ -64,6 +104,7 @@ const { floating = false } = Astro.props;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === '+' || e.key === '=') zoom(scale * 1.5);
     else if (e.key === '-') zoom(scale / 1.5);
+    else if (e.key === 'Escape' && floating?.matches(':fullscreen, dialog[open] > *')) return;
     else if (e.key === 'Escape' || e.key === '0') zoom(1);
     else return;
     e.preventDefault();
@@ -173,13 +214,51 @@ const { floating = false } = Astro.props;
     opacity: 0;
     pointer-events: none;
   }
+  dialog {
+    margin: 0;
+    padding: 0;
+    border: none;
+    max-width: none;
+    max-height: none;
+    width: 100%;
+    height: 100%;
+  }
+  .floating:fullscreen, dialog[open] .floating {
+    display: grid;
+    place-items: center;
+    background: var(--comfyui-canvas);
+    height: 100%;
+  }
+  .floating:fullscreen .viewport, dialog[open] .viewport {
+    width: min(100vw, 100dvh * 2607 / 1225);
+    overscroll-behavior: contain;
+    border-radius: 0;
+  }
+  .floating button {
+    display: grid;
+    place-items: center;
+    padding: 0;
+  }
+  .floating button svg {
+    width: 1.125rem;
+    height: 1.125rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  [data-fullscreen]:not(.expanded) svg:last-child,
+  [data-fullscreen].expanded svg:first-child { display: none; }
+  .floating:fullscreen .controls,
+  dialog[open] .controls,
   .floating .controls.visible,
   .floating .controls:has(:focus-visible) {
     opacity: 1;
     pointer-events: auto;
   }
   @media (hover: hover) {
-    .floating .controls:hover { opacity: 1; pointer-events: auto; }
+    .floating:hover .controls { opacity: 1; pointer-events: auto; }
   }
   @media (prefers-reduced-motion: no-preference) {
     .floating .controls { transition: opacity 150ms ease; }
@@ -197,6 +276,7 @@ const { floating = false } = Astro.props;
   .floating button:enabled:active { background: var(--band-bg); }
   .floating button:disabled { cursor: default; }
   @media (pointer: coarse) {
+    .floating .controls { opacity: 1; pointer-events: auto; }
     .floating button { height: var(--library-space-40); min-width: var(--library-space-40); }
   }
   @container (max-width: 400px) {
