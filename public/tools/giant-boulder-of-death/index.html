@@ -15,10 +15,12 @@
       content="操控巨石滚下山坡，在跳跃与碾压中积蓄能量。手机支持触屏操控，电脑使用方向键和空格。进度保留在当前浏览器。"
     />
     <title>死亡巨石 · Giant Boulder of Death</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-title" content="死亡巨石" />
     <link rel="icon" href="./icon.png" type="image/png" />
     <link rel="apple-touch-icon" href="./icon.png" />
     <link rel="license" href="./credits.txt" />
-    <link rel="stylesheet" href="./style-8a262afc94c5.css" />
+    <link rel="stylesheet" href="./style-d78cd2b68a97.css" />
   </head>
   <body>
     <div class="valley" aria-hidden="true"></div>
@@ -30,6 +32,20 @@
         height="1280"
         aria-label="死亡巨石。触屏模式下按住下半屏左侧或右侧转向，点上半屏跳跃。电脑用左右方向键转向，空格跳跃，Esc 暂停。"
       ></canvas>
+      <div id="actions" hidden>
+        <button type="button" id="install-game"><svg aria-hidden="true" class="install" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M228,144v64a12,12,0,0,1-12,12H40a12,12,0,0,1-12-12V144a12,12,0,0,1,24,0v52H204V144a12,12,0,0,1,24,0Zm-108.49,8.49a12,12,0,0,0,17,0l40-40a12,12,0,0,0-17-17L140,115V32a12,12,0,0,0-24,0v83L96.49,95.51a12,12,0,0,0-17,17Z"/></svg><span>安装应用</span></button>
+        <button type="button" id="full" aria-label="进入全屏" aria-pressed="false" title="进入全屏">
+          <svg aria-hidden="true" class="expand" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M220,48V88a12,12,0,0,1-24,0V60H168a12,12,0,0,1,0-24h40A12,12,0,0,1,220,48ZM88,196H60V168a12,12,0,0,0-24,0v40a12,12,0,0,0,12,12H88a12,12,0,0,0,0-24Zm120-40a12,12,0,0,0-12,12v28H168a12,12,0,0,0,0,24h40a12,12,0,0,0,12-12V168A12,12,0,0,0,208,156ZM88,36H48A12,12,0,0,0,36,48V88a12,12,0,0,0,24,0V60H88a12,12,0,0,0,0-24Z"/></svg><svg aria-hidden="true" class="shrink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M148,96V48a12,12,0,0,1,24,0V84h36a12,12,0,0,1,0,24H160A12,12,0,0,1,148,96ZM96,148H48a12,12,0,0,0,0,24H84v36a12,12,0,0,0,24,0V160A12,12,0,0,0,96,148Zm112,0H160a12,12,0,0,0-12,12v48a12,12,0,0,0,24,0V172h36a12,12,0,0,0,0-24ZM96,36A12,12,0,0,0,84,48V84H48a12,12,0,0,0,0,24H96a12,12,0,0,0,12-12V48A12,12,0,0,0,96,36Z"/></svg>
+        </button>
+      </div>
+      <dialog id="install-guide" aria-labelledby="install-title">
+        <h2 id="install-title">安装死亡巨石</h2>
+        <p id="offline-state" role="status"></p>
+        <p id="install-steps"></p>
+        <button id="install-now" type="button" hidden>安装应用</button>
+        <button id="offline-retry" type="button" hidden>重新保存</button>
+        <form method="dialog"><button id="install-close" value="close">关闭</button></form>
+      </dialog>
       <section id="loading" aria-live="polite">
         <div class="loader">
           <p><span id="load-label">正在加载山谷</span><span id="number">0%</span></p>
@@ -49,6 +65,6 @@
       <span><kbd>空格</kbd> 跳跃</span>
       <span><kbd>Esc</kbd> 暂停</span>
     </aside>
-    <script type="module" src="./app-2a7a48c7e3e8.js"></script>
+    <script type="module" src="./app-f47e1c105721.js"></script>
   </body>
 </html>
