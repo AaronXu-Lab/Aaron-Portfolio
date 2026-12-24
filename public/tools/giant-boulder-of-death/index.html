@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#293b54" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta
+      name="description"
+      content="操控巨石滚下山坡，在跳跃与碾压中积蓄能量。手机支持触屏操控，电脑使用方向键和空格。进度保留在当前浏览器。"
+    />
+    <title>死亡巨石 · Giant Boulder of Death</title>
+    <link rel="icon" href="./icon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="./icon.png" />
+    <link rel="license" href="./credits.txt" />
+    <link rel="stylesheet" href="./style-8a262afc94c5.css" />
+  </head>
+  <body>
+    <div class="valley" aria-hidden="true"></div>
+    <main id="stage">
+      <canvas
+        tabindex="0"
+        id="game"
+        width="720"
+        height="1280"
+        aria-label="死亡巨石。触屏模式下按住下半屏左侧或右侧转向，点上半屏跳跃。电脑用左右方向键转向，空格跳跃，Esc 暂停。"
+      ></canvas>
+      <section id="loading" aria-live="polite">
+        <div class="loader">
+          <p><span id="load-label">正在加载山谷</span><span id="number">0%</span></p>
+          <progress id="meter" value="0" max="100" aria-labelledby="load-label"></progress>
+          <button id="retry" hidden>重新加载</button>
+        </div>
+        <noscript>请启用 JavaScript 后重新打开。</noscript>
+      </section>
+      <dialog id="languages" aria-labelledby="language-title">
+        <h2 id="language-title">游戏语言 <span lang="en">Language</span></h2>
+        <div id="choices"></div>
+        <form method="dialog"><button id="cancel" value="cancel">取消</button></form>
+      </dialog>
+    </main>
+    <aside aria-label="键盘操作">
+      <span><kbd>←</kbd><kbd>→</kbd> 转向</span>
+      <span><kbd>空格</kbd> 跳跃</span>
+      <span><kbd>Esc</kbd> 暂停</span>
+    </aside>
+    <script type="module" src="./app-1fd2b5e8f625.js"></script>
+  </body>
+</html>

@@ -134,6 +134,27 @@ export const products: ProductEntry[] = [
 /** 小游戏（「玩个 Go」Section），字段与小工具同构 */
 export const games: ToolEntry[] = [
   {
+    slug: 'giant-boulder-of-death',
+    name: '死亡巨石',
+    en: 'GIANT BOULDER OF DEATH',
+    description: '操控巨石冲下山坡，跳过尖刺，撞碎沿途的房屋。蓄满能量，变身带刺巨石！',
+    icon: '/tools/giant-boulder-of-death/icon.png',
+    iconAlt: '橙色放射纹背景上的死亡巨石标志',
+    pwa: false,
+    badge: 'HTML5',
+    status: 'shipped',
+    tags: ['竖屏 3D', 'WebGL', 'WebAssembly'],
+    date: '2026.12',
+    href: '/tools/giant-boulder-of-death/',
+    newTab: true,
+    // V3 试玩画面取山谷一段，避开顶部计分栏和左侧能量槽。
+    cover: {
+      background:
+        "linear-gradient(transparent, var(--band-bg) 52%) border-box no-repeat, url('/tools/giant-boulder-of-death/card-track.webp') right 15% / 120% auto border-box no-repeat",
+      tone: 'dark',
+    },
+  },
+  {
     slug: 'gold-miner',
     name: '黄金矿工',
     en: 'GOLD MINER',
