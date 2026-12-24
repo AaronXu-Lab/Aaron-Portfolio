@@ -1,0 +1,1 @@
+let e;function o(n){if(typeof n!="string")return;const r=Date.parse(n);Number.isFinite(r)&&(e={instant:r,observed:performance.now()})}function t(){return e&&e.instant+Math.floor(performance.now()-e.observed)}export{t as d,o};

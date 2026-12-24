@@ -1,0 +1,1 @@
+import{r as e}from"./index-B1K4JN5B.js";import{i as r,S as a}from"./base-_GWx813Z.js";const n=()=>()=>{},u=()=>!0,o=()=>!1;function c(){return a.useSyncExternalStore(n,u,o)}function d(){const[t,s]=e.useState(!1);return e.useEffect(()=>{s(!0)},[]),t}const f=r(18)?c:d;function S(){return!f()}export{S as u};

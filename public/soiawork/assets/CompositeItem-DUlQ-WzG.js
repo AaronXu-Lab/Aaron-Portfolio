@@ -1,1 +1,0 @@
-import{E as t,b as u}from"./base-CFiVn_PG.js";import{u as c}from"./useCompositeItem-BrmlyVxg.js";function E(e){const{render:d,className:l,style:R,state:s,props:o=t,refs:r=t,metadata:a,stateAttributesMapping:m,tag:p="div",...i}=e,{compositeProps:n,compositeRef:f}=c({metadata:a});return u(p,e,{state:s,ref:[f,...r],props:[n,...o,i],stateAttributesMapping:m})}export{E as C};

@@ -13,9 +13,12 @@
 import Icon from './Icon.astro';
 import { profile } from '../data/about';
 
-const github = { label: 'AaronXu-Lab', href: 'https://github.com/AaronXu-Lab' };
-const wechat = 'woshixwn123';
-const xhs = '6364222434';
+// 平台标志来自 Simple Icons。二维码统一使用版本 6 和 H 级纠错，四周保留四个模块的静区。
+const channels = [
+  { id: 'wechat', name: '微信', account: 'woshixwn123' },
+  { id: 'xiaohongshu', name: '小红书', account: '6364222434' },
+  { id: 'github', name: 'GitHub', account: 'AaronXu-Lab' },
+];
 ---
 
 <dialog class="contact-card" aria-labelledby="contact-card-name" data-contact-dialog>
@@ -47,6 +50,14 @@ const xhs = '6364222434';
           decoding="async"
           draggable="false"
         />
+        {channels.map(({ id }) => (
+          <div class="cc-preview" data-preview={id} aria-hidden="true">
+            <div class="cc-square">
+              <img class="cc-qr" src={`/media/contact/${id}-qr.svg`} alt="" />
+              <img class="cc-logo" src={`/media/contact/${id}.svg`} alt="" />
+            </div>
+          </div>
+        ))}
         <ul class="cc-contacts cc-layer-text" aria-label="联系方式">
           <li>
             <a class="cc-item" href={`mailto:${profile.email}`}>
@@ -54,26 +65,21 @@ const xhs = '6364222434';
               <span class="cc-value cc-mono">{profile.email}</span>
             </a>
           </li>
-          <li>
-            <button type="button" class="cc-item" data-copy={wechat} aria-label={`复制微信号 ${wechat}`}>
-              <span class="cc-icon"><Icon name="wechat-logo" size={16} /></span>
-              <span class="cc-value">{wechat}</span>
-              <span class="copy-status cc-status" aria-live="polite"></span>
-            </button>
-          </li>
-          <li>
-            <button type="button" class="cc-item" data-copy={xhs} aria-label={`复制小红书号 ${xhs}`}>
-              <span class="cc-icon"><Icon name="book" size={16} /></span>
-              <span class="cc-value">{xhs}</span>
-              <span class="copy-status cc-status" aria-live="polite"></span>
-            </button>
-          </li>
-          <li>
-            <a class="cc-item" href={github.href} target="_blank" rel="noopener">
-              <span class="cc-icon"><Icon name="github-logo" size={16} /></span>
-              <span class="cc-value">{github.label}</span>
-            </a>
-          </li>
+          {channels.map(({ id, name, account }) => (
+            <li>
+              {id === 'github' ? (
+                <a class="cc-item" data-channel={id} href={`https://github.com/${account}`} target="_blank" rel="noopener" aria-label={`打开 GitHub 主页 ${account}（新标签页）`}>
+                  <span class="cc-icon"><Icon name="github-logo" size={16} /></span>
+                  <span class="cc-value">{account}</span>
+                </a>
+              ) : (
+                <button type="button" class="cc-item" data-channel={id} data-copy={account} aria-label={`复制${name}账号 ${account}`}>
+                  <span class="cc-icon"><Icon name={id === 'wechat' ? 'wechat-logo' : 'book'} size={16} /></span>
+                  <span class="cc-value">{account}</span>
+                </button>
+              )}
+            </li>
+          ))}
         </ul>
       </article>
     </div>
@@ -188,6 +194,37 @@ const xhs = '6364222434';
   }
 
   if (dialog && stage) {
+    const card = stage.querySelector<HTMLElement>('.cc-card')!;
+    const contacts = card.querySelector<HTMLElement>('.cc-contacts')!;
+    const previews = card.querySelectorAll<HTMLElement>('[data-preview]');
+    let restoreTimer: number | undefined;
+    function scheduleRestore() {
+      window.clearTimeout(restoreTimer);
+      restoreTimer = window.setTimeout(() => preview(), 200);
+    }
+    function preview(entry?: HTMLElement) {
+      window.clearTimeout(restoreTimer);
+      card.classList.toggle('previewing', !!entry);
+      if (entry) card.style.setProperty('--preview-height', contacts.offsetTop + 'px');
+      for (const panel of previews) {
+        panel.classList.toggle('selected', panel.dataset.preview === entry?.dataset.channel);
+      }
+    }
+    for (const entry of contacts.querySelectorAll<HTMLElement>('[data-channel]')) {
+      entry.onpointerenter = event => {
+        if (event.pointerType !== 'touch') preview(entry);
+      };
+      entry.onpointerleave = event => {
+        if (event.pointerType !== 'touch') scheduleRestore();
+      };
+      entry.onfocus = () => { if (entry.matches(':focus-visible')) preview(entry); };
+      entry.onblur = scheduleRestore;
+      if (entry instanceof HTMLButtonElement) entry.onclick = () => preview(entry);
+    }
+    card.addEventListener('pointerdown', event => {
+      if (!(event.target as Element).closest('[data-channel]')) preview();
+    });
+
     // 捕获阶段拦截，先于首页的页内锚点平滑滚动处理
     document.addEventListener(
       'click',
@@ -215,6 +252,7 @@ const xhs = '6364222434';
     dialog.addEventListener('close', () => {
       dialog.classList.remove('is-closing');
       stopTilt();
+      preview();
       // 打开它的链接可能在已收起的手机菜单里，那时把焦点交给菜单按钮
       const target = opener?.checkVisibility?.() === false ? document.getElementById('mobile-nav-toggle') : opener;
       target?.focus({ preventScroll: true });
@@ -519,23 +557,6 @@ const xhs = '6364222434';
     font-size: 13px;
   }
 
-  /* 复制成功：在条目上方冒一个「已复制」 */
-  .cc-status:empty {
-    display: none;
-  }
-
-  .cc-status {
-    position: absolute;
-    left: 30px;
-    bottom: calc(100% - 4px);
-    padding: 2px 8px;
-    border-radius: var(--radius-btn);
-    background: var(--btn-bg);
-    color: var(--btn-text);
-    font-size: 12px;
-    white-space: nowrap;
-  }
-
   .cc-item:active,
   .cc-url:active {
     color: var(--accent-strong);
@@ -616,6 +637,55 @@ const xhs = '6364222434';
       margin: 0;
       transform: none;
       clip-path: inset(-10% calc(100% * 6 / 56) -10% -10%);
+    }
+  }
+
+  .cc-preview {
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--preview-height, 0px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: var(--library-space-8);
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    font-size: .875rem;
+    color: var(--text-2);
+  }
+  .cc-preview.selected { opacity: 1; visibility: visible; }
+  .cc-card.previewing > :not(.cc-preview, .cc-contacts) {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .cc-square {
+    height: min(72%, 14rem);
+    flex: none;
+    display: grid;
+    place-items: center;
+    position: relative;
+    aspect-ratio: 1;
+    background: var(--sticker-outline);
+    border-radius: var(--radius-media);
+    outline: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+  }
+  .cc-qr { width: 100%; }
+  .cc-logo {
+    position: absolute;
+    width: 17%;
+    padding: 2%;
+    box-sizing: border-box;
+    background: var(--sticker-outline);
+    border-radius: var(--radius);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .cc-preview, .cc-card > .cc-layer-text:not(.cc-contacts), .cc-figure {
+      transition: opacity 250ms ease-in-out, visibility 250ms, color 150ms ease;
     }
   }
 

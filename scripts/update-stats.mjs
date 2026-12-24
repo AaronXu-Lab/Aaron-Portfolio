@@ -1,6 +1,6 @@
 // 抓 GitHub stars 写进 src/data/stats.json；数字没变就不动文件（Actions 据此决定是否提交）。
 // 用法：node scripts/update-stats.mjs        （本地也能跑）
-// Figma 的 likes / users 不在这里：Figma 对非浏览器请求一律 403，只能手改 stats.json。
+// Figma 的 likes / users 不在这里：在本机运行 npm run sync:figma。
 // 抓取失败时不改文件、以非零码退出，页面继续用上一次的数字。
 
 import { readFile, writeFile } from 'node:fs/promises';
