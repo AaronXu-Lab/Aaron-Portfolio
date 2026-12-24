@@ -1,0 +1,1 @@
+const _="style-module__frame___myQsv",t="style-module__factGroup___R2WKQ",e="style-module__factRow___fyuMp",o="style-module__oneLine___-1l3f",s="style-module__facts___5vIsf",l="style-module__owner___VGzLz",c="style-module__status___Lz80O",n="style-module__muted___H2y6h",u={frame:_,factGroup:t,factRow:e,oneLine:o,facts:s,owner:l,status:c,muted:n};export{u as d};

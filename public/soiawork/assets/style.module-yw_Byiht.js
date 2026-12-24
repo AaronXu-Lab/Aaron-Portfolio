@@ -1,1 +1,0 @@
-const _="style-module__frame___myQsv",e="style-module__factsGrid___V7Lgm",t="style-module__wide___xoziH",s="style-module__oneLine___-1l3f",o="style-module__facts___5vIsf",d="style-module__owner___VGzLz",l="style-module__status___Lz80O",n="style-module__muted___H2y6h",m={frame:_,factsGrid:e,wide:t,oneLine:s,facts:o,owner:d,status:l,muted:n};export{m as d};

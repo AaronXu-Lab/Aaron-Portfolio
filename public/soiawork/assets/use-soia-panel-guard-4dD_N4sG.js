@@ -1,1 +1,0 @@
-import{C as i}from"./useToast-nAHff8_B.js";import{u as n}from"./base-_GWx813Z.js";const o=600,e=`(width < ${o}px)`;function r(){return window.matchMedia(e).matches}function l(){const{t}=n(),a=i();return()=>r()?(a.add({title:t("layout.index.soiaMobileUnavailable"),timeout:2500}),!1):!0}export{r as i,l as u};

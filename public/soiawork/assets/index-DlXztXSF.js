@@ -1,0 +1,1 @@
+import{j as t}from"./base-DOV8LuHv.js";import{c as e}from"./index-BpDcx3cB.js";const i="DropdownInline-module__trigger___45INO",s={trigger:i};function m({className:r,...o}){return t.jsx(e,{...o,size:"md",variant:"ghost",width:"auto",className:[s.trigger,r].filter(Boolean).join(" ")})}export{m as a};
