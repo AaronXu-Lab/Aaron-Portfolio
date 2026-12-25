@@ -76,6 +76,14 @@ import CanvasDesign from '../../components/skills/CanvasDesign.astro';
 
 > $aw-design-fake 给文件列表加一组演示数据，能切换空列表和加载失败，刷新后保留选择，并提供重置入口。
 
+### 五组件可点击原型 · [aw-dumb-designer](https://github.com/AaronXu-Lab/Design-Agent/tree/main/aw-dumb-designer)
+
+在 ADM（app-design-mock）里做早期评审时，我想先把各个功能都点一遍，看看入口有没有漏、要填哪些字段、操作完能看到什么结果。
+
+明确要求先搭骨架时，才用这个 Skill 做可点击的水平原型。新增或重做的部分只从 Button、Input、InputArea、SheetBasic 和 Divider 里选。跑通关键路径、标明哪些交互是模拟的、哪些还没实现，就先停在这里，暂不打磨视觉细节。
+
+> $aw-dumb-designer 先在 ADM 里搭个任务列表骨架。改完任务名，保存后列表显示新名字，取消后保留原名。
+
 ### UI 组件查找与移植 · [aw-find-and-port-ui-component](https://github.com/AaronXu-Lab/Design-Agent/tree/main/aw-find-and-port-ui-component)
 
 分 Find 和 Port 两步。先从 Base UI、Lobe UI 等来源查找具体组件，比较实现、依赖和许可证。选定后，再把组件移植到使用 Base UI 和 CSS Modules 的项目里。新增依赖或无法保留的交互需要提前确认。
