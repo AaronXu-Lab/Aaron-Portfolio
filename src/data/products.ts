@@ -328,4 +328,18 @@ export const tools: ToolEntry[] = [
     href: '/tools/mesh-gradient/',
     newTab: true,
   },
+  {
+    slug: 'motion-lab',
+    name: 'Motion Lab',
+    en: 'MOTION LAB',
+    description: '拖动贝塞尔曲线，组合预览位移、不透明度、缩放和圆角变化，一键复制曲线与时长。',
+    icon: '/tools/motion-lab/icon-192.png',
+    iconAlt: 'Motion Lab 图标',
+    pwa: true,
+    status: 'shipped',
+    tags: ['PWA', '动效设计', '离线可用'],
+    date: '2026.12',
+    href: '/tools/motion-lab/',
+    newTab: true,
+  },
 ];
