@@ -11,6 +11,14 @@ test('preview bounds cover steep skew and intermediate rotations', () => {
   assert.equal(rotated.height, rotated.width);
 });
 
+test('frame padding includes easing beyond either endpoint', () => {
+  for (const y of [1.25, -0.25]) {
+    const size = sceneSize({ x: -500, scale: 0 }, { x: 500, scale: 100 }, 64, [0, y, 1, y]);
+    assert.equal(size.width, 1580);
+    assert.equal(size.height, 80);
+  }
+});
+
 test('curve coordinates invert the vertical axis and preserve overshoot', () => {
   assert.equal(curvePath(presets.Ease), 'M0 100C25 90 25 0 100 0');
   assert.equal(curvePath([0, -0.25, 1, 1.25]), 'M0 100C0 125 100 -25 100 0');

@@ -15,18 +15,24 @@ export function clamp(value, min, max) {
 }
 
 // Bound the skewed square by its diagonal so rotations also fit mid-flight.
-export function sceneSize(start, end, side) {
-  const scale = Math.max(start.scale ?? 100, end.scale ?? 100) / 100;
+export function sceneSize(start, end, side, curve = presets.Linear) {
+  // The easing stays inside its control hull. Pad both ends around the fixed midpoint.
+  const overshoot = Math.max(0, -curve[1], -curve[3], curve[1] - 1, curve[3] - 1);
+  function distance(axis) {
+    return Math.abs((end[axis] ?? 0) - (start[axis] ?? 0));
+  }
+  const scale = (Math.max(start.scale ?? 100, end.scale ?? 100) + distance('scale') * overshoot) / 100;
   function extent(axis) {
-    const degrees = Math.max(Math.abs(start[axis] ?? 0), Math.abs(end[axis] ?? 0));
+    const peak = Math.max(Math.abs(start[axis] ?? 0), Math.abs(end[axis] ?? 0));
+    const degrees = Math.min(89, peak + distance(axis) * overshoot);
     return side * scale * (1 + Math.tan(degrees * Math.PI / 180));
   }
   const w = extent('skewX');
   const h = extent('skewY');
   const diagonal = start.rotate || end.rotate ? Math.hypot(w, h) : 0;
   return {
-    width: Math.abs((end.x ?? 0) - (start.x ?? 0)) + (diagonal || w),
-    height: Math.abs((end.y ?? 0) - (start.y ?? 0)) + (diagonal || h),
+    width: distance('x') * (1 + 2 * overshoot) + (diagonal || w),
+    height: distance('y') * (1 + 2 * overshoot) + (diagonal || h),
   };
 }
 
