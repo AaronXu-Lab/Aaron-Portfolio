@@ -155,7 +155,6 @@ function render() {
   });
   $('curve').setAttribute('d', curvePath(curve));
   $('area').setAttribute('d', curvePath(curve) + 'V100Z');
-  $('plot').classList.toggle('coincident', curve[0] === curve[2] && curve[1] === curve[3]);
   handles.forEach((handle, i) => {
     const x = curve[i*2] * 100;
     const y = 100 - curve[i*2+1] * 100;
@@ -163,20 +162,29 @@ function render() {
     handle.style.top = y + '%';
     $('line' + (i+1)).setAttribute('d', `M${i*100} ${100-i*100}L${x} ${y}`);
   });
+  splitHandles();
   play();
 }
 
-handles.forEach(handle => {
+// Clip the upper target at the midpoint, so its visible color and hit area agree.
+function splitHandles() {
+  const { width, height } = $('plot').getBoundingClientRect();
+  const dx = (curve[2] - curve[0]) * width;
+  const dy = (curve[1] - curve[3]) * height;
+  const horizontal = Math.abs(dx) >= Math.abs(dy);
+  const gap = horizontal ? dx : dy;
+  const insets = ['0', '0', '0', '0'];
+  const edge = horizontal ? (gap < 0 ? 1 : 3) : (gap < 0 ? 2 : 0);
+  insets[edge] = `max(0px, 50% - ${Math.abs(gap) / 2}px)`;
+  handles[1].style.clipPath = `inset(${insets.join(' ')})`;
+}
+new ResizeObserver(splitHandles).observe($('plot'));
+
+handles.forEach((handle, i) => {
   handle.onpointerdown = event => {
     if (!event.isPrimary || event.button !== 0) return;
     handle.setPointerCapture(event.pointerId);
     const rect = $('plot').getBoundingClientRect();
-    const localX = event.clientX - rect.left;
-    const localY = event.clientY - rect.top;
-    const distance = n => Math.hypot(localX - curve[n] * rect.width, localY - (1 - curve[n+1]) * rect.height);
-    const i = $('plot').classList.contains('coincident')
-      ? Number(localX >= curve[0] * rect.width)
-      : Number(distance(2) < distance(0));
     const [x, y] = curve.slice(i*2);
     handle.onpointermove = move => {
       if (move.pointerId !== event.pointerId) return;
