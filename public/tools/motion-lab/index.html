@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f6f8">
+  <title>Motion Lab · 动效实验室</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./js/app.js"></script>
+</head>
+<body>
+  <header>
+    <button id="install" hidden>
+      <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>安装应用
+    </button>
+    <h1><img src="./icon-192.png" alt="" width="32" height="32">Motion Lab</h1>
+    <button id="copy">
+      <svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg>复制参数
+    </button>
+  </header>
+  <main>
+    <section class="editor">
+      <div class="heading"><h2>动效曲线</h2><span id="name"></span></div>
+      <div id="chart">
+        <div id="plot">
+          <span class="top">1</span><span class="bottom">0</span><span class="end">1</span>
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <path class="diagonal" d="M0 100L100 0"/>
+            <path id="area"/>
+            <path id="line1"/><path id="line2"/>
+            <path id="curve"/>
+            <path class="points" d="M0 100h.01M100 0h.01"/>
+          </svg>
+          <div class="handle first"></div><div class="handle second"></div>
+        </div>
+      </div>
+      <div id="coords"></div>
+      <h3>常用预设</h3>
+      <div id="presets"></div>
+      <div class="duration">
+        <label for="duration">时长</label>
+        <input type="range" id="slider" min="1" max="10000" aria-label="时长滑块">
+        <div class="field"><input id="duration" type="number" min="1" max="10000"><span>ms</span></div>
+      </div>
+      <output id="params"></output>
+    </section>
+    <section class="preview">
+      <div class="heading">
+        <h2>实时预览</h2>
+        <button id="replay"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重播</button>
+      </div>
+      <div id="stage">
+        <div id="scene"><div id="ghost"></div><div id="shape"></div></div>
+        <div id="progress"></div>
+      </div>
+    </section>
+    <section class="settings">
+      <div class="row"><h2>动效属性</h2><span>起始值</span><span>结束值</span></div>
+      <div id="groups"></div>
+    </section>
+  </main>
+  <div id="notice" role="status"></div>
+</body>
+</html>

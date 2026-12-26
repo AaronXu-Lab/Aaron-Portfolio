@@ -1,0 +1,211 @@
+:root {
+  --bg: oklch(0.972 0.004 264);
+  --text: oklch(0.24 0.012 264);
+  --muted: oklch(0.46 0.012 264);
+  --border: oklch(0.9 0.005 264);
+  --accent: oklch(0.58 0.18 262);
+  --soft: oklch(0.975 0.016 262);
+  --orange: #e47032;
+  --mono: 'SF Mono', Consolas, monospace;
+  font: 14px/1.45 Inter, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+* { box-sizing: border-box }
+body, h1, h2, h3, input { margin: 0 }
+header, main { max-width: 1140px; margin: auto; padding: 0 32px }
+header, .heading, .duration, button, h1, .field, .row > label:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+header { display: grid; grid-template-columns: 1fr auto 1fr; height: 90px }
+h1 { grid-column: 2; letter-spacing: -1px; font-size: 24px }
+h1 img { border-radius: 9px }
+h2 { font-size: 18px; letter-spacing: -.4px }
+h3, .duration label { font-size: 14px; font-weight: 600 }
+button {
+  cursor: pointer;
+  font: inherit;
+  font-weight: 550;
+  color: inherit;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  padding: 0 14px;
+  background: white;
+  height: 40px;
+  justify-content: center;
+  touch-action: manipulation;
+}
+button[hidden] { display: none }
+button:hover { background: var(--soft); border-color: var(--accent) }
+button:active { transform: scale(.97) }
+button svg { width: 17px; height: 17px; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; fill: none }
+#install { justify-self: start }
+#copy { justify-self: end; background: var(--text); color: white; border: none }
+#copy:hover { background: var(--accent) }
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  grid-template-rows: auto 1fr;
+  gap: 18px;
+  padding-bottom: 32px;
+}
+section { background: white; padding: 22px 24px; border: 1px solid var(--border); border-radius: 18px }
+.editor { grid-row: span 2; display: flex; flex-direction: column; gap: 18px }
+.heading { justify-content: space-between; min-height: 32px }
+#name { font: 13px var(--mono); color: var(--accent) }
+#chart { position: relative; flex: 1; min-height: 320px; user-select: none }
+#plot {
+  position: absolute;
+  inset: 18% 5% 18% 6%;
+  background-image: linear-gradient(to right, var(--border) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border) 1px, transparent 1px);
+  background-size: 10% 10%;
+  box-shadow: 0 0 0 1px var(--border);
+}
+#plot span { position: absolute; font: 12px var(--mono); color: var(--muted); left: -22px }
+.top { top: -6px }
+.bottom, .end { bottom: -20px }
+#plot .end { left: 100% }
+#plot svg { width: 100%; height: 100%; overflow: visible }
+#plot path { vector-effect: non-scaling-stroke; fill: none; stroke-linecap: round }
+.diagonal { stroke: #b8becb; stroke-dasharray: 4 5 }
+#plot #area { fill: oklch(0.58 0.18 262 / .07) }
+#curve { stroke: var(--accent); stroke-width: 3 }
+.points { stroke: var(--text); stroke-width: 8 }
+#line1, #line2 { stroke-width: 1.6; stroke: var(--accent) }
+#line2 { stroke: var(--orange) }
+.handle {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  cursor: grab;
+  touch-action: none;
+  color: var(--accent);
+}
+.second { color: var(--orange) }
+.handle::before {
+  content: '';
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 3px solid white;
+  background: currentColor;
+  box-shadow: 0 1px 6px #16203940, 0 0 0 1px currentColor;
+}
+.handle:hover::before, .handle:active::before { outline: 7px solid color-mix(in srgb, currentColor 16%, transparent) }
+.handle:active { cursor: grabbing; z-index: 1 }
+#coords, #presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px }
+.field {
+  background: var(--bg);
+  border-radius: 7px;
+  padding: 0 10px;
+  font: 13px var(--mono);
+  color: var(--muted);
+  min-width: 0;
+}
+.field:hover { box-shadow: inset 0 0 0 1px var(--border) }
+.field:focus-within { outline: 2px solid var(--accent); background: white }
+.field:has(:invalid) { outline: 2px solid var(--orange) }
+input[type=number] {
+  appearance: textfield;
+  color: var(--text);
+  background: transparent;
+  font: 14px var(--mono);
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  outline: none;
+}
+input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { appearance: none }
+#coords .field { flex-direction: row-reverse; color: var(--accent); height: 40px }
+#coords .field:nth-child(n+3) { color: var(--orange) }
+#presets { grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: -7px }
+#presets button { flex-direction: column; height: 70px; font-size: 12px; padding: 0; gap: 6px }
+#presets svg { width: 24px; height: 24px; stroke-width: 8 }
+button[aria-pressed=true] { background: var(--soft); color: var(--accent); border-color: currentColor }
+.duration { gap: 16px }
+.duration .field { width: 96px }
+#slider { flex: 1; min-width: 0; cursor: pointer; accent-color: var(--accent); height: 36px }
+output { border-top: 1px solid var(--border); padding-top: 18px; font: 13px/1.6 var(--mono); overflow-wrap: anywhere; user-select: all }
+.preview { padding-bottom: 18px }
+#replay { height: 34px; font-size: 13px; padding: 0 10px }
+#stage {
+  margin-top: 14px;
+  height: 186px;
+  background: radial-gradient(circle, #d2d9e7 1px, transparent 1.2px) center / 16px 16px var(--soft);
+  border-radius: 10px;
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+#scene { display: grid }
+#shape, #ghost { grid-area: 1/1; width: 64px; height: 64px }
+#shape { background: var(--accent); box-shadow: inset 0 -4px 8px #00328220, 0 8px 18px #174cb51a }
+#ghost { border: 1.5px dashed var(--accent); background: #356ade0a }
+#progress { position: absolute; inset: auto 0 0; height: 3px; background: var(--accent); transform-origin: left; transform: scaleX(0) }
+.row { display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: 10px; align-items: center }
+.row > span { font-size: 12px; color: var(--muted); padding-left: 10px }
+.group { padding-top: 10px; margin-top: 10px; border-top: 1px solid var(--border) }
+.group .row + .row { margin-top: 6px }
+.row > label:first-child { gap: 10px; font-weight: 500 }
+.row > label:has(input[type=checkbox]) { cursor: pointer; min-height: 34px }
+.row + .row > label:first-child { padding-left: 42px }
+input[type=checkbox] {
+  appearance: none;
+  width: 32px;
+  height: 19px;
+  flex: none;
+  cursor: pointer;
+  background: #b6bdca;
+  border-radius: 20px;
+  padding: 3px;
+}
+input[type=checkbox]::after { content: ''; display: block; width: 13px; height: 13px; border-radius: 50%; background: white }
+input[type=checkbox]:checked { background: var(--accent) }
+input[type=checkbox]:checked::after { transform: translateX(13px) }
+input[type=checkbox]:hover { filter: brightness(.94) }
+input[type=checkbox]:active { filter: brightness(.85) }
+.field:has(:disabled) { opacity: .53 }
+#notice:not(:empty) { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--text); color: white; padding: 12px 18px; border-radius: 12px; width: max-content; max-width: 90vw; z-index: 3 }
+@media (max-width: 960px) {
+  header, main { padding-inline: 14px }
+  section { padding: 16px }
+  .field { padding: 0 6px; gap: 4px }
+}
+@media (max-width: 800px) {
+  header, main { max-width: 580px }
+  header { height: 68px }
+  h1 { font-size: 18px; gap: 5px }
+  h1 img { width: 24px; height: 24px; border-radius: 6px }
+  header button { padding: 0 8px; font-size: 12px; gap: 4px }
+  main { grid-template-columns: minmax(0, 1fr); gap: 12px }
+  .preview { grid-row: 1; position: sticky; top: 0; z-index: 2; padding: 10px 14px 12px }
+  #stage { height: clamp(100px, 16vh, 160px); margin-top: 8px }
+  #chart { min-height: 270px }
+  .editor { gap: 14px }
+  #coords, #presets, .row { gap: 5px }
+  #coords .field { flex-direction: column-reverse; height: 56px; gap: 0; font-size: 11px }
+  #coords input { text-align: center; height: 26px }
+  input[type=number] { font-size: 16px; height: 40px; scroll-margin-top: 240px }
+  #presets button { font-size: 11px; line-height: 1.1 }
+  .row { grid-template-columns: minmax(116px, 1.4fr) 1fr 1fr; font-size: 12px }
+  .row > label:first-child { gap: 4px }
+  .row + .row > label:first-child { padding-left: 36px }
+}
+@media (max-width: 380px) {
+  header button svg { display: none }
+  section { padding: 12px }
+  header, main { padding-inline: 8px }
+  .row .field { font-size: 10px }
+}
+@media (max-height: 520px) {
+  .preview { position: static }
+}
