@@ -155,6 +155,7 @@ function render() {
   });
   $('curve').setAttribute('d', curvePath(curve));
   $('area').setAttribute('d', curvePath(curve) + 'V100Z');
+  $('plot').classList.toggle('coincident', curve[0] === curve[2] && curve[1] === curve[3]);
   handles.forEach((handle, i) => {
     const x = curve[i*2] * 100;
     const y = 100 - curve[i*2+1] * 100;
@@ -165,11 +166,17 @@ function render() {
   play();
 }
 
-handles.forEach((handle, i) => {
+handles.forEach(handle => {
   handle.onpointerdown = event => {
     if (!event.isPrimary || event.button !== 0) return;
     handle.setPointerCapture(event.pointerId);
     const rect = $('plot').getBoundingClientRect();
+    const localX = event.clientX - rect.left;
+    const localY = event.clientY - rect.top;
+    const distance = n => Math.hypot(localX - curve[n] * rect.width, localY - (1 - curve[n+1]) * rect.height);
+    const i = $('plot').classList.contains('coincident')
+      ? Number(localX >= curve[0] * rect.width)
+      : Number(distance(2) < distance(0));
     const [x, y] = curve.slice(i*2);
     handle.onpointermove = move => {
       if (move.pointerId !== event.pointerId) return;

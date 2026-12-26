@@ -88,6 +88,7 @@ section { background: white; padding: 22px 24px; border: 1px solid var(--border)
   color: var(--accent);
 }
 .second { color: var(--orange) }
+.coincident .second { clip-path: inset(0 0 0 50%) }
 .handle::before {
   content: '';
   width: 13px;
