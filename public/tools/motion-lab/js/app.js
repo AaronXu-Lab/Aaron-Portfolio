@@ -7,16 +7,14 @@ const curve = [...presets.Ease];
 let duration = 600;
 
 function bindNumber(input, initial, update) {
-  let last = initial;
-  input.value = last;
-  input.onfocus = () => { last = input.valueAsNumber; };
+  input.defaultValue = initial;
   input.oninput = () => {
     if (!input.validity.valid || !input.value) return;
-    last = input.valueAsNumber;
-    update(last);
+    input.defaultValue = input.value;
+    update(input.valueAsNumber);
   };
   input.onchange = input.onblur = () => {
-    if (!input.value) input.value = last;
+    if (!input.value) input.value = input.defaultValue;
     if (!input.validity.valid) {
       input.value = clamp(input.valueAsNumber, +input.min, +input.max);
       if (input.step !== 'any') input.value = Math.round(input.valueAsNumber);
@@ -128,7 +126,7 @@ const coords = curve.map((value, i) => {
   const axis = ['X1', 'Y1', 'X2', 'Y2'][i];
   const box = field(axis, axis, i % 2 ? -0.25 : 0, i % 2 ? 1.25 : 1, value, n => {
     curve[i] = n;
-    render();
+    render(i);
   });
   $('coords').append(box);
   return box.firstChild;
@@ -144,14 +142,15 @@ for (const [label, points] of Object.entries(presets)) {
   $('presets').append(button);
 }
 
-function render() {
+function render(editingIndex) {
   const preset = Object.keys(presets).find(key => presets[key].every((n, i) => n === curve[i]));
   $('name').textContent = preset || '自定义';
   for (const button of $('presets').children) {
     button.setAttribute('aria-pressed', button.textContent === preset);
   }
   coords.forEach((input, i) => {
-    if (document.activeElement !== input) input.value = curve[i];
+    // A touch drag can leave the number field focused. Preserve only direct typing.
+    if (i !== editingIndex) input.value = input.defaultValue = curve[i];
   });
   $('curve').setAttribute('d', curvePath(curve));
   $('area').setAttribute('d', curvePath(curve) + 'V100Z');

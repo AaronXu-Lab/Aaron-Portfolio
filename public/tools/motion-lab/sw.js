@@ -1,5 +1,5 @@
 const prefix = 'motion-lab-';
-const cacheName = prefix + 'v4';
+const cacheName = prefix + 'v5';
 const assets = [
   './', './style.css', './js/app.js', './js/core.js',
   './manifest.webmanifest', './icon-192.png', './icon-512.png',
