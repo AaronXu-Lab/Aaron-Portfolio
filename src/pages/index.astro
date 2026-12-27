@@ -257,7 +257,7 @@ const badgeTone = { dark: 'badge-dark', accent: 'badge-accent' } as const;
                 aria-label={`阅读案例：${w.title.join('')}`}
                 {...(w.newTab ? ext : {})}
               >
-                <MediaSlot label={w.media.label} ratio="4 / 3" src={w.media.homeSrc ?? w.media.src} />
+                <MediaSlot label={w.media.label} ratio="4 / 3" src={w.media.src} />
               </a>
               <div class="work-text">
                 <span class="work-kicker">{w.kicker}</span>
