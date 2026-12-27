@@ -2,7 +2,7 @@
  * 首页 MasterGo Importer 统计数字的唯一入口（首屏证据卡 + 「大产品」主推卡）。
  * 数据在同目录 stats.json：
  * - github.stars 由 GitHub Actions（.github/workflows/update-stats.yml）每天抓取，变了才提交；
- * - figma.likes / figma.users 由 npm run sync:figma 在部署前同步，数值变化时更新 updatedAt。
+ * - figma.likes / figma.users 由 npm run sync:figma 在部署前同步（24 小时内不重复拉取），数值变化时更新 updatedAt。
  */
 import data from './stats.json';
 

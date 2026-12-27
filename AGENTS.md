@@ -34,7 +34,7 @@ Aaron Xu,UX Engineer 的作品集 + 站内博客 + Skill / 产品集。Astro 5 �
 ## 常用命令
 
 ```bash
-npm run sync:figma   # 生产部署前同步 Figma 统计，需本机 Chrome
+npm run sync:figma   # 生产部署前同步 Figma 统计，需本机 Chrome；24 小时内拉取过会自动跳过
 npm run dev          # http://localhost:4321
 npm run build        # 必须零错误才算完成
 npm run test:flypy   # flypy 逻辑核测试（node:test,跑 tests/flypy-core.test.mjs）;单测某条用 node --test --test-name-pattern '<名>' tests/flypy-core.test.mjs
@@ -54,9 +54,9 @@ macOS 下双击仓库根目录的 `新建文章.command` 等价于 `npm run new`
 
 ## 部署
 
-**每次生产部署前核对 Figma 数据**。推送或合并到 `main`、手动部署或重新部署前，按以下步骤操作。
+**生产部署前核对 Figma 数据，24 小时内不重复拉取**。推送或合并到 `main`、手动部署或重新部署前，按以下步骤操作。
 
-1. 在仓库根目录运行 `npm run sync:figma`。无头 Chrome 实测返回 403。脚本用本机 Chrome 临时会话（`--start-minimized`）打开 `src/data/stats.json` 的 `figma.plugin`，读取 MasterGo Importer 的点赞数和用户数后自动关闭。成功即完成核对，不再重复打开插件页。此命令仅在本地发布前执行，Cloudflare 构建环境没有 Chrome。
+1. 在仓库根目录运行 `npm run sync:figma`。距上次成功拉取不到 24 小时，脚本会直接跳过、不打开 Chrome，这也算完成核对，继续部署即可；确实需要最新数据时用 `npm run sync:figma -- --force`。无头 Chrome 实测返回 403。脚本用本机 Chrome 临时会话（`--start-minimized`）打开 `src/data/stats.json` 的 `figma.plugin`，读取 MasterGo Importer 的点赞数和用户数后自动关闭。成功即完成核对，不再重复打开插件页。此命令仅在本地发布前执行，Cloudflare 构建环境没有 Chrome。
 2. 如果命令失败（缺少 Chrome、403、页面超时或统计行变化），用 Codex 内置浏览器（`iab`）打开同一链接。在 `tab.playwright.domSnapshot()` 或截图中核对标题下的 `N likes` 和 `N users`，手动同步。仍无法读取时请用户确认缺失的数据。缩写按页面精度换算（如 `2k` 记为 2000）。
 3. 仅在 `figma.likes` 或 `figma.users` 变化时更新数值和 `figma.updatedAt`，否则保留原日期。运行 `npm run build`，将统计变化一起提交发布。
 

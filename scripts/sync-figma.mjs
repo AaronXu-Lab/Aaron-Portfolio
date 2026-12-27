@@ -1,7 +1,22 @@
-import { readFile, writeFile } from 'node:fs/promises';
+// 用法：npm run sync:figma             （24 小时内成功拉取过就跳过，不打开 Chrome）
+//       npm run sync:figma -- --force  （忽略间隔，立即拉取）
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 
 const file = new URL('../src/data/stats.json', import.meta.url);
+// 上次成功拉取的时间只留在本机、不进仓库：stats.json 的 updatedAt 只在数值变化时更新，不能用来判断间隔。
+const stamp = new URL('../node_modules/.cache/figma-sync.json', import.meta.url);
+const INTERVAL_HOURS = 24;
+
+/** 距上次成功拉取多少小时；没有记录、记录损坏或时间在未来时视为需要拉取。 */
+async function hoursSinceCheck() {
+  try {
+    const hours = (Date.now() - Date.parse(JSON.parse(await readFile(stamp, 'utf8')).checkedAt)) / 3_600_000;
+    return hours >= 0 ? hours : Infinity;
+  } catch {
+    return Infinity;
+  }
+}
 
 function count(value) {
   const match = /^(\d+(?:,\d{3})*(?:\.\d+)?)(k?)$/i.exec(value);
@@ -32,6 +47,12 @@ async function fetchStats(url) {
   }
 }
 
+const elapsed = process.argv.includes('--force') ? Infinity : await hoursSinceCheck();
+if (elapsed < INTERVAL_HOURS) {
+  console.log(`Figma · ${elapsed.toFixed(1)} 小时前已拉取，${INTERVAL_HOURS} 小时内不再重复（需要立即拉取加 -- --force）`);
+  process.exit();
+}
+
 try {
   const { figma } = JSON.parse(await readFile(file, 'utf8'));
   const latest = await fetchStats(figma.plugin);
@@ -42,6 +63,8 @@ try {
     Object.assign(data.figma, latest, { updatedAt });
     await writeFile(file, JSON.stringify(data, null, 2) + '\n');
   }
+  await mkdir(new URL('.', stamp), { recursive: true });
+  await writeFile(stamp, JSON.stringify({ checkedAt: new Date().toISOString() }) + '\n');
   console.log(`Figma · ${latest.likes} likes · ${latest.users} users · ${changed ? '已更新' : '无变化'}`);
 } catch (error) {
   console.error('Figma 同步失败，请按 AGENTS.md 用浏览器核对。', error.message);
