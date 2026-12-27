@@ -1,4 +1,5 @@
 ---
+import SoiaContextDemo from './SoiaContextDemo.astro';
 import SoiaMenuDemo from './SoiaMenuDemo.astro';
 import Icon from './Icon.astro';
 import MediaSlot from './MediaSlot.astro';
@@ -11,8 +12,6 @@ const rules = [
   ["交互语言", "🧩 按场景处理", "缓动曲线、时长梯度等通过 Token 统一约束。转场、元素编排、拖拽、快捷键等则结合具体场景制定相应的交互规范。"],
   ["内容与文案", "🛠️ 单独 Skill", "与具体组件、设计范式相关的文案规范保留在设计系统中。通用的排版、用词及格式规范则独立为 Skill，其中部分规则通过脚本直接校验。"],
 ];
-
-const fullLoadParts = '设计原则 · 视觉基础 · 组件与用法 · 设计范式 · 交互语言 · 内容与文案';
 ---
 
 <!--
@@ -71,50 +70,7 @@ const fullLoadParts = '设计原则 · 视觉基础 · 组件与用法 · 设计
         <aside class="note reveal"><Icon name="book-open-text" size={18} /><p><a href="https://www.atlassian.com/blog/how-we-build/atlassians-design-md-is-here-what-we-learned-testing-portable-design-context-in-practice">Atlassian 的这篇文章</a>也提到了类似的问题。在他们的测试中，同样的任务，使用 DESIGN.md 比使用自家的 MCP 平均多消耗了约 92% 的 Token。</p></aside>
         <p class="lead conclusion reveal">因此，我最终选择让 AI 通过 MCP 读取设计系统，核心是“按需加载上下文”。</p>
 
-        <figure class="diagram reveal">
-          <svg class="ctx ctx-wide" viewBox="0 0 780 178" role="img" aria-labelledby="ctx-title-wide">
-            <title id="ctx-title-wide">设计规范的两种加载方式。DESIGN.md 每轮会话都整份加载，仅设计规范就占 50K 上下文；MCP 只读取当前任务相关的组件文档，比如 Menu 与 Menu Organization。</title>
-            <g class="ctx-step">
-              <text class="label" x="0" y="18">DESIGN.md<tspan class="sub" dx="10">整份加载</tspan><tspan class="note-t" dx="12">50K，每轮常驻</tspan></text>
-              <rect class="full" x="0.5" y="32.5" width="779" height="40" rx="8" />
-              <text class="in" x="18" y="57">{fullLoadParts} …</text>
-            </g>
-            <g class="ctx-step">
-              <text class="label" x="0" y="122">MCP<tspan class="sub" dx="10">按需加载</tspan><tspan class="note-t" dx="12">只读与当前需求相关的部分</tspan></text>
-              <rect class="track" x="0.5" y="136.5" width="779" height="40" rx="8" />
-            </g>
-            <g class="ctx-step">
-              <rect class="full" x="6.5" y="142.5" width="76" height="28" rx="5" />
-              <text class="in" x="44.5" y="161" text-anchor="middle">Menu</text>
-            </g>
-            <g class="ctx-step">
-              <rect class="full" x="88.5" y="142.5" width="158" height="28" rx="5" />
-              <text class="in" x="167.5" y="161" text-anchor="middle">Menu Organization</text>
-            </g>
-          </svg>
-          <svg class="ctx ctx-narrow" viewBox="0 0 340 192" role="img" aria-labelledby="ctx-title-narrow">
-            <title id="ctx-title-narrow">设计规范的两种加载方式。DESIGN.md 每轮会话都整份加载，仅设计规范就占 50K 上下文；MCP 只读取当前任务相关的组件文档，比如 Menu 与 Menu Organization。</title>
-            <g class="ctx-step">
-              <text class="label" x="0" y="16">DESIGN.md<tspan class="sub" dx="8">整份加载</tspan></text>
-              <text class="note-t" x="0" y="38">50K，每轮常驻</text>
-              <rect class="full" x="0.5" y="50.5" width="339" height="36" rx="8" />
-              <text class="in" x="14" y="73">设计原则 · 视觉基础 · 组件 …</text>
-              <text class="label" x="0" y="120">MCP<tspan class="sub" dx="8">按需加载</tspan></text>
-            </g>
-            <g class="ctx-step">
-              <text class="note-t" x="0" y="142">只读与当前需求相关的部分</text>
-              <rect class="track" x="0.5" y="154.5" width="339" height="36" rx="8" />
-            </g>
-            <g class="ctx-step">
-              <rect class="full" x="5.5" y="159.5" width="62" height="26" rx="5" />
-              <text class="in" x="36.5" y="177" text-anchor="middle">Menu</text>
-            </g>
-            <g class="ctx-step">
-              <rect class="full" x="72.5" y="159.5" width="146" height="26" rx="5" />
-              <text class="in" x="145.5" y="177" text-anchor="middle">Menu Organization</text>
-            </g>
-          </svg>
-        </figure>
+        <SoiaContextDemo />
         <aside class="note reveal"><Icon name="book-open-text" size={18} /><p>若想进一步了解技术选型，请阅读<a href="/blog/对于-ai-时代设计系统的技术选型/" target="_blank" rel="noopener noreferrer">《对于 AI 时代设计系统的技术选型》</a></p></aside>
 
         <p class="reveal">基于设计系统的常规构成，这是我的处理方式：</p>
@@ -340,8 +296,8 @@ const fullLoadParts = '设计原则 · 视觉基础 · 组件与用法 · 设计
   /* ---------- 正文 ---------- */
   p + p, .body > div > p + p { margin-top: var(--library-space-12); }
   .body > * + * { margin-top: var(--library-space-12); }
-  .body > :is(.pull, .costs, .note, .conclusion, .diagram, table, .request, .inline, ul) { margin-top: var(--block); }
-  .body > :is(.pull, .costs, .note, .conclusion, .diagram, table, .request, .inline) + * { margin-top: var(--block); }
+  .body > :is(.pull, .costs, .note, .conclusion, :global(.load-demo), table, .request, .inline, ul) { margin-top: var(--block); }
+  .body > :is(.pull, .costs, .note, .conclusion, :global(.load-demo), table, .request, .inline) + * { margin-top: var(--block); }
   .lead { color: var(--text-2); }
   .conclusion { color: var(--text); font-weight: 500; }
   p a, .note a { color: var(--accent-strong); text-underline-offset: .2em; }
@@ -405,38 +361,6 @@ const fullLoadParts = '设计原则 · 视觉基础 · 组件与用法 · 设计
   .figure:active, .figure:focus-visible { outline: 2px solid var(--accent); }
   figcaption { margin-top: var(--library-space-12); font-size: 14px; text-align: center; color: var(--text-3); }
 
-  /* 上下文加载示意（内联 SVG，颜色取 token，跟随深浅色） */
-  /* 底色与 SoiaMenuDemo 的蓝底一致，与上下的白色引用卡片区分 */
-  .diagram {
-    padding: var(--space);
-    background: color-mix(in oklch, var(--surface-accent) 75%, var(--border));
-    border: 1px solid var(--border);
-    border-radius: var(--radius-card);
-  }
-  .ctx { display: block; width: 100%; height: auto; overflow: visible; }
-  .ctx-narrow { display: none; }
-  .ctx text { font-family: var(--font-sans); }
-  .ctx .label { font: 600 13px var(--font-mono); fill: var(--text); }
-  .ctx .sub { font: 500 14px var(--font-sans); fill: var(--text-2); }
-  .ctx .note-t { font: 400 13px var(--font-sans); fill: var(--text-2); }
-  .ctx .in { font: 12px var(--font-mono); fill: var(--accent-deep); }
-  .ctx .full { fill: var(--surface); stroke: var(--accent-border); }
-  .ctx .track { fill: none; stroke: var(--accent-border); stroke-dasharray: 4 4; }
-
-  @media (prefers-reduced-motion: no-preference) {
-    :global(html:not([data-qa])) .diagram.in .ctx-step {
-      animation: context-enter 320ms var(--ease-out) backwards;
-      animation-delay: var(--enter-at, 100ms);
-    }
-    .ctx-step:nth-of-type(2) { --enter-at: 220ms; }
-    .ctx-step:nth-of-type(3) { --enter-at: 340ms; }
-    .ctx-step:nth-of-type(4) { --enter-at: 440ms; }
-    @keyframes context-enter {
-      from { opacity: 0; transform: translateY(calc(var(--library-space-8) / 2)); }
-      to { opacity: 1; transform: none; }
-    }
-  }
-
   .outcome { padding-top: var(--block); border-top: 1px solid var(--border); color: var(--text); }
 
   /* ---------- 宽屏：左栏标题 + 右栏正文 ---------- */
@@ -450,8 +374,6 @@ const fullLoadParts = '设计原则 · 视觉基础 · 组件与用法 · 设计
   }
   @media (max-width: 680px) {
     .chapter { --space: var(--library-space-16); --block: var(--library-space-20); }
-    .ctx-wide { display: none; }
-    .ctx-narrow { display: block; }
     table, tbody { display: block; }
     thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
     tbody tr { display: grid; grid-template-columns: 1fr auto; gap: var(--library-space-8); padding-block: var(--space); border-bottom: 1px solid var(--border); }

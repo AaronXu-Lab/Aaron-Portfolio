@@ -1,0 +1,167 @@
+---
+import Icon from './Icon.astro';
+
+// 规范的具体构成在下文表格里才揭晓，这里只画文件，不写内容；右侧只有命中的两篇会显出名字
+const docs = ['', 'Menu', 'Menu Organization', '', ''];
+const hits = docs.filter(Boolean);
+---
+<!-- 默认就是播放完的画面：没有脚本、?qa 或减少动态效果时直接看到结果 -->
+<figure class="load-demo reveal" data-load-demo role="img"
+  aria-label="DESIGN.md 把整份规范放进 AI 的上下文，占用 50K 且每轮常驻；MCP 只查找并读取相关的 Menu 与 Menu Organization 两篇文档，其余位置空着。">
+  <div class="stage" aria-hidden="true">
+    <div class="lane whole">
+      <p class="name"><b>DESIGN.md</b>全量加载</p>
+      <div class="source"><div class="file"><Icon name="file-text" size={16} />50K</div></div>
+      <span class="arrow"><Icon name="caret-right" size={16} /></span>
+      <div class="context">
+        <div class="loaded"><div class="file"><Icon name="file-text" size={16} />50K</div></div>
+      </div>
+      <p class="result">整份进入上下文，<b>每轮常驻</b></p>
+    </div>
+    <div class="lane picked">
+      <p class="name"><b>MCP</b>按需加载</p>
+      <ul class="source">{docs.map((d, i) => <li class:list={{ hit: d }} style={`--i:${i}`}><Icon name="file-text" size={16} />{d && <span>{d}</span>}</li>)}</ul>
+      <span class="arrow"><Icon name="caret-right" size={16} /></span>
+      <div class="context">
+        <ul class="loaded">{docs.map((d) => d ? <li style={`--n:${hits.indexOf(d)}`}><Icon name="file-text" size={16} />{d}</li> : <li class="none"></li>)}</ul>
+      </div>
+      <p class="result">上下文里只有<b>相关的 2 篇</b></p>
+    </div>
+  </div>
+</figure>
+
+<script>
+  const demo = document.querySelector<HTMLElement>('[data-load-demo]');
+  if (demo && !document.documentElement.hasAttribute('data-qa')) {
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    // 阶段与停留时长：空 → 整份搬入 / 逐篇查找 → 取出命中的两篇 → 看结果 → 淡出
+    const phases: [string, number][] = [
+      ['idle', 450], ['load', 700], ['pick', 700], ['done', 2600], ['out', 400],
+    ];
+    let visible = false;
+    let timer = 0;
+
+    function play(step: number) {
+      const [phase, duration] = phases[step];
+      demo!.dataset.phase = phase;
+      timer = window.setTimeout(() => play((step + 1) % phases.length), duration);
+    }
+    function sync() {
+      clearTimeout(timer);
+      if (motion.matches) delete demo!.dataset.phase;
+      else if (visible && !document.hidden) play(0);
+      else demo!.dataset.phase = 'idle';
+    }
+    new IntersectionObserver(([entry]) => {
+      const next = entry.intersectionRatio >= 0.35;
+      if (next === visible) return;
+      visible = next;
+      sync();
+    }, { threshold: [0, 0.35] }).observe(demo);
+    motion.addEventListener('change', sync);
+    document.addEventListener('visibilitychange', sync);
+    sync();
+  }
+</script>
+
+<style>
+  /* 只用弱描边圈出范围，不加底色；浅蓝只表示「已经进入上下文」 */
+  .load-demo {
+    container-type: inline-size;
+    margin: var(--block) 0 0;
+    padding: var(--space);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.4;
+    user-select: none;
+  }
+  p, ul { margin: 0; padding: 0; }
+  li { list-style: none; }
+  .stage { display: grid; grid-template-columns: 1fr 1fr; gap: var(--library-space-24) var(--library-space-32); }
+
+  .lane {
+    --row: 26px;
+    --gap: 4px;
+    --between: var(--library-space-20);
+    display: grid; grid-template-columns: minmax(0, 1fr) var(--between) minmax(0, 1fr);
+  }
+  .name { grid-column: 1 / -1; margin-bottom: var(--library-space-12); font-size: 14px; font-weight: 500; color: var(--text-2); }
+  .name b { margin-right: var(--library-space-8); font: 600 14px var(--font-mono); color: var(--text); }
+
+  .source, .loaded { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: var(--row); gap: var(--gap); }
+  .source { grid-column: 1; padding-block: var(--gap); }
+  .whole :is(.source, .loaded) { grid-auto-rows: calc(var(--row) * 5 + var(--gap) * 4); }
+  .source > *, .loaded > * {
+    display: flex; align-items: center;
+    padding-inline: var(--library-space-8);
+    border: 1px solid var(--border); border-radius: var(--radius-lg);
+    background: var(--surface); color: var(--text-3);
+    font-size: 12px; white-space: nowrap;
+  }
+  .file { justify-content: center; gap: 6px; }
+  li { gap: 4px; }
+  li :global(svg) { flex: none; }
+
+  .arrow { display: grid; place-items: center; color: var(--text-3); }
+  .context {
+    position: relative; grid-column: 3; padding: var(--gap);
+    border-radius: calc(var(--radius-lg) + var(--gap));
+    outline: 1px solid var(--accent-border);
+  }
+  .loaded { position: relative; z-index: 1; }
+  .loaded > * { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); border-color: var(--accent-border); color: var(--accent-deep); font-weight: 500; }
+  .loaded .none { visibility: hidden; }
+  .source .hit { border-color: var(--accent-border); color: var(--accent-deep); font-weight: 500; }
+
+  .result { grid-column: 1 / -1; margin-top: var(--library-space-12); color: var(--text-2); text-align: right; }
+  .result b { font-weight: 600; color: var(--text); }
+
+  /* 没命中的文档退到后面 */
+  .source li:not(.hit) { opacity: 0.55; }
+
+  /* ---------- 动效：data-phase 只在允许动态效果时由脚本写入 ---------- */
+  /* 所有状态色都渐变，阶段之间不跳变 */
+  [data-phase] :is(.source li, .source li span, .context, .arrow) {
+    transition: border-color 280ms, outline-color 280ms, background-color 280ms, color 280ms, opacity 280ms, transform 280ms var(--ease-out);
+  }
+  :is([data-phase='idle'], [data-phase='load'], [data-phase='out']) .source li { opacity: 1; }
+  :is([data-phase='idle'], [data-phase='out']) .source .hit { border-color: var(--border); color: var(--text-3); }
+  :is([data-phase='idle'], [data-phase='out']) .source .hit span { opacity: 0; transform: translateX(-4px); }
+
+  /* 上下文框收到内容时才亮起，箭头在搬运时轻推一下 */
+  :is([data-phase='idle'], [data-phase='out']) .context, [data-phase='load'] .picked .context { outline-color: var(--border-strong); }
+  :is([data-phase='load'] .whole, [data-phase='pick'] .picked) .arrow { color: var(--accent); transform: translateX(3px); }
+
+  /* 搬运：在原位浮现，平移到右侧上下文，缓缓停下 */
+  .loaded { --home: calc(-100% - var(--between) - var(--gap)); }
+  [data-phase='idle'] .whole .loaded,
+  :is([data-phase='idle'], [data-phase='load']) .picked .loaded li { opacity: 0; transform: translateX(var(--home)); }
+  :is([data-phase='load'], [data-phase='pick']) .whole .loaded { transition: transform 820ms cubic-bezier(0.6, 0, 0.2, 1), opacity 220ms ease-out; }
+  [data-phase='pick'] .picked .loaded li {
+    transition: transform 560ms cubic-bezier(0.5, 0, 0.2, 1), opacity 180ms ease-out;
+    transition-delay: calc(var(--n, 0) * 90ms);
+  }
+  [data-phase='out'] .loaded { opacity: 0; transition: opacity 320ms ease-in; }
+
+  /* 查找：逐篇扫过，命中的显出名字 */
+  [data-phase='load'] .picked .source :is(li, span) { transition-delay: calc(var(--i, 0) * 80ms); }
+  [data-phase='load'] .picked .source li { animation: scan 360ms ease-in-out calc(var(--i) * 80ms); }
+  @keyframes scan { 45% { border-color: var(--accent-border); background: var(--surface-accent); } }
+
+  @container (max-width: 690px) {
+    .stage { grid-template-columns: minmax(0, 1fr); }
+  }
+  @container (max-width: 360px) {
+    .lane { --between: var(--library-space-16); }
+    .picked li { padding-inline: 6px; font-size: 11px; }
+  }
+  @container (max-width: 295px) {
+    .picked li { padding-inline: 4px; font-size: 10px; }
+    .picked :is(.hit, .loaded li) :global(svg) { display: none; }
+  }
+  @media (max-width: 680px) {
+    .load-demo { padding: var(--library-space-12); }
+  }
+</style>
