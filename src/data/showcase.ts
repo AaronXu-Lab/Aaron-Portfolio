@@ -21,7 +21,7 @@ export interface WorkEntry {
   href: string;
   keepTitleBreak?: boolean;
   newTab?: boolean;
-  media: { label: string; src?: string };
+  media: { label: string; src?: string; homeSrc?: string };
 }
 
 export const works: WorkEntry[] = [
@@ -32,7 +32,7 @@ export const works: WorkEntry[] = [
     desc: shuyaWork.summary,
     tags: shuyaWork.tags,
     href: `/work/${shuyaWork.slug}/`,
-    media: shuyaWork.media,
+    media: { ...shuyaWork.media, homeSrc: '/media/soia-work-case/home-cover.webp' },
   },
   {
     kicker: 'Followup.AI',
