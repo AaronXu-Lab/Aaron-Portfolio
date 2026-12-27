@@ -1,0 +1,42 @@
+---
+/**
+ * 文章正文：把 Markdown 里的占位符 <div data-post-figure="名称"></div>
+ * 换成 src/post-figures/名称.html。名称写错时构建直接报错。
+ * 正文里的 [AaronUI](…/aaronui) 链接会换成案例页同款的入口样式（图标 + 虚线下划线 + 箭头），
+ * 悬停或键盘聚焦时弹出网站首页截图。
+ */
+import arrowUpRight from '@phosphor-icons/core/assets/regular/arrow-up-right.svg?raw';
+import '../styles/post-figures.css';
+
+const figures = import.meta.glob<string>('../post-figures/*.html', { query: '?raw', import: 'default', eager: true });
+const body = (await Astro.slots.render('default')) ?? '';
+const html = body.replace(/<div data-post-figure="([^"]+)"><\/div>/g, (_: string, name: string) => {
+  const figure = figures[`../post-figures/${name}.html`];
+  if (!figure) throw new Error(`文章引用了不存在的插图：${name}`);
+  return figure;
+}).replace(/<a href="(https:\/\/www\.xuweinan\.com\/aaronui\/?)">AaronUI<\/a>/g, (_: string, href: string) =>
+  `<a class="post-entry" href="${href}" target="_blank" rel="noopener noreferrer"><img class="logo" src="/media/soia-work-case/logos/aaronui.svg" width="20" height="20" alt="" /><span class="label">AaronUI</span>${arrowUpRight}` +
+  `<span class="post-preview" aria-hidden="true"><img class="on-light" src="/media/soia-work-case/aaronui-home-light.webp" width="960" height="600" alt="" /><img class="on-dark" src="/media/soia-work-case/aaronui-home-dark.webp" width="960" height="600" alt="" /></span></a>`
+);
+---
+
+<Fragment set:html={html} />
+
+<script>
+  // 预览卡片：左右不超出屏幕，上方放不下时翻到下方
+  document.querySelectorAll<HTMLElement>('.post-entry').forEach((link) => {
+    const card = link.querySelector<HTMLElement>('.post-preview');
+    if (!card) return;
+    const place = () => {
+      const box = link.getBoundingClientRect();
+      const edge = 16;
+      const left = box.left + box.width / 2 - card.offsetWidth / 2;
+      const max = document.documentElement.clientWidth - card.offsetWidth - edge;
+      card.style.setProperty('--shift', `${Math.max(edge, Math.min(left, max)) - left}px`);
+      const header = 72;
+      card.classList.toggle('is-below', box.top - card.offsetHeight - 10 < header);
+    };
+    link.addEventListener('pointerenter', place);
+    link.addEventListener('focus', place);
+  });
+</script>

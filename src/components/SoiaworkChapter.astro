@@ -69,7 +69,7 @@ const fullLoadParts = '设计原则 · 视觉基础 · 组件与用法 · 设计
           <li>另一方面，高昂的上下文开销反过来又影响了 AI 的发挥。到我弃用 DESIGN.md 时，光是设计规范就占了 50K 上下文，每次压缩上下文时都需要保留。再加上其他必须加载的开发规范，每轮会话的上下文占用都长期维持在 100K 以上。</li>
         </ol>
         <aside class="note reveal"><Icon name="book-open-text" size={18} /><p><a href="https://www.atlassian.com/blog/how-we-build/atlassians-design-md-is-here-what-we-learned-testing-portable-design-context-in-practice">Atlassian 的这篇文章</a>也提到了类似的问题。在他们的测试中，同样的任务，使用 DESIGN.md 比使用自家的 MCP 平均多消耗了约 92% 的 Token。</p></aside>
-        <p class="lead conclusion reveal">因此，我最终选择了以 MCP 为主的设计系统。而“按需加载上下文”则是这次设计的重点。</p>
+        <p class="lead conclusion reveal">因此，我最终选择让 AI 通过 MCP 读取设计系统，核心是“按需加载上下文”。</p>
 
         <figure class="diagram reveal">
           <svg class="ctx ctx-wide" viewBox="0 0 780 178" role="img" aria-labelledby="ctx-title-wide">
@@ -115,6 +115,7 @@ const fullLoadParts = '设计原则 · 视觉基础 · 组件与用法 · 设计
             </g>
           </svg>
         </figure>
+        <aside class="note reveal"><Icon name="book-open-text" size={18} /><p>若想进一步了解技术选型，请阅读<a href="/blog/对于-ai-时代设计系统的技术选型/" target="_blank" rel="noopener noreferrer">《对于 AI 时代设计系统的技术选型》</a></p></aside>
 
         <p class="reveal">基于设计系统的常规构成，这是我的处理方式：</p>
         <table class="reveal">
@@ -405,9 +406,10 @@ const fullLoadParts = '设计原则 · 视觉基础 · 组件与用法 · 设计
   figcaption { margin-top: var(--library-space-12); font-size: 14px; text-align: center; color: var(--text-3); }
 
   /* 上下文加载示意（内联 SVG，颜色取 token，跟随深浅色） */
+  /* 底色与 SoiaMenuDemo 的蓝底一致，与上下的白色引用卡片区分 */
   .diagram {
     padding: var(--space);
-    background: var(--surface);
+    background: color-mix(in oklch, var(--surface-accent) 75%, var(--border));
     border: 1px solid var(--border);
     border-radius: var(--radius-card);
   }
@@ -416,10 +418,10 @@ const fullLoadParts = '设计原则 · 视觉基础 · 组件与用法 · 设计
   .ctx text { font-family: var(--font-sans); }
   .ctx .label { font: 600 13px var(--font-mono); fill: var(--text); }
   .ctx .sub { font: 500 14px var(--font-sans); fill: var(--text-2); }
-  .ctx .note-t { font: 400 13px var(--font-sans); fill: var(--text-3); }
-  .ctx .in { font: 12px var(--font-mono); fill: var(--accent-strong); }
-  .ctx .full { fill: var(--surface-accent); stroke: var(--accent-border); }
-  .ctx .track { fill: none; stroke: var(--border-strong); stroke-dasharray: 4 4; }
+  .ctx .note-t { font: 400 13px var(--font-sans); fill: var(--text-2); }
+  .ctx .in { font: 12px var(--font-mono); fill: var(--accent-deep); }
+  .ctx .full { fill: var(--surface); stroke: var(--accent-border); }
+  .ctx .track { fill: none; stroke: var(--accent-border); stroke-dasharray: 4 4; }
 
   @media (prefers-reduced-motion: no-preference) {
     :global(html:not([data-qa])) .diagram.in .ctx-step {

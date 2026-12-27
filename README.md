@@ -72,6 +72,8 @@ AI 上手必读：[AGENTS.md](AGENTS.md)（`CLAUDE.md` 指向同一文件）。
 
 [AI 设计系统案例](src/pages/work/ai-design-system.astro)第 11 节的仪表盘、项目数据表和编辑表单由 AI 参考 AaronUI 生成，存放在 `public/media/ai-design-system/`。首页早期项目的图片和 Figma 链接见 [showcase.ts](src/data/showcase.ts) 和 [cases.ts](src/data/cases.ts)。
 
+博客《对于 AI 时代设计系统的技术选型》第一节的两张插图位于 `public/media/blog/skill-manual.webp` 和 `public/media/blog/mcp-search.webp`。
+
 ## 更多设计组件库
 
 `/design/more/` 展示 Followup 与 flomo 两套独立组件库。两库都以 Figma 源节点为标准，逐变体实现可交互的 Web 组件：Followup 为 Web 产品组件与图标，flomo 可切换 iOS、Android 与 Web 的交互手感。完整变量、样式和源节点目录保留在数据中。

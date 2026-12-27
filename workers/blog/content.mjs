@@ -85,8 +85,11 @@ export function listHTML(posts, s) {
 export function neighborsHTML(posts, slug, s) {
   const i = posts.findIndex((post) => post.slug === slug);
   if (i < 0) return '';
-  return [[posts[i - 1], '较新一篇 ←', ''], [posts[i + 1], '较旧一篇 →', ' right']].map(([post, label, extra]) =>
-    post ? `<a class="card nav-card${extra}" href="${postURL(post)}"${s}><span class="mono-sm nav-kicker"${s}>${label}</span><span class="nav-title"${s}>${escape(post.title)}</span></a>` : ''
-  ).join('');
+  // 结构与 src/pages/blog/[id].astro 的 .post-nav 保持一致
+  const go = (path) => `<svg class="nav-go" viewBox="0 0 24 24" aria-hidden="true"${s}><path d="${path}"${s}></path></svg>`;
+  const text = (label, post) => `<span class="nav-text"${s}><span class="mono-sm nav-kicker"${s}>${label}</span><span class="nav-title"${s}>${escape(post.title)}</span></span>`;
+  const [newer, older] = [posts[i - 1], posts[i + 1]];
+  return (newer ? `<a class="card nav-card newer" href="${postURL(newer)}"${s}>${go('M15 5l-7 7 7 7')}${text('较新一篇', newer)}</a>` : '')
+    + (older ? `<a class="card nav-card older" href="${postURL(older)}"${s}>${text('较旧一篇', older)}${go('M9 5l7 7-7 7')}</a>` : '');
 }
 export { formatDate };

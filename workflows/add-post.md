@@ -51,6 +51,16 @@ npm run add:post -- ~/Desktop/当-App-开始融化(二).md
 #   上线地址:/blog/当-app-开始融化二/
 ```
 
+## 文章插图与动效
+
+需要跟随深浅色主题或带交互的插图，写成 `src/post-figures/<名称>.html`，在原稿里单独一行放占位符：
+
+```html
+<div data-post-figure="<名称>"></div>
+```
+
+构建时由 `src/components/PostBody.astro` 替换成插图，名称写错会直接报错。样式统一放在 `src/styles/post-figures.css`，颜色只取 Token。
+
 ## 注意
 
 - **勿手改 `src/content/blog/` 下的文件**;要改内容:改原稿 → `add:post --force` 重新导入。

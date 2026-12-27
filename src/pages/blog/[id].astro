@@ -1,6 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
+import PostBody from '../../components/PostBody.astro';
 import { formatDate } from '../../utils';
 
 export async function getStaticPaths() {
@@ -47,7 +48,7 @@ const data = post?.data ?? { title: '博客文章', excerpt: '', date: new Date(
     </header>
 
     <div class="prose">
-      {Content && <Content />}
+      {Content && <PostBody><Content /></PostBody>}
     </div>
 
     <footer class="post-foot">
@@ -55,20 +56,27 @@ const data = post?.data ?? { title: '博客文章', excerpt: '', date: new Date(
         <span class="mono-label">Written by</span>
         <span class="name">{data.author ?? 'Aaron Xu'}</span>
       </div>
+      {/* 线上由 workers/blog/content.mjs 的 neighborsHTML 重新生成，改结构要两处同步 */}
       <nav class="post-nav" aria-label="相邻文章">
         {
           next && (
-            <a class="card nav-card" href={`/blog/${next.id}/`}>
-              <span class="mono-sm nav-kicker">较新一篇 ←</span>
-              <span class="nav-title">{next.data.title}</span>
+            <a class="card nav-card newer" href={`/blog/${next.id}/`}>
+              <svg class="nav-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+              <span class="nav-text">
+                <span class="mono-sm nav-kicker">较新一篇</span>
+                <span class="nav-title">{next.data.title}</span>
+              </span>
             </a>
           )
         }
         {
           prev && (
-            <a class="card nav-card right" href={`/blog/${prev.id}/`}>
-              <span class="mono-sm nav-kicker">较旧一篇 →</span>
-              <span class="nav-title">{prev.data.title}</span>
+            <a class="card nav-card older" href={`/blog/${prev.id}/`}>
+              <span class="nav-text">
+                <span class="mono-sm nav-kicker">较旧一篇</span>
+                <span class="nav-title">{prev.data.title}</span>
+              </span>
+              <svg class="nav-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
             </a>
           )
         }
@@ -173,30 +181,90 @@ const data = post?.data ?? { title: '博客文章', excerpt: '', date: new Date(
 
   .post-nav {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
   }
 
+  /* caret 固定在翻页方向的外侧，文字靠着 caret */
   .nav-card {
     display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 22px;
+  }
+
+  .nav-text {
+    display: flex;
+    flex: 1;
     flex-direction: column;
-    gap: 10px;
-    padding: 20px 22px;
+    gap: 6px;
+    min-width: 0;
   }
 
-  .nav-card .nav-kicker {
-    color: var(--text-mono);
+  /* 固定在右列，只有一篇时也保持半宽靠右 */
+  .nav-card.older {
+    grid-column: 2;
   }
 
-  .nav-card.right {
+  .nav-card.older .nav-text {
     text-align: right;
-    align-items: flex-end;
+  }
+
+  .nav-kicker {
+    color: var(--text-mono);
   }
 
   .nav-title {
     font-size: 15px;
-    font-weight: 550;
+    font-weight: 600;
     line-height: 1.5;
     letter-spacing: -0.01em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+
+  .nav-go {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    color: var(--text-3);
+    transition: color 0.2s ease, transform 0.25s var(--ease-out);
+  }
+
+  .nav-card:is(:hover, :focus-visible) .nav-go {
+    color: var(--accent-strong);
+  }
+
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .nav-card.newer:hover .nav-go {
+      transform: translateX(-3px);
+    }
+
+    .nav-card.older:hover .nav-go {
+      transform: translateX(3px);
+    }
+  }
+
+  @media (max-width: 640px) {
+    .post-nav {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .nav-card {
+      padding: 18px 20px;
+    }
+
+    .nav-card.older {
+      grid-column: 1;
+    }
+
+    .nav-card.older .nav-text {
+      text-align: left;
+    }
   }
 </style>

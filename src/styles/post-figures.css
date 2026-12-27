@@ -1,0 +1,189 @@
+/* 博客文章插图（src/post-figures/*.html），视觉对齐 Soiawork 案例页的 .diagram */
+.pf {
+  --pf-gap: var(--library-space-12);
+  margin: var(--library-space-24) 0;
+  padding: var(--library-space-20);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.prose > .pf + * { margin-top: var(--library-space-24); }
+.prose > .pf + h2 { margin-top: 2.2em; }
+.pf code { padding: 0; background: none; border: 0; font: 12px/1.5 var(--font-mono); color: inherit; overflow-wrap: anywhere; }
+.pf small { font-size: 12px; color: var(--text-3); }
+.pf strong { text-wrap: balance; font-size: 14px; font-weight: 600; color: var(--text); }
+
+/* 节点 */
+.pf-node {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--library-space-8);
+  min-width: 0;
+  padding: var(--library-space-8) var(--library-space-12);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.pf-node > small { flex-shrink: 0; }
+.pf-block { flex-direction: column; justify-content: center; gap: 2px; padding-block: var(--library-space-12); text-align: center; }
+.pf-block > small { flex-shrink: 1; }
+.pf-hit { background: var(--surface-accent); border-color: var(--accent-border); color: var(--accent-strong); }
+.pf-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.pf .pf-chips code { padding: 1px 7px; background: var(--surface); border: 1px solid var(--accent-border); border-radius: 5px; color: var(--accent-strong); }
+
+/* 连线 */
+.pf-link { position: relative; align-self: center; height: 1px; min-width: 20px; background: var(--border-strong); color: var(--border-strong); }
+.pf-link::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  right: 0;
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 1px 1px 0 0;
+  transform: rotate(45deg);
+}
+
+/* 版式 */
+.pf-fork { display: grid; grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1.25fr) 40px minmax(0, 1fr); gap: var(--library-space-12) 8px; }
+.pf-origin { grid-row: 1 / 3; }
+
+/* 版本号：三处同步从 2 滚到 5，停顿后接回 2 循环 */
+.pf-version { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pf-roll { display: inline-block; height: 1lh; overflow: hidden; vertical-align: bottom; }
+.pf-roll > span { display: block; }
+.pf-roll i { display: block; height: 1lh; font-style: normal; text-align: center; }
+
+/* 插图：工作手册 VS 查询工具 */
+.pf-versus { display: grid; padding-block: var(--library-space-24); grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--library-space-16); }
+.pf-side { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.pf-side strong { margin-top: var(--library-space-12); font-size: 15px; }
+.pf-side code { color: var(--text-3); }
+.pf-vs { font: 600 13px/1 var(--font-mono); color: var(--text-3); }
+.prose .pf-side .pf-art { display: block; width: 100%; max-width: 190px; height: auto; margin: 0; border: none; filter: hue-rotate(205deg) saturate(.77); }
+[data-theme='dark'] .pf-art { filter: invert(.9) hue-rotate(25deg) saturate(.8); }
+
+/* 插图：AI 和人都以 DS Gallery 为准 */
+.pf-map { display: block; width: 100%; max-width: 440px; height: auto; margin-inline: auto; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.pf-map text { font-family: var(--font-sans); text-anchor: middle; }
+.pf-map .line { stroke: var(--text-3); stroke-width: 1.25; }
+.pf-map .hint { font-size: 11px; fill: var(--text-2); }
+.pf-map .name { font-size: 13px; font-weight: 600; fill: var(--text); }
+.pf-map .core { fill: var(--surface-accent); stroke: var(--accent); stroke-width: 1.5; }
+.pf-map .core-t { font-size: 13px; font-weight: 600; fill: var(--accent-strong); }
+.pf-map .node { fill: var(--surface); stroke: var(--border-strong); stroke-width: 1.25; }
+.pf-map .icon { fill: var(--text-2); }
+.pf-map .edge { stroke: var(--border); }
+.pf-map .rule { stroke: var(--border-strong); stroke-width: 2.5; }
+.pf-map .block { fill: var(--surface-accent); stroke: var(--accent-border); }
+
+/* 时间线：AaronUI 不断更新，逐次同步到 Skill */
+.pf-lanes { display: grid; grid-template-columns: 72px repeat(3, minmax(0, 1fr)); column-gap: var(--library-space-12); align-items: center; }
+.pf-lane { grid-column: 1; font-size: 14px; font-weight: 600; color: var(--text); }
+.pf-lane-top { grid-row: 2; }
+.pf-lane-bottom { grid-row: 4; }
+.pf-rail { grid-column: 2 / -1; height: 2px; background: linear-gradient(90deg, var(--accent-border) 80%, transparent); transform-origin: left; }
+.pf-rail-top { grid-row: 2; }
+.pf-rail-bottom { grid-row: 4; background: linear-gradient(90deg, var(--border-strong) 80%, transparent); }
+.pf-ver { grid-row: 2; grid-column: var(--c); z-index: 1; justify-self: center; padding: 4px 12px; background: var(--surface-accent); border: 1px solid var(--accent-border); border-radius: var(--radius-pill); color: var(--accent-strong); font-weight: 600; white-space: nowrap; }
+.pf-copy { grid-row: 4; background: var(--surface); border-color: var(--border-strong); color: var(--text); }
+.pf-stale { border-style: dashed; border-color: var(--danger); color: var(--danger); }
+.pf-sync { position: relative; grid-row: 3; grid-column: var(--c); justify-self: center; width: 1px; height: 52px; margin-block: 4px; background: var(--border-strong); color: var(--border-strong); transform-origin: top; }
+.pf-sync::after { content: ''; position: absolute; right: -3px; bottom: 0; width: 6px; height: 6px; border: solid currentColor; border-width: 1px 1px 0 0; transform: rotate(135deg); }
+.pf-sync span { position: absolute; top: 50%; left: 8px; translate: 0 -50%; font-size: 12px; white-space: nowrap; color: var(--text-3); }
+.pf-missed { height: 22px; align-self: start; background: repeating-linear-gradient(var(--danger) 0 4px, transparent 4px 7px); }
+.pf-missed::after { content: '×'; right: auto; bottom: -15px; left: -4px; width: auto; height: auto; border: 0; font: 600 14px/1 var(--font-sans); color: var(--danger); transform: none; }
+.pf-missed span { color: var(--danger); }
+.pf-warn { grid-row: 5; grid-column: var(--c); justify-self: center; white-space: nowrap; margin-top: var(--library-space-8); font-size: 12px; font-weight: 500; text-align: center; color: var(--danger); }
+
+@media (max-width: 680px) {
+  .pf { padding: var(--library-space-16); }
+  .pf-versus { gap: var(--library-space-8); }
+  .pf-lanes { grid-template-columns: 0 repeat(3, minmax(0, 1fr)); column-gap: 6px; }
+  .pf-lane { grid-column: 1 / -1; }
+  .pf-lane-top { grid-row: 1; margin-bottom: var(--library-space-8); }
+  .pf-warn { justify-self: end; }
+  .pf-lane-bottom { grid-row: 6; margin: var(--library-space-12) 0 0; }
+  .pf-fork { grid-template-columns: minmax(0, 1.3fr) 20px minmax(0, 1fr); }
+  .pf-origin { grid-row: auto; grid-column: 1 / -1; }
+  .pf-origin + .pf-link { grid-column: 1 / -1; justify-self: center; width: 1px; height: 18px; min-width: 0; }
+  .pf-origin + .pf-link::after { top: auto; right: -3px; bottom: 0; transform: rotate(135deg); }
+  .pf-origin ~ .pf-link:nth-child(6) { display: none; }
+}
+
+/* 动效：入场逐步出现，只播放一遍 */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-qa]) .pf.in .pf-step { animation: pf-enter 360ms var(--ease-out) backwards; animation-delay: calc(120ms + var(--i) * 140ms); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pf-lanes { --beat: 90ms; --start: 120ms; }
+  html:not([data-qa]) .pf.in :is(.pf-tick, .pf-sync) {
+    animation: pf-enter 360ms var(--ease-out) backwards;
+    animation-delay: calc(var(--start) + var(--i) * var(--beat));
+  }
+  html:not([data-qa]) .pf.in .pf-sync { animation-name: pf-drop; }
+  html:not([data-qa]) .pf.in .pf-rail { animation: pf-extend calc(9 * var(--beat)) linear var(--start) backwards; }
+}
+@keyframes pf-drop { from { opacity: 0; clip-path: inset(0 -60px 100% -10px); } to { opacity: 1; clip-path: inset(0 -60px -20px -10px); } }
+@keyframes pf-extend { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-qa]) .pf.in .pf-roll > span { animation: pf-roll 6.5s var(--ease-out) 1.2s infinite; }
+}
+@keyframes pf-roll {
+  0%, 14% { transform: translateY(0); }
+  20%, 34% { transform: translateY(-20%); }
+  40%, 54% { transform: translateY(-40%); }
+  60%, 94% { transform: translateY(-60%); }
+  100% { transform: translateY(-80%); }
+}
+@keyframes pf-enter {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+/* 正文里的 AaronUI 入口，同案例页 .entry */
+.prose .post-entry { position: relative; white-space: nowrap; color: var(--text-2); font-weight: 500; text-decoration: none; transition: color .2s ease; }
+.prose .post-entry .logo { display: inline-block; margin: 0 6px 0 0; padding: 1px; vertical-align: -0.3em; background: var(--surface); border: 0; border-radius: 50%; box-shadow: 0 0 0 0.5px var(--border-strong); }
+.prose .post-entry .label { text-decoration: underline dashed var(--text-3); text-decoration-thickness: 1px; text-underline-offset: 5px; transition: text-decoration-color .2s ease; }
+.prose .post-entry svg { width: 14px; height: 14px; margin-inline-start: 2px; vertical-align: -0.15em; transition: transform .25s var(--ease-out); }
+.prose .post-entry:hover, .prose .post-entry:active { color: var(--accent-strong); }
+.prose .post-entry:hover .label { text-decoration-color: var(--accent-border); }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .prose .post-entry:hover svg { transform: translate(2px, -2px); }
+}
+
+/* 悬停预览：网站首页截图 */
+.post-preview {
+  --shift: 0px;
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  z-index: 20;
+  width: min(360px, 100vw - 32px);
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateX(calc(-50% + var(--shift)));
+  transition: opacity .18s ease, visibility .18s;
+}
+.post-preview.is-below { top: calc(100% + 10px); bottom: auto; }
+.prose .post-preview img { display: block; width: 100%; height: auto; margin: 0; border: 1px solid var(--border-subtle); border-radius: 7px; }
+.prose .post-preview .on-dark, [data-theme='dark'] .prose .post-preview .on-light { display: none; }
+[data-theme='dark'] .prose .post-preview .on-dark { display: block; }
+.post-entry:focus-visible .post-preview { opacity: 1; visibility: visible; }
+@media (hover: hover) and (pointer: fine) {
+  .post-entry:hover .post-preview { opacity: 1; visibility: visible; transition-delay: .12s; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .post-preview { translate: 0 4px; transition: opacity .18s ease, visibility .18s, translate .25s var(--ease-out); }
+  .post-entry:is(:hover, :focus-visible) .post-preview { translate: 0 0; }
+}
+@media print, (hover: none), (max-width: 680px) { .post-preview { display: none; } }
