@@ -62,7 +62,7 @@ const processSteps = ['Figma 设计稿', '开发还原', '对稿比照', '开发
   h2 { font-size:clamp(1.5rem,2.4vw,2rem); line-height:1.3; }
   h3 { font-size:clamp(1.125rem,1.6vw,1.25rem); line-height:1.45; }
   strong { color:var(--text); font-weight:700; }
-  .closing-art { margin-top:var(--library-space-32); display:grid; grid-template-columns:360fr 1226fr; }
+  .closing-art { margin-top:clamp(var(--library-space-40),7vw,calc(1.5 * var(--library-space-64))); display:grid; grid-template-columns:360fr 1226fr; }
   .closing-art img { display:block; width:100%; height:auto; }
   /* 避开原图右下角熟睡的柴犬。 */
   .designer { clip-path:polygon(0 0,100% 0,100% 78%,87% 78%,87% 100%,0 100%); }

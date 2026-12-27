@@ -2,9 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import MediaSlot from '../../components/MediaSlot.astro';
 import TextLink from '../../components/TextLink.astro';
-import { cases } from '../../data/cases';
-
-const nextCase = cases[cases.findIndex((entry) => entry.slug === 'ai-design-system') + 1];
+import CaseNav from '../../components/CaseNav.astro';
 
 /**
  * 长案例：复合设计系统 —— 按 ds/project 原型的 15 个分幕重建。
@@ -847,15 +845,7 @@ const Dots = (n: number, danger = false) =>
       </div>
     </section>
 
-    <nav class="case-next reveal" aria-label="继续浏览">
-      <a class="card next-card" href={`/work/${nextCase.slug}/`} target={nextCase.newTab ? '_blank' : undefined} rel={nextCase.newTab ? 'noopener noreferrer' : undefined}>
-        <div>
-          <div class="hint">{nextCase.nextHint}</div>
-          <div class="name">{nextCase.nextLine}</div>
-        </div>
-        <span class="go" aria-hidden="true">→</span>
-      </a>
-    </nav>
+    <div class="case-next"><CaseNav slug="ai-design-system" /></div>
   </article>
 </Base>
 
@@ -2270,7 +2260,6 @@ const Dots = (n: number, danger = false) =>
 
   .case-next {
     margin: clamp(40px, 6vw, 64px) 0 0;
-    display: grid;
   }
 
   .slides-entry {

@@ -92,7 +92,7 @@ import MediaSlot from '../../components/MediaSlot.astro';
 | --- | --- | --- |
 | `slug` / `kind` | ✓ | kind:`featured` 大卡 / `lab` 深色横幅 / `minor` 小卡 |
 | `featured` | | `true` 才上首页精选区与页脚;案例页「返回」回首页,否则回 /work/ |
-| `title` `footerLabel` `nextHint` `nextLine` | ✓ | nextLine 是别的案例页底部指向本案例时的一行描述 |
+| `title` `footerLabel` `nextLine` | ✓ | nextLine 是相邻案例页底部翻页指向本案例时的一行描述 |
 | `num` `category` `summary` `tags` `media` | featured 必填 | media.node 为 Figma 节点号 |
 | `subEn` `rating` | 可选 | 中文标题的英文小注 / 荣誉行 |
 | `labKicker` `labFrames` | lab 必填 | 横幅左右 mono 标 |

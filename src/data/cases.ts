@@ -4,7 +4,7 @@
  * 一条记录同时驱动:
  *  1. /work/ 全部案例页 + 首页「精选案例」区(featured 决定是否上首页,kind 决定卡片形态)
  *  2. 页脚 Case Studies 栏(只列精选)
- *  3. 案例页底部「下一个案例」卡(按数组顺序自动串联,CaseLayout 消费)
+ *  3. 案例页底部的上一个、下一个案例(按数组顺序自动串联,CaseNav 消费)
  *
  * 新增案例只需:① 建 src/pages/work/<slug>.astro ② 在此按叙事顺序插入一条记录。
  * 详细流程见 site/workflows/add-case.md。
@@ -51,8 +51,7 @@ export interface CaseEntry {
   minorDesc?: string;
   /** 页脚链接文案 */
   footerLabel: string;
-  /** 作为「下一个案例」卡时的 hint 与描述行 */
-  nextHint: string;
+  /** 在相邻案例页底部翻页里显示的一行描述 */
   nextLine: string;
 }
 
@@ -69,7 +68,6 @@ export const shuyaWork = {
   tags: ['Design Agent', 'AaronUI', '设计工程'],
   media: { label: 'Soiawork 工作台，左侧为任务导航，右侧为新任务输入框', src: '/media/soia-work-case/workspace-cover.webp' },
   footerLabel: '树芽工作',
-  nextHint: 'Case 01',
   nextLine: shuyaTitle.join(' '),
 } satisfies CaseEntry;
 
@@ -87,7 +85,6 @@ export const cases: CaseEntry[] = [
     tags: ['B端 SaaS', '设计系统', 'AI Agent', 'Playbook 探索'],
     media: { label: 'Followup.AI 产品截图', node: '539:8738', ratio: '16 / 10', src: '/media/followup/overview.jpg' },
     footerLabel: 'Followup.AI',
-    nextHint: 'Case 02',
     nextLine: 'Followup.AI —— 基于 AI Agent 工作流的项目管理平台',
   },
   {
@@ -104,7 +101,6 @@ export const cases: CaseEntry[] = [
     tags: ['ComfyUI', 'SwiftUI', 'Design to Code', 'AI 绘图'],
     media: { label: '漫漫书架 App 截图', node: '539:9342', ratio: '16 / 10', src: '/media/comic/collection.jpg' },
     footerLabel: '漫漫书架 Comic&Manga',
-    nextHint: 'Next Case · 03',
     nextLine: '漫漫书架 Comic&Manga —— 独立设计 & 开发的 iPad 漫画应用',
   },
   {
@@ -116,7 +112,6 @@ export const cases: CaseEntry[] = [
     labKicker: 'LAB · LONG ESSAY',
     labFrames: '15 SECTIONS',
     footerLabel: 'AI 设计系统 · 长案例',
-    nextHint: 'Case 04 · Long Essay',
     nextLine: '让 AI 稳定产出 production-level 设计稿 —— 复合设计系统探索',
   },
   {
@@ -128,7 +123,6 @@ export const cases: CaseEntry[] = [
     minorLabel: 'Design Engineering',
     minorDesc: 'Design Agent · 并行协作 · 设计迁移',
     footerLabel: '设计工程工作流',
-    nextHint: 'Case 05',
     nextLine: '把设计带进真实产品 —— Design Agent 与设计迁移工作流',
   },
 ];

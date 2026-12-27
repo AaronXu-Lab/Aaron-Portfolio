@@ -1,0 +1,126 @@
+---
+/** 案例页底部翻页：按 cases.ts 的顺序取上一个、下一个案例。样式与博客文章翻页（pages/blog/[id].astro）一致，改一处要同步另一处。 */
+import { cases } from '../data/cases';
+interface Props { slug: string }
+const order = cases.findIndex((entry) => entry.slug === Astro.props.slug);
+const prev = order > 0 ? cases[order - 1] : null;
+const next = order >= 0 ? (cases[order + 1] ?? null) : null;
+const link = (entry: (typeof cases)[number]) => ({
+  href: `/work/${entry.slug}/`,
+  ...(entry.newTab && { target: '_blank', rel: 'noopener noreferrer' }),
+});
+---
+
+{(prev || next) && (
+  <nav class="case-nav reveal" aria-label="相邻案例">
+    {prev && (
+      <a class="card nav-card prev" {...link(prev)}>
+        <svg class="nav-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+        <span class="nav-text">
+          <span class="mono-sm nav-kicker">上一个案例</span>
+          <span class="nav-title">{prev.nextLine}</span>
+        </span>
+      </a>
+    )}
+    {next && (
+      <a class="card nav-card next" {...link(next)}>
+        <span class="nav-text">
+          <span class="mono-sm nav-kicker">下一个案例</span>
+          <span class="nav-title">{next.nextLine}</span>
+        </span>
+        <svg class="nav-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+      </a>
+    )}
+  </nav>
+)}
+
+<style>
+  .case-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  /* caret 固定在翻页方向的外侧，文字靠着 caret */
+  .nav-card {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 22px;
+  }
+
+  .nav-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  /* 固定在右列，只有一个时也保持半宽靠右 */
+  .nav-card.next {
+    grid-column: 2;
+  }
+
+  .nav-card.next .nav-text {
+    text-align: right;
+  }
+
+  .nav-kicker {
+    color: var(--text-mono);
+  }
+
+  .nav-title {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.5;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+
+  .nav-go {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    color: var(--text-3);
+    transition: color 0.2s ease, transform 0.25s var(--ease-out);
+  }
+
+  .nav-card:is(:hover, :focus-visible) .nav-go {
+    color: var(--accent-strong);
+  }
+
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .nav-card.prev:hover .nav-go {
+      transform: translateX(-3px);
+    }
+
+    .nav-card.next:hover .nav-go {
+      transform: translateX(3px);
+    }
+  }
+
+  @media (max-width: 640px) {
+    .case-nav {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .nav-card {
+      padding: 18px 20px;
+    }
+
+    .nav-card.next {
+      grid-column: 1;
+    }
+
+    .nav-card.next .nav-text {
+      text-align: left;
+    }
+  }
+</style>

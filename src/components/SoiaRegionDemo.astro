@@ -1,85 +1,105 @@
 ---
+/**
+ * 「带约束的区域」演示：已有的简单流程里框选一块区域 → 写 Prompt → AI 生成带分支的流程 → 在面板里加约束。
+ * 平时画布边缘只露出前后节点的一角；约束加好后镜头拉远到全景，区域只显示约束、节点模糊，悬停才看清节点，约束移到左上角。
+ * 场景为虚构的订单核对流程。静态状态（减少动态效果）停在拉远后只看约束的画面，仍可悬停查看节点。
+ */
 import Icon from './Icon.astro';
-interface Props { harness?: boolean }
-const { harness = false } = Astro.props;
-// 演示用虚构纪要，画布仅显示前两行。
-const minutes = [
-  '周三上午，项目组和生产、质量两部门一起核对了 BH-9527 第二轮样品的试制情况。上轮客户反馈的表面划痕集中在装配接触面。',
-  '生产部调整了夹具，第二轮试制的 12 件样品均已通过外观和尺寸检查。客户下周一安排试装，本次先寄 6 件，其余留厂。',
-  '小林确认周五前能寄出样品。质量部提出，夹具调整后是否需要再做一轮耐磨测试，会上暂未定论。',
-  '散会前，项目组再次确认由小林负责本周五前寄样。补测与否留待下次例会讨论，不影响本次寄样。',
-].join('\n');
-const outputPrompt = '只把会上已确定的事项列入待办。还在讨论的提议单独标为待确认。';
+const prompt = '核对订单里的物料、库存和客户信用，库存不够就补货。';
+// 数组的每一项是一个可换行的词组，窄屏折行时不拆开词
+const phrases = ['所需数据', '必须在', '旧数据库中', '找到对应项'];
+const constraint = phrases.join('');
+// 横排时 at 是 [列, 行]，手机竖排时行列互换
+const nodes = [
+  { icon: 'file-text', title: '提取订单信息', at: [1, 2] },
+  { icon: 'magnifying-glass', title: '匹配物料编号', at: [2, 1] },
+  { icon: 'identification-card', title: '核对客户信用', at: [2, 3] },
+  { icon: 'user-check', title: '人工确认', at: [3, 2] },
+  { icon: 'package', title: '核对库存', at: [4, 1] },
+  { icon: 'calculator', title: '核算价格', at: [4, 3] },
+  { icon: 'lock-simple', title: '锁定库存', at: [5, 1] },
+  { icon: 'shopping-cart', title: '生成补货单', at: [5, 2] },
+  { icon: 'list-checks', title: '汇总结果', at: [6, 2] },
+] as const;
+// [从, 到, 分支条件]，数字对应上面的节点
+const edges = [
+  ['in', 0], [0, 1], [0, 2], [1, 3, '缺失'], [2, 3, '异常'], [1, 4], [2, 5], [3, 4], [3, 5],
+  [4, 6, '足够'], [4, 7, '不足'], [6, 8], [7, 8], [5, 8], [8, 'out'],
+] as const;
+// 区域前后已有的流程，拉远后才看得到；只作背景，不要多到盖过区域
+const around = {
+  before: [
+    { id: 'b0', icon: 'envelope-simple', title: '邮件订单', at: [1, 1] },
+    { id: 'b1', icon: 'storefront', title: '平台订单', at: [1, 2] },
+    { id: 'b2', icon: 'phone', title: '电话订单', at: [1, 3] },
+    { id: 'b3', icon: 'sliders-horizontal', title: '统一格式', at: [2, 2] },
+    { id: 'b4', icon: 'copy', title: '合并重复', at: [3, 2] },
+  ],
+  after: [
+    { id: 'a0', icon: 'factory', title: '安排生产', at: [1, 1] },
+    { id: 'a1', icon: 'bell', title: '通知仓库', at: [1, 3] },
+    { id: 'a2', icon: 'laptop', title: '下发车间', at: [2, 1] },
+    { id: 'a3', icon: 'truck', title: '安排物流', at: [2, 3] },
+    { id: 'a4', icon: 'folder', title: '归档记录', at: [3, 2] },
+  ],
+} as const;
+const wires = [
+  ['b0', 'b3'], ['b1', 'b3'], ['b2', 'b3'], ['b3', 'b4'], ['b4', 'in'],
+  ['out', 'a0'], ['out', 'a1'], ['a0', 'a2'], ['a1', 'a3'], ['a2', 'a4'], ['a3', 'a4'],
+] as const;
 ---
-<figure class:list={['example reveal', { harness }]} data-inventory={harness ? 'harness' : 'region'}>
-  <div class:list={['board', { open: harness, done: harness }]} role={harness ? "group" : "img"} aria-label={harness
-    ? `选中会议行动项提取区域，在右侧栏填写“输出需要确保”。“${outputPrompt}”`
-    : "BH-9527 库存查询。框选仓库和报表之间的区域，让 AI 汇总库存，再修改提示词，扣除预留的 20 件。解组后手动将预留量改成 25 件，报表更新为 95 件。"}>
-    {harness ? (
-      <>
-        <div class="meeting">
-          <div class="notes">
-            <b><Icon name="book-open-text" />会议纪要</b>
-            <p>{minutes}</p>
-          </div>
-          <div class="extract">
-            {['tl','tr','bl','br'].map(corner => <i class:list={['handle',corner]} />)}
-            <span class="region-name">提取行动项</span>
-            <div class="chain">
-              <span class="model"><Icon name="sparkle" />提取事项</span>
-              <span class="model"><Icon name="sparkle" />事项去重</span>
-            </div>
-            <div class="tasks">
-              <b>区域输出</b>
-              <p>周五前寄出样品</p>
-              <p class="proposal"><span class="status"><span>待办</span><span>待确认</span></span>补做耐磨测试</p>
-            </div>
-          </div>
-          <div class="email"><b><Icon name="envelope-simple" />发送邮件</b></div>
+<figure class="region-demo reveal" data-region>
+  <div class="board made constrained covered" style="--zoom:.6" role="img" aria-label={`已有流程是收到订单后写入 ERP。在两个节点之间框选一块区域，输入“${prompt}”，AI 在区域内生成带分支的流程：提取订单信息后，同时匹配物料编号和核对客户信用，编号缺失或信用异常时转人工确认；库存足够就锁定，不足就生成补货单；再核算价格、汇总结果，交给写入 ERP。右侧面板可以修改描述、添加约束“${constraint}”。画布拉远后能看到前后的完整流程：前面汇总邮件、平台、电话三种来源的订单，后面安排生产和物流。这时区域里的节点变模糊，只显示这条约束；悬停时节点重新清晰，约束移到区域左上角；点击区域会再次选中它并打开面板。`}>
+    <div class="flow">
+      <svg class="wires" aria-hidden="true">
+        {wires.map(([from, to]) => <path data-from={from} data-to={to} />)}
+      </svg>
+      {Object.entries(around).map(([side, list]) => (
+        <div class:list={['around', side]}>
+          {list.map(({ id, icon, title, at: [column, row] }) => (
+            <div class="node" data-node={id} style={`--main:${column};--cross:${row}`}><span class="logo"><Icon name={icon} size={20} /></span>{title}</div>
+          ))}
         </div>
-        <div class="panel">
-          <div class="panel-title"><Icon name="squares-four" size={18} />提取行动项</div>
-          <label for="workflow-description">描述</label>
-          <textarea id="workflow-description" class="field" rows="2" spellcheck="false">从会议纪要中提取要跟进的事项，合并重复项。</textarea>
-          <span class="harness-label">输出需要确保</span>
-          <div class="field output"><span class="prompt">{outputPrompt}</span></div>
-          <span class="save">保存</span>
-        </div>
-      </>
-    ) : <>
-    <div class="canvas">
-      <div class="sources">
-        {['上海仓', '苏州仓'].map((city, i) => (
-          <div class="node">
-            <span><Icon name="squares-four" />{city}</span>
-            <strong>{i === 0 ? 80 : 40}</strong>
+      ))}
+      <div class="node" data-node="in"><span class="logo"><Icon name="envelope-simple" size={20} /></span>收到订单</div>
+      <div class="region">
+        <div class="boundary"></div>
+        {['tl', 'tr', 'bl', 'br'].map((corner) => <i class:list={['handle', corner]} />)}
+        <span class="status"><Icon name="sparkle" size={18} />AI 正在生成</span>
+        <span class="tag"><Icon name="shield-check" size={18} />{constraint}</span>
+        <span class="cover"><Icon name="shield-check" size={26} /><span>{phrases.map((phrase) => <>{phrase}<wbr /></>)}</span></span>
+        <span class="ungroup"><Icon name="selection-slash" size={14} />解组</span>
+        <div class="ghost"><b></b><b></b><b></b></div>
+        <svg class="edges" aria-hidden="true">
+          {edges.map(([from, to], i) => <path data-from={from} data-to={to} pathLength="1" style={`--i:${i}`} />)}
+        </svg>
+        {nodes.map(({ icon, title, at: [column, row] }, i) => (
+          <div class="slot" data-node={i} style={`--i:${i};--main:${column};--cross:${row}`}>
+            <div class="node ai"><span class="logo"><Icon name={icon} size={20} /></span>{title}</div>
           </div>
         ))}
-      </div>
-      <div class="merge"></div>
-      <div class="zone">
-        <div class="boundary"></div>
-        <span class="ungroup">解组</span>
-        <div class="node total">
-          <span><Icon name="plus" />汇总</span>
-          <strong>120</strong>
-        </div>
-        <div class="node reserve">
-          <span><Icon name="code" />扣除预留</span>
-          <strong class="quantity">25</strong>
+        {edges.map(([from, to, label]) => label && <span class="branch" data-branch={`${from}-${to}`}>{label}</span>)}
+        <div class="composer">
+          <Icon name="sparkle" size={18} />
+          <span class="prompt"></span>
+          <span class="action generate">生成</span>
         </div>
       </div>
-      <div class="node report">
-        <span><Icon name="list" />库存报表</span>
-        <strong class="value">95</strong>
+      <div class="node" data-node="out"><span class="logo"><Icon name="database" size={20} /></span>写入 ERP</div>
+    </div>
+
+    <div class="panel">
+      <div class="describe">
+        <strong><Icon name="squares-four" size={18} />订单核对</strong>
+        <span class="label">描述</span>
+        <div class="field">{prompt}</div>
+      </div>
+      <div class="constrain">
+        <span class="label">约束</span>
+        <div class="field add"><span class="constraint-text">{constraint}</span><span class="action submit">添加</span></div>
       </div>
     </div>
-    <div class="command">
-      <Icon name="sparkle" size={18} />
-      <span class="prompt"></span>
-      <span class="action">生成</span>
-    </div>
-    </>}
+
     <div class="pointer">
       <Icon name="cursor-fill" size={22} />
       <Icon name="hand-pointing" size={25} />
@@ -91,24 +111,88 @@ const outputPrompt = '只把会上已确定的事项列入待办。还在讨论�
 </figure>
 
 <script>
-  const resultHold = 3000;
-  for (const demo of document.querySelectorAll<HTMLElement>('[data-inventory]')) {
+  const demo = document.querySelector<HTMLElement>('[data-region]');
+  if (demo) {
     const get = (selector: string) => demo.querySelector<HTMLElement>(selector)!;
     const board = get('.board');
     const replay = get('.replay');
     const seconds = get('.replay span');
     const pointer = get('.pointer');
     const prompt = get('.prompt');
-    const harness = demo.dataset.inventory === 'harness';
-    const editor = demo.querySelector('textarea');
-    const outputPrompt = prompt.textContent!;
-    const quantity = get('.quantity');
-    const value = get('.value');
+    const constraint = get('.constraint-text');
+    const promptText = get('.describe .field').textContent!;
+    const constraintText = constraint.textContent!;
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     let visible = false;
     let timer: number;
+    let shot: 'full' | 'far' = 'far';
 
-    // Resolve positions against the actual layout, including wrapped prompts on mobile.
+    // 镜头：full 对准区域和它前后的节点（面板打开时避开面板），far 拉远到整条流程
+    function view(next: typeof shot) {
+      shot = next;
+      const flow = get('.flow');
+      const panel = get('.panel');
+      const open = board.classList.contains('open');
+      const beside = board.clientWidth > 1040;
+      const upright = board.clientWidth <= 680;
+      const width = board.clientWidth - (open && beside ? panel.offsetWidth : 0) - (upright ? 24 : 32);
+      // 横排时区域上方还要放标签
+      const height = board.clientHeight - (open && !beside ? panel.offsetHeight : 0) - (upright ? 24 : 88);
+      let fit = Math.min(1, width / flow.offsetWidth, height / flow.offsetHeight);
+      if (next === 'far') {
+        const { x, y } = place(get('.around.before'));
+        const after = place(get('.around.after'));
+        fit = Math.min(width / (Math.max(after.r, flow.offsetWidth) - Math.min(x, 0)), (board.clientHeight - 56) / (Math.max(after.b, flow.offsetHeight) - Math.min(y, 0)));
+      }
+      board.style.setProperty('--zoom', fit.toFixed(3));
+      board.classList.toggle('covered', next === 'far');
+    }
+
+    // 元素在整条流程里的布局位置，不受缩放影响
+    function place(el: HTMLElement) {
+      const flow = get('.flow');
+      let x = 0;
+      let y = 0;
+      for (let node: HTMLElement | null = el; node && node !== flow; node = node.offsetParent as HTMLElement | null) {
+        x += node.offsetLeft;
+        y += node.offsetTop;
+      }
+      return { x, y, r: x + el.offsetWidth, b: y + el.offsetHeight, cx: x + el.offsetWidth / 2, cy: y + el.offsetHeight / 2 };
+    }
+
+    // 横排和竖排共用一套连线
+    function connect() {
+      const region = place(get('.region'));
+      const vertical = board.clientWidth <= 680;
+      for (const path of demo!.querySelectorAll<SVGPathElement>('.edges path, .wires path')) {
+        // 区域内的连线以区域为原点
+        const origin = path.closest('.edges') ? region : { x: 0, y: 0 };
+        const box = (id: string) => {
+          const { x, y, r, b, cx, cy } = place(get(`[data-node="${id}"]`));
+          return { x: x - origin.x, y: y - origin.y, r: r - origin.x, b: b - origin.y, cx: cx - origin.x, cy: cy - origin.y };
+        };
+        const { from, to } = path.dataset as { from: string; to: string };
+        const a = box(from);
+        const b = box(to);
+        const sideways = vertical ? Math.abs(a.cy - b.cy) < 2 : Math.abs(a.cx - b.cx) >= 2;
+        const [x1, y1, x2, y2] = sideways ? [a.r, a.cy, b.x, b.cy] : [a.cx, a.b, b.cx, b.y];
+        const mx = (x1 + x2) / 2;
+        const my = (y1 + y2) / 2;
+        // 跨过多列的线先走直，到终点前的空隙再拐，免得从别的节点底下穿过
+        const sx = Math.max(x1, x2 - 40);
+        const sy = Math.max(y1, y2 - 28);
+        path.setAttribute('d', sideways
+          ? `M${x1} ${y1}H${sx}C${(sx + x2) / 2} ${y1} ${(sx + x2) / 2} ${y2} ${x2} ${y2}`
+          : `M${x1} ${y1}V${sy}C${x1} ${(sy + y2) / 2} ${x2} ${(sy + y2) / 2} ${x2} ${y2}`);
+        const label = demo!.querySelector<HTMLElement>(`[data-branch="${from}-${to}"]`);
+        if (label) {
+          label.style.left = mx + 'px';
+          label.style.top = my + 'px';
+        }
+      }
+    }
+
+    // 按实际布局取位置，手机上改成竖排也能对准
     function move(selector: string, x = .5, y = .5, ms = 520) {
       const target = get(selector).getBoundingClientRect();
       const origin = board.getBoundingClientRect();
@@ -117,171 +201,137 @@ const outputPrompt = '只把会上已确定的事项列入待办。还在讨论�
       pointer.style.transform = `translate(${target.left - origin.left + target.width * x}px, ${target.top - origin.top + target.height * y}px)`;
     }
 
-    function report(next: string) {
-      value.textContent = next;
-      value.animate([
-        { opacity: 0, transform: 'translateY(.25em)' },
-        { opacity: 1, transform: 'none' },
-      ], { duration: 220, easing: 'ease-out' });
-    }
-
     type Frame = [number, () => void];
-    function* click(selector: string): Generator<Frame> {
+    function* click(selector: string, then?: () => void): Generator<Frame> {
       const target = get(selector);
-      yield [540, () => move(selector, .65, .62)];
+      yield [540, () => move(selector, .6, .6)];
       yield [260, () => {
         pointer.classList.add('hand');
         target.classList.add('hover');
       }];
-      yield [180, () => {
+      yield [160, () => {
         pointer.classList.add('press');
         target.classList.add('pressed');
       }];
-      yield [100, () => {
+      yield [120, () => {
         pointer.classList.remove('press', 'hand');
         target.classList.remove('pressed', 'hover');
+        then?.();
       }];
     }
-    function* type(text: string): Generator<Frame> {
+    function* type(target: HTMLElement, text: string): Generator<Frame> {
       yield [250, () => {
         pointer.classList.remove('shown');
-        prompt.classList.add('typing');
+        target.classList.add('typing');
       }];
-      for (const char of text) yield [85, () => prompt.textContent += char];
-      yield [700, () => prompt.classList.remove('typing')];
-    }
-
-    function* countdown(): Generator<Frame> {
-      for (let remaining = 5; remaining > 0; remaining--) {
-        yield [1000, () => {
-          seconds.textContent = String(remaining);
-          replay.hidden = false;
-        }];
-      }
-      replay.hidden = true;
-    }
-
-    function* configureOutput(): Generator<Frame> {
-      while (true) {
-        yield [2300, () => {
-          board.className = 'board';
-          prompt.textContent = '';
-          move('.notes', .85, .7, 0);
-        }];
-        yield* click('.extract');
-        yield [750, () => board.classList.add('selected')];
-        yield [950, () => {
-          board.classList.add('open');
-          pointer.classList.remove('shown');
-        }];
-        yield* click('.output');
-        yield* type(outputPrompt);
-        yield* click('.save');
-        yield [resultHold, () => {
-          pointer.classList.remove('shown');
-          board.classList.add('done');
-        }];
-        yield* countdown();
-      }
+      for (const char of text) yield [60, () => target.textContent += char];
+      yield [500, () => target.classList.remove('typing')];
     }
 
     function* playback(): Generator<Frame> {
-      const action = get('.action');
       while (true) {
-        yield [1250, () => {
-          board.className = 'board initial';
+        // 等画布回到原位再放指针，否则会量到位移途中的位置
+        yield [700, () => {
+          get('.region').classList.remove('hover');
+          board.className = 'board';
           prompt.textContent = '';
-          action.textContent = '生成';
-          value.textContent = '…';
-          quantity.textContent = '20';
-          move('.report', .2, 1.5, 0);
+          constraint.textContent = '';
+          view('full');
         }];
-        yield [700, () => move('.zone', 0, 0, 650)];
-        yield [200, () => pointer.classList.add('press')];
+        yield [600, () => move('.region', -.04, -.2, 0)];
+        // 框选两个节点之间的区域
+        yield [600, () => move('.region', 0, 0, 550)];
+        yield [180, () => pointer.classList.add('press')];
         yield [950, () => {
-          board.classList.add('selecting');
-          move('.zone', 1, 1, 900);
+          board.classList.add('framed');
+          move('.region', 1, 1, 900);
         }];
-        yield [420, () => board.classList.add('grouped')];
-        yield* type('汇总 BH-9527 的两仓库存');
-        yield* click('.action');
-        yield [1850, () => {
-          board.classList.remove('initial');
-          board.classList.add('summed');
-          report('120');
-          action.textContent = '更新';
-          move('.total', .7, 1.4);
+        yield [400, () => {
+          pointer.classList.remove('press');
+          board.classList.add('prompting');
         }];
-        yield* click('.prompt');
-        yield* type('，扣除预留的 20 件');
-        yield* click('.action');
-        yield [2000, () => {
-          board.classList.remove('summed');
-          report('100');
+        // 写 Prompt，AI 生成
+        yield* type(prompt, promptText);
+        yield* click('.generate');
+        yield [2600, () => {
           pointer.classList.remove('shown');
+          board.className = 'board framed generating';
         }];
-        yield* click('.ungroup');
-        yield [950, () => {
-          pointer.classList.remove('shown');
-          board.className = 'board detached';
+        yield [2600, () => board.className = 'board made'];
+        // 区域默认选中，面板随之打开
+        yield [1300, () => {
+          board.classList.add('open');
+          view('full');
         }];
-        yield* click('.quantity');
-        yield [650, () => {
-          pointer.classList.remove('shown');
-          quantity.classList.add('editing');
+        yield* click('.add');
+        yield* type(constraint, constraintText);
+        yield* click('.submit', () => board.classList.add('constrained'));
+        yield [900, () => {}];
+        // 点空白处取消选中，区域只剩约束
+        yield [620, () => move('.board', .06, .1, 600)];
+        yield [160, () => pointer.classList.add('press')];
+        // 收起面板的同时拉远到全景，整条流程里只看这块区域的约束
+        yield [4200, () => {
+          pointer.className = 'pointer';
+          board.classList.remove('open');
+          board.classList.add('zooming');
+          view('far');
         }];
-        yield [300, () => quantity.textContent = '2'];
-        yield [650, () => quantity.textContent = '25'];
-        yield [resultHold, () => {
-          quantity.classList.remove('editing');
-          report('95');
-          board.classList.add('done');
+        // 悬停查看区域里的节点
+        yield [100, () => {
+          board.classList.remove('zooming');
+          move('.region', .5, 1.5, 0);
         }];
-        yield* countdown();
+        yield [560, () => move('.region', .62, .72, 560)];
+        yield [1300, () => get('.region').classList.add('hover')];
+        // 点击重新选中，镜头回到区域，面板再次打开，停在这里
+        yield [160, () => pointer.classList.add('press')];
+        yield [700, () => {
+          pointer.classList.remove('press');
+          get('.region').classList.remove('hover');
+          board.classList.add('open');
+          view('full');
+        }];
+        yield [2000, () => pointer.classList.remove('shown')];
+        for (let remaining = 5; remaining > 0; remaining--) {
+          yield [1000, () => {
+            seconds.textContent = String(remaining);
+            replay.hidden = false;
+          }];
+        }
+        replay.hidden = true;
       }
     }
 
     function sync() {
       clearTimeout(timer);
-      if (editor) editor.onblur = null;
       replay.hidden = true;
-      for (const el of board.querySelectorAll('.hover,.pressed,.editing,.typing')) {
-        el.classList.remove('hover', 'pressed', 'editing', 'typing');
-      }
+      for (const el of demo!.querySelectorAll('.hover, .pressed, .typing')) el.classList.remove('hover', 'pressed', 'typing');
       pointer.className = 'pointer';
       if (!visible || document.hidden || motion.matches) {
-        board.className = harness ? 'board open done' : 'board';
-        if (harness) prompt.textContent = outputPrompt;
-        else {
-          quantity.textContent = '25';
-          value.textContent = '95';
-        }
+        board.className = 'board made constrained';
+        prompt.textContent = '';
+        constraint.textContent = constraintText;
+        view('far');
         return;
       }
-      if (editor?.matches(':focus')) {
-        editor.onblur = sync;
-        return;
-      }
-      const frames = harness ? configureOutput() : playback();
+      const frames = playback();
       function advance() {
-        if (editor?.matches(':focus')) {
-          editor.onblur = () => {
-            editor.onblur = null;
-            advance();
-          };
-          return;
-        }
-        const frame = frames.next();
-        if (frame.done) return;
-        const [delay, paint] = frame.value;
+        const [delay, paint] = frames.next().value as Frame;
         paint();
         timer = window.setTimeout(advance, delay);
       }
       advance();
     }
     replay.querySelector('button')!.addEventListener('click', sync);
+    new ResizeObserver(() => {
+      connect();
+      view(shot);
+    }).observe(board);
     new IntersectionObserver(([entry]) => {
-      visible = entry.intersectionRatio >= .35;
+      const now = entry.intersectionRatio >= .35;
+      if (now === visible) return;
+      visible = now;
       sync();
     }, { threshold: .35 }).observe(demo);
     motion.addEventListener('change', sync);
@@ -290,282 +340,283 @@ const outputPrompt = '只把会上已确定的事项列入待办。还在讨论�
 </script>
 
 <style>
-  .example { position:relative; container-type:inline-size; font-size:14px; line-height:1.5; }
-  .replay {
-    position:absolute; inset:0; display:grid; place-items:center;
-    border-radius:var(--radius-card);
-    background:color-mix(in oklch, var(--bg) 16%, transparent);
-    backdrop-filter:blur(calc(var(--library-space-8) / 2));
-  }
-  .replay[hidden] { display:grid; opacity:0; visibility:hidden; pointer-events:none; backdrop-filter:blur(0); }
-  .replay button {
-    display:flex; align-items:center; gap:calc(var(--library-space-8) / 2);
-    padding:var(--library-space-12) var(--library-space-20);
-    background:color-mix(in oklch, var(--btn-bg) 78%, transparent);
-    color:var(--btn-text); border:1px solid var(--border);
-    border-radius:var(--radius-pill); box-shadow:var(--shadow-card);
-    cursor:pointer; font:inherit; font-variant-numeric:tabular-nums;
-  }
-  .replay button:hover { background:var(--btn-bg); }
-  .replay button:active { transform:scale(.96); }
+  .region-demo { position: relative; container-type: inline-size; margin: 0; font-size: 14px; line-height: 1.5; }
   .board {
-    --pad:var(--library-space-20);
-    --command-height:calc(var(--library-space-40) + var(--library-space-16));
-    --wire:var(--accent-border);
-    position:relative;
-    overflow:hidden;
-    padding:var(--pad);
-    background:radial-gradient(var(--border) 1px, transparent 1px) center / var(--library-space-16) var(--library-space-16) var(--surface-2);
-    border:1px solid var(--border);
-    border-radius:var(--radius-card);
-    color:var(--text);
+    --zoom: 1;
+    --node: 88px;
+    --tall: 84px;
+    --gap: 28px 36px;
+    --link: 36px;
+    --outer: 28px;
+    --pad: var(--library-space-20);
+    --panel: 312px;
+    position: relative; overflow: hidden;
+    display: grid; grid-template: 100% / 100%; place-items: center;
+    height: 480px;
+    background: radial-gradient(var(--border) 1px, transparent 1px) center / var(--library-space-16) var(--library-space-16) var(--surface-2);
+    border: 1px solid var(--border); border-radius: var(--radius-card);
+    color: var(--text);
+    user-select: none;
   }
-  .canvas {
-    position:relative; display:grid; grid-template-columns:19% 7% 49% 6% 19%;
-    align-items:center; padding-block:var(--library-space-32);
-  }
-  .canvas::before {
-    content:""; position:absolute; left:22.5%; right:10%; height:2px; background:var(--wire);
-  }
-  .initial .canvas::before { background:repeating-linear-gradient(90deg,var(--wire) 0 5px, transparent 5px 9px); }
-  .sources { display:grid; gap:var(--library-space-24); }
-  .merge { position:relative; align-self:stretch; }
-  .merge::before,.merge::after {
-    content:""; position:absolute; left:0; width:50%; height:calc(25% + var(--library-space-24) / 4);
-    border-right:2px solid var(--wire);
-  }
-  .merge::before { bottom:50%; border-top:2px solid var(--wire); border-top-right-radius:var(--radius-card); }
-  .merge::after { top:50%; border-bottom:2px solid var(--wire); border-bottom-right-radius:var(--radius-card); }
-  .zone {
-    position:relative; align-self:stretch; display:flex; align-items:center; justify-content:space-around;
-  }
-  .boundary {
-    position:absolute; inset:0; opacity:0;
-    border:1px dashed var(--accent); border-radius:var(--radius-card);
-    background:color-mix(in oklch, var(--accent) 8%, transparent);
-  }
-  .selecting .boundary { opacity:1; }
-  .ungroup {
-    position:absolute; right:0; bottom:calc(100% + var(--library-space-8));
-    padding:0 var(--library-space-12); border-radius:var(--radius-pill);
-    box-shadow:var(--shadow-card); background:var(--surface); border:1px solid var(--border);
-    opacity:0; translate:0 var(--library-space-8);
-  }
-  .grouped:not(.initial) .ungroup { opacity:1; translate:0 0; }
-  .node {
-    position:relative; padding:var(--library-space-12) 0;
-    display:grid; justify-items:center; gap:var(--library-space-8);
-    background:var(--surface); border:1px solid var(--border-strong);
-    border-radius:var(--radius-card); box-shadow:var(--shadow-card);
-    font-size:clamp(12px,2.1cqi,14px);
-  }
-  .node span,.command { display:flex; align-items:center; gap:var(--library-space-8); }
-  .node :global(svg), .command :global(svg) { color:var(--accent-strong); }
-  .zone .node { width:40%; }
-  .board:is(.initial,.summed) .total { translate:62.5% 0; }
-  .initial .zone .node, .summed .reserve { opacity:0; transform:translateY(var(--library-space-8)) scale(.96); }
-  .report { grid-column:5; border-color:var(--accent-border); color:var(--accent-strong); }
-  strong { font-size:1.4em; font-weight:600; font-variant-numeric:tabular-nums; }
-  .quantity { border-radius:var(--radius-btn); padding-inline:var(--library-space-8); }
-  .detached .quantity { background:var(--surface-2); outline:1px solid var(--border-strong); }
-  .detached .quantity.editing { outline:2px solid var(--accent); }
-  .command {
-    min-height:var(--command-height);
-    padding:var(--library-space-8) var(--library-space-8) var(--library-space-8) var(--library-space-16);
-    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-card);
-    box-shadow:var(--shadow-card); opacity:0; transform:translateY(var(--library-space-8));
-  }
-  .grouped .command { opacity:1; transform:none; }
-  .board:not(.grouped) .canvas { transform:translateY(calc(var(--command-height) / 2)); }
-  .action {
-    margin-left:auto; flex:none; padding:var(--library-space-8) var(--library-space-16);
-    border-radius:var(--radius-pill); background:var(--btn-bg); color:var(--btn-text);
-  }
-  .typing::after,.editing::after { content:""; border-right:2px solid var(--accent); }
-  .pointer { position:absolute; top:0; left:0; pointer-events:none; opacity:0; }
-  .pointer.shown { opacity:1; }
-  .pointer :global(svg) { display:block; stroke:var(--surface); stroke-width:16; paint-order:stroke fill; transform:translate(-4px,-3px); }
-  .pointer:not(.hand) :global(svg:last-child),.hand :global(svg:first-child) { display:none; }
-  .hand :global(svg:last-child) { transform:translate(-9px,-2px); stroke:var(--text); stroke-width:4; filter:drop-shadow(0 0 1px var(--surface)); }
-  .press::after { content:""; position:absolute; inset:0; transform:translate(-50%,-50%); border:2px solid var(--accent); border-radius:50%; }
-  .action.hover,.ungroup.hover { background:var(--accent-strong); color:var(--btn-text); }
-  .pressed { transform:scale(.93); }
-  .harness .board {
-    --panel: 39%;
-    display:grid;
-    align-items:center;
-    padding:var(--library-space-24);
-  }
-  .meeting {
-    width:100%; max-width:420px;
-    justify-self:center;
-    display:grid; justify-items:center;
-    gap:var(--library-space-24); position:relative;
-  }
-  .open .meeting { transform:translateX(calc(-19.5cqi)); }
-  .meeting { --track: 21%; }
-  .meeting::before {
-    content:""; position:absolute; top:10%; bottom:5%; left:var(--track); margin-left:-1px;
-    width:2px; background:var(--accent);
-  }
-  .notes::after,.email::before,.model::before,.model::after {
-    content:""; position:absolute; left:50%; width:var(--library-space-8); height:var(--library-space-8);
-    transform:translate(-50%,-50%); background:var(--surface); border:2px solid var(--accent); border-radius:50%;
-  }
-  .notes::after,.email::before { left:var(--track); }
-  .notes::after,.model::after { top:100%; }
-  .email::before,.model::before { top:0; }
-  .notes,.email,.extract {
-    position:relative; width:100%; padding:var(--library-space-16);
-    border:1px solid var(--border-strong); border-radius:var(--radius-card);
-    background:var(--surface); box-shadow:var(--shadow-card);
-  }
-  .extract {
-    display:grid; grid-template-columns:42% 1fr; row-gap:var(--library-space-8);
-    padding-inline:0; border-style:dashed; background:transparent; box-shadow:none;
-    color:var(--text-2);
-  }
-  .extract::before {
-    content:""; position:absolute; inset:0; pointer-events:none; background:var(--surface-accent); opacity:0;
-  }
-  .board:is(.selected,.open) .extract::before { opacity:.55; }
-  .extract > :not(.handle) { position:relative; }
-  .extract .region-name { grid-column:2; }
-  .extract .chain {
-    grid-column:1; grid-row:1 / 3; display:grid; gap:var(--library-space-24);
-    align-content:center; padding-inline:var(--library-space-12);
-  }
-  .extract.hover { border-color:var(--accent); }
-  .extract.pressed { transform:none; box-shadow:0 0 0 1px var(--accent); }
-  .board:is(.selected,.open) .extract {
-    border:1px solid var(--accent);
-    border-radius:0;
-    box-shadow:0 0 0 1px var(--accent);
-    color:var(--accent-strong);
-  }
-  .handle {
-    position:absolute; width:var(--library-space-8); height:var(--library-space-8);
-    border:1px solid var(--accent); background:var(--surface);
-    transform:translate(-50%,-50%); opacity:0;
-  }
-  .tl,.tr { top:0; }
-  .bl,.br { top:100%; }
-  .tl,.bl { left:0; }
-  .tr,.br { left:100%; }
-  .board:is(.selected,.open) .handle { opacity:1; }
-  .region-name { font-weight:600; }
-  .meeting b,.model { display:flex; align-items:center; gap:var(--library-space-8); font-weight:600; }
-  .meeting :global(svg) { color:var(--accent-strong); }
 
-  .model {
-    position:relative; justify-content:center; background:var(--surface); color:var(--text);
-    padding:var(--library-space-12) 0; border:1px solid var(--border);
-    border-radius:var(--radius-lg); font-weight:500; box-shadow:var(--shadow-card);
+  /* ---------- 流程 ---------- */
+  .flow {
+    position: relative; display: flex; align-items: center; gap: var(--outer);
+    transform: translate(var(--x, 0px), var(--y, 18px)) scale(var(--zoom));
   }
-  .meeting p { margin:var(--library-space-8) 0 0; color:var(--text-2); }
-  .notes p {
-    display:-webkit-box;
-    -webkit-box-orient:vertical;
-    -webkit-line-clamp:2;
-    overflow:hidden;
-    white-space:pre-line;
+  .open .flow { --x: calc(var(--panel) / -2); }
+  .around {
+    position: absolute; top: 0; bottom: 0; display: grid; align-content: center; gap: var(--gap);
+    grid-template: repeat(3, var(--tall)) / repeat(3, var(--node));
   }
-  .tasks { grid-column:2; color:var(--text-2); padding-right:var(--library-space-8); }
-  .tasks b { font-size:12px; font-weight:500; }
-  .tasks p { display:flex; gap:var(--library-space-8); align-items:center; }
-  .tasks p:not(.proposal)::before,.status {
-    flex:none; width:3.5em; text-align:center; color:var(--text-2);
-    background:var(--surface); border-radius:var(--radius-btn);
+  .around .node { grid-column: var(--main); grid-row: var(--cross); }
+  .before { right: calc(100% + var(--link)); }
+  .after { left: calc(100% + var(--link)); }
+  .wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .wires path { fill: none; stroke: var(--border-strong); stroke-width: 2; }
+  .flow::before {
+    content: ''; position: absolute; top: 50%; inset-inline: calc(var(--node) / 2);
+    height: 2px; margin-top: -1px; background: var(--accent-border);
   }
-  .tasks p:not(.proposal)::before { content:"待办"; }
-  .status { display:grid; overflow:hidden; }
-  .status span { grid-area:1/1; }
-  .status span:last-child { opacity:0; transform:translateY(60%); }
-  .done .status { color:var(--btn-text); background:var(--accent-strong); }
-  .done .status span:first-child { opacity:0; transform:translateY(-60%); }
-  .done .status span:last-child { opacity:1; transform:none; }
-  .save {
-    display:block; width:max-content; margin:var(--library-space-16) 0 0 auto;
-    padding:var(--library-space-8) var(--library-space-16); background:var(--btn-bg);
-    border-radius:var(--radius-pill); color:var(--btn-text);
+  /* 生成后由带分支的连线接管；缩小时又收成一条线 */
+  .made:not(.covered) .flow::before { opacity: 0; }
+  .node {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--library-space-8);
+    width: var(--node); height: var(--tall);
+    border: 1px solid var(--border-strong); border-radius: var(--radius-card);
+    background: var(--surface); box-shadow: var(--shadow-card);
   }
-  .save.hover { background:var(--accent-strong); }
+  .node { position: relative; font-size: 13px; font-weight: 500; white-space: nowrap; }
+  .logo {
+    display: grid; place-items: center; width: 36px; height: 36px;
+    border-radius: var(--radius-lg); background: var(--surface-2); color: var(--text-2);
+  }
+  .ai .logo { background: var(--surface-accent); color: var(--accent-strong); }
+
+  .region {
+    position: relative; display: grid; gap: var(--gap); padding: var(--pad);
+    grid-template: repeat(3, var(--tall)) / repeat(6, var(--node));
+  }
+  .edges { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .edges path { fill: none; stroke: var(--accent-border); stroke-width: 2; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+  .made .edges path { stroke-dashoffset: 0; opacity: 1; }
+  .branch {
+    position: absolute; z-index: 1; translate: -50% -50%; padding: 0 5px; opacity: 0;
+    border-radius: var(--radius-pill); background: var(--surface-accent); color: var(--accent-strong); font-size: 11px; line-height: 1.5; white-space: nowrap;
+  }
+  .made .branch { opacity: 1; }
+  .boundary {
+    position: absolute; inset: 0; opacity: 0;
+    border: 1px dashed var(--accent); border-radius: var(--radius-card);
+    background: color-mix(in oklch, var(--surface-accent) 75%, transparent);
+  }
+  .board:is(.framed, .made) .boundary { opacity: 1; }
+  .framed .boundary { background: var(--surface-accent); }
+  .open .boundary { border: 2px solid var(--accent); border-radius: 0; }
+  .handle {
+    position: absolute; z-index: 1; width: var(--library-space-8); height: var(--library-space-8);
+    border: 1px solid var(--accent); background: var(--surface); opacity: 0; translate: -50% -50%;
+  }
+  .tl, .tr { top: 1px; } .bl, .br { top: calc(100% - 1px); }
+  .tl, .bl { left: 1px; } .tr, .br { left: calc(100% - 1px); }
+  .open .handle { opacity: 1; }
+
+  .slot { position: relative; align-self: center; grid-column: var(--main); grid-row: var(--cross); }
+  .slot .node { opacity: 0; transform: translateY(6px) scale(.97); }
+  .made .slot .node { opacity: 1; transform: none; }
+  /* 生成中：还不知道会有哪些节点，只放通用的占位条 */
+  .ghost {
+    position: absolute; inset: 0; overflow: hidden; border-radius: var(--radius-card); opacity: 0;
+    display: flex; flex-direction: column; justify-content: center; gap: var(--library-space-20); padding: var(--library-space-32);
+  }
+  .generating .ghost { opacity: 1; }
+  .ghost b { height: 22px; border-radius: var(--radius-pill); background: color-mix(in oklab, var(--accent) 16%, var(--surface)); }
+  .ghost b:nth-child(1) { width: 58%; }
+  .ghost b:nth-child(2) { width: 92%; }
+  .ghost b:nth-child(3) { width: 38%; }
+
+  /* 区域上方：左边是生成状态和约束，右边是解组 */
+  .status, .tag, .ungroup {
+    position: absolute; z-index: 1; bottom: calc(100% + var(--library-space-12)); opacity: 0;
+    display: flex; align-items: center; white-space: nowrap; border-radius: var(--radius-pill);
+  }
+  .status, .tag {
+    left: 0; transform-origin: left bottom; transform: scale(calc(1 / var(--zoom))); gap: 6px; padding: 5px 14px 5px 10px;
+    background: var(--accent-strong); color: var(--surface); font-size: 15px; font-weight: 600;
+  }
+  .generating .status { opacity: 1; }
+  /* 缩放时标签和约束文字保持原来的大小 */
+  .tag { transform: scale(calc(1 / var(--zoom))) translateY(6px); }
+  .constrained .tag { opacity: 1; transform: scale(calc(1 / var(--zoom))); }
+  /* 缩小且没有悬停：节点模糊，只看约束 */
+  .cover {
+    position: absolute; z-index: 2; top: 50%; left: 50%; width: calc(100% * var(--zoom));
+    display: flex; flex-direction: column; align-items: center; gap: var(--library-space-8); padding: var(--library-space-12);
+    color: var(--accent-strong); font-size: 17px; font-weight: 600; text-align: center; text-wrap: balance; word-break: keep-all;
+    opacity: 0; translate: -50% -50%; scale: calc(1 / var(--zoom)); pointer-events: none;
+  }
+  .cover :global(svg) { flex: none; }
+  .covered .boundary { border: 3px solid var(--accent-border); }
+  .covered .region:not(:hover, .hover) .boundary { background: color-mix(in oklab, var(--surface-accent) 94%, transparent); }
+  .covered .region:not(:hover, .hover) .edges { overflow: hidden; }
+  .covered .region:is(:hover, .hover) .boundary { border-color: var(--accent); background: var(--surface-accent); }
+  .covered .region:not(:hover, .hover) .cover { opacity: 1; }
+  .covered .region:not(:hover, .hover) :is(.slot, .edges) { opacity: .4; filter: blur(8px); }
+  .covered .region:not(:hover, .hover) .branch { opacity: 0; }
+  .covered .region:not(:hover, .hover) .tag { opacity: 0; }
+  .ungroup { right: 0; transform-origin: right bottom; transform: scale(calc(1 / var(--zoom))); gap: 4px; padding: 4px 10px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-2); font-size: 12px; }
+  .open .ungroup { opacity: 1; }
+
+  .composer {
+    position: absolute; z-index: 2; top: 50%; left: 50%; width: min(calc(100% * var(--zoom) - 2 * var(--library-space-12)), 520px); scale: calc(1 / var(--zoom));
+    display: flex; align-items: center; gap: var(--library-space-12);
+    min-height: calc(2lh + 2 * var(--library-space-12)); padding: var(--library-space-12);
+    border: 1px solid var(--border-strong); border-radius: var(--radius-card);
+    background: var(--surface); box-shadow: var(--shadow-card);
+    opacity: 0; translate: -50% -42%;
+  }
+  .prompting .composer { opacity: 1; translate: -50% -50%; }
+  .composer :global(svg) { flex: none; color: var(--accent-strong); }
+  .prompt { flex: 1; min-width: 0; }
+  .action {
+    flex: none; margin-left: auto; padding: 6px var(--library-space-16);
+    border-radius: var(--radius-pill); background: var(--btn-bg); color: var(--btn-text);
+  }
+  .action.hover { background: var(--accent-strong); }
+  .action.pressed { transform: scale(.94); }
+  .typing::after { content: ''; border-right: 2px solid var(--accent); }
+
+  /* ---------- 面板 ---------- */
   .panel {
-    position:absolute; inset:0 0 0 auto; width:var(--panel); transform:translateX(105%);
-    padding:var(--library-space-20); background:var(--surface); border-left:1px solid var(--border);
-    box-shadow:var(--shadow-card); font-size:13px;
+    position: absolute; inset: 0 0 0 auto; width: var(--panel); padding: var(--library-space-20);
+    display: flex; flex-direction: column; gap: var(--library-space-20);
+    background: var(--surface); border-left: 1px solid var(--border); box-shadow: var(--shadow-card);
+    font-size: 13px; transform: translateX(105%); visibility: hidden;
   }
-  .board:not(.open) .panel { visibility:hidden; }
-  .open .panel { transform:translateX(0); }
-  .board:has(textarea:focus) .pointer { opacity:0; }
-  .panel-title,.harness-label { display:flex; align-items:center; gap:var(--library-space-8); }
-  .panel-title { margin-bottom:var(--library-space-20); font-weight:600; font-size:16px; }
-  .panel :global(svg) { color:var(--accent-strong); }
-  .field {
-    margin-top:var(--library-space-8); padding:var(--library-space-12);
-    border-radius:var(--radius-card); border:1px solid var(--border);
-    font:inherit; line-height:1.7; color:var(--text); background:var(--surface);
+  .open .panel { transform: none; visibility: visible; }
+  .panel strong { display: flex; align-items: center; gap: var(--library-space-8); margin-bottom: var(--library-space-16); font-size: 16px; font-weight: 600; }
+  .panel strong :global(svg) { color: var(--accent-strong); }
+  .label { display: block; color: var(--text-3); }
+  .field { margin-top: 6px; padding: 10px var(--library-space-12); border: 1px solid var(--border-strong); border-radius: var(--radius-card); line-height: 1.6; }
+  .constrain { padding-top: var(--library-space-20); border-top: 1px solid var(--border); }
+  .add { display: flex; align-items: center; gap: var(--library-space-8); min-height: calc(2lh + 14px); padding: 6px 6px 6px var(--library-space-12); }
+  .add:is(.hover, :has(.typing)) { border-color: var(--accent); }
+  .add .action { padding: 5px var(--library-space-12); }
+  .constrained .submit { display: none; }
+  .constraint-text:empty:not(.typing)::before { content: '比如对结果的要求'; color: var(--text-3); }
+
+  /* ---------- 指针与重放 ---------- */
+  .pointer { position: absolute; z-index: 3; top: 0; left: 0; pointer-events: none; opacity: 0; }
+  .pointer.shown { opacity: 1; }
+  .pointer :global(svg) { display: block; stroke: var(--surface); stroke-width: 16; paint-order: stroke fill; transform: translate(-4px, -3px); }
+  .pointer:not(.hand) :global(svg:last-child), .hand :global(svg:first-child) { display: none; }
+  .hand :global(svg:last-child) { transform: translate(-9px, -2px); stroke: var(--text); stroke-width: 4; filter: drop-shadow(0 0 1px var(--surface)); }
+  .press::after { content: ''; position: absolute; inset: 0; transform: translate(-50%, -50%); border: 2px solid var(--accent); border-radius: 50%; }
+  .replay {
+    position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; border-radius: var(--radius-card);
+    background: color-mix(in oklch, var(--bg) 16%, transparent); backdrop-filter: blur(4px);
   }
-  textarea.field { display:block; width:100%; resize:none; }
-  textarea.field:hover { border-color:var(--border-strong); }
-  textarea.field:focus { outline:none; border-color:var(--accent); }
-  .harness-label { margin-top:var(--library-space-16); }
-  .output { min-height:7em; }
-  .output.hover, .output:has(.typing), .done .output { border-color:var(--accent); }
-  .output.pressed { transform:none; }
-  .output:has(.prompt:empty:not(.typing))::before { content:"描述输出要求"; color:var(--text-mono); }
-  @container (max-width:760px) {
-    .meeting { max-width:calc(61cqi - var(--library-space-40)); }
-    .panel { padding:var(--library-space-12); font-size:12px; }
-    .field { padding:var(--library-space-8); }
+  .replay[hidden] { display: grid; opacity: 0; visibility: hidden; pointer-events: none; backdrop-filter: blur(0); }
+  .replay button {
+    display: flex; align-items: center; gap: 4px; padding: var(--library-space-12) var(--library-space-20);
+    background: color-mix(in oklch, var(--btn-bg) 78%, transparent); color: var(--btn-text);
+    border: 1px solid var(--border); border-radius: var(--radius-pill); box-shadow: var(--shadow-card);
+    cursor: pointer; font: inherit; font-variant-numeric: tabular-nums;
   }
-  @container (max-width:540px) {
-    .harness .board { padding:var(--library-space-12); }
-    .meeting { max-width:none; gap:var(--library-space-16); font-size:13px; }
-    .notes,.email { padding:var(--library-space-12); }
-    .extract { padding-block:var(--library-space-12); }
-    .extract .chain { padding-inline:var(--library-space-8); }
-    .open .meeting { transform:none; }
-    .harness .board { padding-bottom:calc(240px + var(--library-space-24)); }
-    .model { gap:calc(var(--library-space-8) / 2); font-size:12px; }
-    .harness .board:not(.open) .meeting { transform:translateY(120px); }
-    .panel { inset:auto 0 0; width:100%; height:240px; border:0; border-top:1px solid var(--border); }
-    .panel-title { display:none; }
-    .harness-label { margin-top:var(--library-space-8); }
-    .field { margin-top:calc(var(--library-space-8) / 2); }
-    .output { min-height:5em; }
-    .save { margin-top:var(--library-space-8); }
+  .replay button:hover { background: var(--btn-bg); }
+  .replay button:active { transform: scale(.96); }
+
+  /* ---------- 中等宽度：面板移到下方，左右两栏 ---------- */
+  @container (max-width: 1040px) {
+    .board { --panel: 176px; --node: 84px; --tall: 84px; --gap: 26px 28px; --link: 28px; --outer: 20px; --pad: var(--library-space-16); height: 520px; }
+    .open .flow { --x: 0; --y: calc(var(--panel) / -2 + 18px); }
+    .panel {
+      inset: auto 0 0; width: auto; height: var(--panel); flex-direction: row; gap: var(--library-space-24);
+      border-left: 0; border-top: 1px solid var(--border); transform: translateY(105%);
+    }
+    .panel > * { flex: 1; min-width: 0; }
+    .constrain { padding: 0 0 0 var(--library-space-24); border-top: 0; border-left: 1px solid var(--border); }
   }
-  @container (max-width:350px) {
-    .tasks p { font-size:11px; gap:calc(var(--library-space-8) / 2); }
-    .model :global(svg) { display:none; }
+
+  /* ---------- 手机：流程竖排，节点改为图标在左、标题在右 ---------- */
+  @container (min-width: 681px) and (max-width: 1040px) {
+    .tag { font-size: 14px; padding: 4px 12px 4px 8px; }
+    /* 限宽固定换行，缩小途中行数不变 */
+    .cover > span { max-width: 11em; }
   }
-  @media (prefers-reduced-motion:no-preference) {
-    .replay { transition:opacity 400ms ease-out, backdrop-filter 400ms ease-out, visibility 400ms; }
-    .replay[hidden] { transition-duration:240ms; }
-    .extract { transition:border-color 180ms, box-shadow 180ms, border-radius 180ms, color 180ms; }
-    .extract::before,.handle { transition:opacity 180ms; }
-    .meeting { transition:transform 360ms var(--ease-out); }
-    .panel { transition:transform 360ms var(--ease-out), opacity 220ms, visibility 360ms; }
-    .board:not(.open) .panel { opacity:0; }
-    .status { transition:background-color 240ms, color 240ms; }
-    .status span { transition:transform 260ms var(--ease-out), opacity 180ms; }
-    .pointer { transition:transform var(--travel,520ms) var(--ease-out), opacity 140ms; }
-    .boundary { transition:opacity 180ms; }
-    .zone .node { transition:translate 350ms var(--ease-out), opacity 200ms, transform 250ms var(--ease-out); }
-    .grouped:not(.initial,.summed) .reserve { transition-delay:140ms; }
-    .command,.ungroup { transition:opacity 180ms, translate 240ms var(--ease-out), transform 200ms var(--ease-out); }
-    .field,.quantity { transition:border-color 160ms, background-color 160ms, outline-color 160ms, transform 100ms; }
-    .save,.action { transition:background-color 150ms, transform 100ms; }
-    .selecting .boundary { animation:draw 900ms var(--ease-out) both; }
-    @keyframes draw { from { right:100%; bottom:100%; } }
-    .canvas { transition:transform 360ms var(--ease-out); }
+  @container (max-width: 680px) {
+    .board { --panel: 184px; --node: 84px; --tall: 58px; --gap: 24px; --link: 24px; --pad: 8px; height: 740px; }
+    .around { inset: auto 0; align-content: normal; justify-content: center; column-gap: 18px; grid-template: repeat(3, var(--tall)) / repeat(3, var(--node)); }
+    .around .node { grid-column: var(--cross); grid-row: var(--main); }
+    .before { bottom: calc(100% + var(--link)); }
+    .after { top: calc(100% + var(--link)); }
+    .open .flow { --y: calc(var(--panel) / -2); }
+    .flow { --y: 0px; flex-direction: column; gap: 0; width: calc(100% - 2 * var(--library-space-20)); }
+    .region { grid-template: repeat(6, var(--tall)) / repeat(3, var(--node)); column-gap: 0; justify-content: space-between; width: 100%; margin-block: 46px 40px; }
+    .slot { grid-column: var(--cross); grid-row: var(--main); }
+    .flow::before { inset: 20px auto; left: 50%; width: 2px; height: auto; margin: 0 0 0 -1px; }
+    .node { gap: 3px; border-radius: var(--radius-lg); font-size: 12px; }
+    .flow > .node { flex-direction: row; gap: 6px; width: 118px; height: 40px; }
+    .logo { width: 24px; height: 24px; border-radius: var(--radius-btn); }
+    .branch { padding: 0 3px; font-size: 10px; }
+    .status, .tag, .ungroup { bottom: calc(100% + var(--library-space-8)); }
+    .status, .tag { padding: 3px 12px 3px 8px; font-size: 14px; }
+    .tag { font-size: 13px; }
+    /* 缩小后区域比标签窄，标签改为居中，免得超出画布 */
+    :is(.open, .covered) .tag { left: 50%; translate: -50%; transform-origin: center bottom; }
+    .cover { font-size: 15px; }
+    .cover > span { max-width: 7.5em; }
+    /* 上方留给约束，解组放到区域右下 */
+    .ungroup { top: calc(100% + var(--library-space-8)); bottom: auto; padding: 3px 10px; transform-origin: right top; }
+    .ungroup :global(svg) { display: none; }
+    .composer { font-size: 13px; }
+    .panel { flex-direction: column; gap: var(--library-space-12); padding: var(--library-space-12); font-size: 12px; }
+    .panel > * { flex: none; }
+    .panel strong { display: none; }
+    .field { padding: 6px 10px; }
+    .constrain { padding: var(--library-space-12) 0 0; border-left: 0; border-top: 1px solid var(--border); }
+    .add { min-height: 40px; padding: 4px 4px 4px 10px; }
   }
-  @container (max-width:520px) {
-    .board { --pad:var(--library-space-8); --command-height:calc(3 * 13px + 2 * var(--pad) + 2px); }
-    .node :global(svg), .command :global(svg) { display:none; }
-    .node { font-size:clamp(10px,3cqi,12px); border-radius:var(--radius-lg); }
-    .command { padding:var(--pad); font-size:13px; }
-    .action { padding:var(--pad); }
+
+  @container (max-width: 290px) {
+    .board { --node: 70px; --pad: 6px; }
+    .node { font-size: 11px; }
+    .tag { gap: 4px; padding: 3px 10px 3px 6px; font-size: 12px; }
+    .ungroup { padding-inline: 8px; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .flow { transition: transform 700ms var(--ease-out); }
+    .panel { transition: transform 460ms var(--ease-out), visibility 460ms; }
+    .boundary, .handle { transition: opacity 180ms, border-radius 180ms; }
+    .framed .boundary { animation: draw 900ms var(--ease-out) both; }
+    .framed:is(.prompting, .generating) .boundary { animation: none; }
+    @keyframes draw { from { right: 100%; bottom: 100%; } }
+    .composer { transition: opacity 200ms, translate 260ms var(--ease-out); }
+    .status, .ungroup { transition: opacity 200ms, transform 460ms var(--ease-out); }
+    .tag { transition: opacity 260ms, transform 700ms var(--ease-out); }
+    .cover { transition: opacity 320ms, scale 700ms var(--ease-out), width 700ms var(--ease-out); }
+    .slot, .edges { transition: opacity 360ms, filter 360ms; }
+    .branch { transition: opacity 240ms; }
+    .made:not(.constrained) .branch { transition-delay: 1.7s; }
+    .made .edges path { transition: stroke-dashoffset 420ms ease-out calc(260ms + var(--i) * 110ms), opacity 60ms linear calc(260ms + var(--i) * 110ms); }
+    .slot .node { transition: opacity 280ms, transform 360ms var(--ease-out); }
+    .ghost { transition: opacity 240ms; }
+    .made .slot .node { transition-delay: calc(120ms + var(--i) * 170ms); }
+    .ghost::after {
+      content: ''; position: absolute; inset: 0; transform: translateX(-100%);
+      background: linear-gradient(90deg, transparent, color-mix(in oklch, var(--accent) 12%, transparent), transparent);
+    }
+    .generating .ghost::after { animation: shimmer 1.5s ease-in-out infinite; }
+    @keyframes shimmer { to { transform: translateX(100%); } }
+    .generating .status :global(svg) { animation: twinkle 1.1s ease-in-out infinite alternate; }
+    @keyframes twinkle { to { opacity: .35; transform: scale(.8); } }
+    /* 拉远时，缩小、节点模糊、约束文案浮现用同一条曲线，同时开始、同时结束 */
+    .zooming :is(.flow, .slot, .edges, .cover) { transition: all 1200ms cubic-bezier(.5, 0, .2, 1); }
+    .field { transition: border-color 160ms; }
+    .action { transition: background-color 150ms, transform 100ms; }
+    .pointer { transition: transform var(--travel, 520ms) var(--ease-out), opacity 140ms; }
+    .replay { transition: opacity 400ms ease-out, backdrop-filter 400ms ease-out, visibility 400ms; }
+    .replay[hidden] { transition-duration: 240ms; }
   }
 </style>
