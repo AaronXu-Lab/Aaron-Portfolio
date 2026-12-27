@@ -12,9 +12,12 @@ const states = [
 ---
 
 <div class="voice-chapter">
+  <!-- 章节过渡：浅色半句承接上一章，深色半句引出本章 -->
+  <p class="bridge reveal"><span>有了 Design Agent 帮我分担常规页面的设计，</span><strong>我就有更多时间去打磨核心页面。</strong></p>
+
   <div class="row intro reveal">
-    <h2>首页聊天体验<br />语音实时转写</h2>
-    <p class="lead">有了 Design Agent 帮我分担常规页面的设计，我就有更多时间去打磨核心页面。比如首页的输入框，尤其是语音输入。</p>
+    <h2>语音实时转写体验</h2>
+    <p class="lead">接下来以 AI 产品里很常见的语音输入为例，介绍一下我是怎么一步步打磨设计的。</p>
   </div>
 
   <section class="row" id="voice-input">
@@ -91,6 +94,16 @@ const states = [
   }
   .row { scroll-margin-top: calc(var(--library-space-64) + var(--gutter)); }
   .row + .row { margin-top: clamp(var(--library-space-40), 5vw, var(--library-space-64)); }
+  .bridge {
+    margin: 0 0 clamp(36px, 6vw, 56px); /* 与上方 .section-head 的下边距一致 */
+    font-size: clamp(1.75rem, 3.6vw, 2.5rem);
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: -0.02em;
+    color: var(--text-3);
+  }
+  .bridge span, .bridge strong { display: block; text-wrap: balance; }
+  .bridge strong { font-weight: inherit; color: var(--text); }
   .copy, .lead { max-width: var(--w-prose); min-width: 0; }
   h2, h3, strong { color: var(--text); font-weight: 600; }
   h2 { font-size: clamp(1.5rem, 2.4vw, 2rem); line-height: 1.3; }
