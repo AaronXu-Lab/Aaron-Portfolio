@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>View settings</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 12px;background:#f3f4f6;color:#24262c;font:14px system-ui,sans-serif}
+main{width:min(300px,100%)}
+button,select,input,label{cursor:pointer;font:inherit;color:inherit}
+button,section,select{background:white;border:1px solid #dedfe4}
+button{display:flex;align-items:center;gap:9px;margin:0 auto 10px;padding:10px 14px;border-radius:11px;font-weight:550;box-shadow:0 2px 4px #1819260b,0 1px 1px #1819260a}
+svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+button:after{content:"";width:6px;height:6px;border:solid #71747e;border-width:0 1.6px 1.6px 0;transform:translateY(-2px) rotate(45deg);margin-left:4px}
+button[aria-expanded=true]:after{transform:translateY(2px) rotate(225deg)}
+section{padding:9px;border-radius:17px;box-shadow:0 16px 40px -12px #20243724,0 3px 8px #20243709}
+[aria-expanded=false]+section{visibility:hidden}
+label{display:flex;align-items:center;justify-content:space-between;padding:0 10px;min-height:40px;border-radius:8px}
+label:first-child,label:last-child{min-height:44px;font-weight:500}
+button:hover,label:hover,select:hover{background:#f5f6f9}
+button:active,label:active{background:#edeef3}
+select{padding:5px 8px;border-radius:8px;font-size:13px;box-shadow:0 1px 2px #1718290a}
+hr{border:0;border-top:1px solid #ececf0;margin:7px 5px}
+fieldset{margin:0;border:0;padding:0;min-width:0}
+legend{padding:6px 10px;color:#717480;font-size:12px;font-weight:550}
+input{appearance:none;margin:0;width:18px;height:18px;border:1.5px solid #c8cad2;border-radius:5px;background:white;display:grid;place-items:center}
+input:checked{background:#5653df;border-color:transparent}
+input:checked:before{content:"";width:4px;height:9px;border:solid white;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+input[role=switch]{display:block;width:36px;height:21px;padding:3px;border:none;border-radius:20px;background:#cbcdd5}
+input[role=switch]:checked{background:#5653df}
+input[role=switch]:before{content:"";display:block;width:15px;height:15px;background:white;border:0;border-radius:50%;box-shadow:0 1px 3px #0003;transform:none}
+input[role=switch]:checked:before{transform:translateX(15px)}
+:focus-visible{outline:2px solid #5653df;outline-offset:3px}
+@media(prefers-reduced-motion:no-preference){
+input,input:before,button:after{transition:transform .16s,background-color .16s}
+[aria-expanded=true]+section{animation:show .16s ease-out}
+@keyframes show{from{opacity:0;transform:translateY(-5px)}}
+}
+@media(pointer:coarse){label{min-height:44px}}
+</style>
+</head>
+<body>
+<main>
+<button aria-expanded="true" aria-controls="settings">
+<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M3 7h3m6 0h9M3 17h9m6 0h3"/>
+<circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/>
+</svg>
+View settings
+</button>
+<section id="settings" aria-label="View settings">
+<label>Sort by
+<select>
+<option selected>Name</option>
+<option>Owner</option>
+<option>Size</option>
+<option>Updated date</option>
+<option>Type</option>
+</select>
+</label>
+<hr>
+<fieldset>
+<legend>Visible fields</legend>
+<label>Owner<input type="checkbox" checked></label>
+<label>Size<input type="checkbox" checked></label>
+<label>Updated date<input type="checkbox"></label>
+<label>Type<input type="checkbox"></label>
+</fieldset>
+<hr>
+<label>Show hidden files<input type="checkbox" role="switch"></label>
+</section>
+</main>
+<script>
+const button = document.querySelector('button');
+const panel = document.getElementById('settings');
+function setOpen(open) {
+  button.setAttribute('aria-expanded', String(open));
+}
+button.onclick = () => setOpen(button.getAttribute('aria-expanded') !== 'true');
+document.addEventListener('click', event => {
+  if (!button.contains(event.target) && !panel.contains(event.target)) setOpen(false);
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && button.getAttribute('aria-expanded') === 'true') {
+    setOpen(false);
+    button.focus();
+  }
+});
+</script>
+</body>
+</html>
