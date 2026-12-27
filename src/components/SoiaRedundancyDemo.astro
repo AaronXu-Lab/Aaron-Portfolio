@@ -15,7 +15,7 @@ const steps = [
 -->
 <figure class="redundancy" data-redundancy>
   <div class="frame" role="img"
-    aria-label="工作流 Weekly report 运行失败的界面。去冗余后保留标题旁的 Failed、Send email 步骤的红叉和 Retry 按钮，去掉了三句重复说明失败状态、出错步骤和重试操作的文案。">
+    aria-label="工作流 Weekly report 运行失败的界面，红圈标出了重复说明失败状态、出错步骤和重试操作的三句文案。去冗余后这三句被去掉，保留标题旁的 Failed、Send email 步骤的红叉和 Retry 按钮。">
     <div class="sheet" lang="en" aria-hidden="true">
         <header>
           <strong>Weekly report</strong><span class="status">Failed</span><span class="run">Run #128</span>
@@ -71,7 +71,7 @@ const steps = [
   .redundancy {
     position: relative;
     container-type: inline-size;
-    margin: var(--block) 0 0;
+    margin: var(--block) 0;
     color: var(--text);
     line-height: 1.4;
     overflow-wrap: normal;
@@ -84,7 +84,7 @@ const steps = [
     --base: var(--library-space-20);
     padding: var(--base);
     border: 1px solid var(--border); border-radius: var(--radius-card);
-    /* 浅蓝底座与白色圆角卡片，同上方的标注图 */
+    /* 浅蓝底座与白色圆角卡片 */
     background: color-mix(in oklch, var(--surface-accent) 75%, var(--border));
     font-size: 14px;
   }
@@ -93,7 +93,7 @@ const steps = [
   .intro { position: relative; height: var(--intro); }
   .intro .extra { position: absolute; top: var(--library-space-8); }
   [data-clean] .intro { height: 0; }
-  /* 红圈沿用标注图的画法，跟着重复的文案一起出现、一起消失 */
+  /* 红圈沿用原标注图的画法，跟着重复的文案一起出现、一起消失 */
   .extra { position: relative; width: fit-content; white-space: nowrap; }
   .extra::after {
     content: ''; position: absolute; inset: -7px -15px;

@@ -173,9 +173,7 @@ const rules = [
       <div class="body reveal">
         <p>AI 很容易把用户可能用得上的信息都放上去。但要让 AI 自己检查哪些信息重复了，光对比文案还不够。</p>
         <p>我让 AI 把操作前后各个界面上的每一个信息展示元素都放在一起看，先不管一条信息是用文字、图标还是颜色来表达的，把它想告诉用户的事一件件列出来。每一件事，我把它叫作一条“元信息”。</p>
-        <a class="figure inline" href="/media/soia-work-case/run-failure-audit.webp" target="_blank" rel="noopener noreferrer" aria-label="打开大图，工作流运行失败的示例，红圈标出了重复说明失败状态、出错步骤和重试操作的三处文案">
-          <MediaSlot src="/media/soia-work-case/run-failure-audit.webp" label="工作流运行失败的示例，红圈标出了重复说明失败状态、出错步骤和重试操作的三处文案" ratio="1888 / 756" />
-        </a>
+        <SoiaRedundancyDemo />
         <p>比如上图，红圈里的三句话都在重复界面上已有的信息。</p>
         <ul>
           <li>标题旁的 Failed 已经说明周报工作流运行失败了。</li>
@@ -183,7 +181,6 @@ const rules = [
           <li>按钮上写着 Retry，旁边又提醒用户点它重试。</li>
         </ul>
         <p>接下来，我让 AI 根据用户在这一步要做的事，给传递同一条元信息的几种表达方式加权。要找出错的步骤，看流程图里的红叉就能直接定位，下面那句重复的说明就可以省掉。</p>
-        <SoiaRedundancyDemo />
       </div>
     </div>
 
