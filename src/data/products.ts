@@ -2,7 +2,7 @@
  * 产品注册表 —— /products/ 页面的唯一接线点，分三个 Section:
  *  · products:「大」产品（独立发布的 App / 开源项目）
  *  · tools:小工具（站内自制，PWA 或独立静态壳）
- *  · games:小游戏（「玩个 Go」，与小工具同构，仅卡片样式不同）
+ *  · games:小游戏（「玩个 Go」，与小工具同构，仅卡片样式不同；卡片一律不显示 PWA 徽标，新增游戏同样适用）
  *
  * 新增产品：补一条记录 + 把缩略图放进 public/media/products/。
  * 新增小工具：参照 src/pages/tools/flypy.astro(PWA)或 public/tools/travel-maps/（静态壳）。
@@ -40,7 +40,7 @@ export interface ToolEntry {
   /** 工具卡片使用的方形图标（public 路径） */
   icon: string;
   iconAlt: string;
-  /** 是否为可安装的 PWA（可添加到手机主屏幕） */
+  /** 是否为可安装的 PWA（可添加到手机主屏幕）。小工具卡片据此显示徽标；games 照实填写，但卡片不显示 */
   pwa: boolean;
   /** 卡片角标上的一枚技术标签（大写 mono 小胶囊，如 HTML5），与 PWA 徽标同槽位 */
   badge?: string;

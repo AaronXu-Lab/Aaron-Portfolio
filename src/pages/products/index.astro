@@ -109,7 +109,7 @@ const toolHref = (t: { slug: string; href?: string }) => t.href ?? `/tools/${t.s
       </ul>
     </section>
 
-    <!-- ============ 03 玩个 Go：与小工具同一种卡片 ============ -->
+    <!-- ============ 03 玩个 Go：与小工具同一种卡片，但所有游戏（含以后新增的）都不显示 PWA 徽标 ============ -->
     <section class="block" id="sec-games" aria-labelledby="h-games">
       <div class="block-head reveal">
         <h2 id="h-games">玩个 Go</h2>
@@ -126,7 +126,6 @@ const toolHref = (t: { slug: string; href?: string }) => t.href ?? `/tools/${t.s
               >
                 <span class="tile-top">
                   <AutoBorderImage src={g.icon} size={40} />
-                  {g.pwa && <span class="pwa mono-sm" data-tip={PWA_TIP}>PWA</span>}
                 </span>
                 <span class="tile-name">{g.name}</span>
                 <span class="tile-desc">{g.description}</span>
@@ -551,11 +550,6 @@ const toolHref = (t: { slug: string; href?: string }) => t.href ?? `/tools/${t.s
     color: var(--band-text-2);
   }
 
-  .game-dark .pwa {
-    border-color: var(--band-border);
-    color: var(--band-text-2);
-  }
-
   .game-light {
     border-color: transparent;
     color: var(--text);
@@ -570,10 +564,8 @@ const toolHref = (t: { slug: string; href?: string }) => t.href ?? `/tools/${t.s
     color: oklch(0.24 0.012 264);
   }
 
-  :global([data-theme='dark']) .game-light .tile-desc,
-  :global([data-theme='dark']) .game-light .pwa {
+  :global([data-theme='dark']) .game-light .tile-desc {
     color: oklch(0.46 0.012 264);
-    border-color: oklch(0.86 0.006 264);
   }
 
   /* 「查看全部」格：与另外三张同款白卡，用图标 + 蓝色标题区分（同首页「查看全部小工具」） */
