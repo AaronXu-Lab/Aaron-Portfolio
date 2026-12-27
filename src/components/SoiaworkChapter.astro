@@ -27,7 +27,7 @@ const rules = [
         <div class="meta">打开<a class="entry" href="https://www.xuweinan.com/aaronui/" target="_blank" rel="noopener noreferrer"><img class="mark" src="/media/soia-work-case/logos/aaronui.svg" width="20" height="20" alt="" /><span>AaronUI</span><Icon name="arrow-up-right" size={14} class="trail" /></a></div>
       </header>
       <div class="body">
-        <p class="lead reveal">这是我给 Soiawork 做的设计系统，基于真实代码搭建，包含了完整的设计样式、组件和规范。我也给它做了一个 MCP 服务，方便 AI 直接接入。</p>
+        <p class="lead reveal">这是我给 Soiawork 做的设计系统，基于真实代码搭建，包含设计样式、组件和规范，并通过 MCP 服务让 AI 直接读取。</p>
       </div>
     </div>
     <figure class="wide">
@@ -129,11 +129,11 @@ const rules = [
       </header>
       <div class="body reveal">
         <p>AI 先用 <code>search</code> 定位 <a href="https://www.xuweinan.com/aaronui/zh/components/menu/">Menu</a>，再用 <code>get_document</code> 获取组件的使用规范。一起返回的还有 <code>Menu Organization</code>、<code>Popover Positioning</code>、<code>Menu Item</code> 等关联资料的简介和读取入口。</p>
-        <p>比如这次，AI 顺着 <code>Menu Organization</code> 读到子菜单的交互规则，就知道选完排序方式只需要收起子菜单，而勾选显示字段后，两层菜单都得留着，方便用户继续勾选。“显示隐藏文件”直接在主菜单里放一个开关就可以了。</p>
-        <p>有了这些按需获取的上下文，AI 就可以用现成的组件把文件列表的视图设置拼出来。</p>
-        <SoiaMenuDemo />
+        <p>比如这次，AI 顺着 <a href="https://www.xuweinan.com/aaronui/zh/patterns/menu-organization/">Menu Organization</a> 读到子菜单的使用规则，就知道选完排序方式只需要收起子菜单；勾选显示字段后，两层菜单都得留着，方便用户继续勾选；而“显示隐藏文件”只有开和关，直接在主菜单里放一个开关就可以了。</p>
+        <p>没有这些上下文，AI 用现成的组件也能拼出视图设置，但组件的用法不一定合适，也不一定遵循同一种设计范式，容易产生一致性问题。</p>
       </div>
     </div>
+    <div class="wide reveal"><SoiaMenuDemo /></div>
   </section>
 
   <section id="agent">
@@ -253,7 +253,9 @@ const rules = [
     line-height: 1.45;
     text-wrap: balance;
   }
-  h4 .num { display: block; margin-bottom: var(--library-space-8); font-size: 13px; line-height: 1; }
+  /* 编号与标题同一行，标题折行时与首字对齐 */
+  h4:has(.num) { display: flex; align-items: baseline; gap: var(--library-space-8); }
+  h4 .num { flex: none; font-size: 13px; }
   /* 入口链接：前置图标提示可点 + 虚线下划线文字（同 TextLink）+ 尾部箭头 */
   .meta { margin-top: var(--library-space-16); font-size: 16px; color: var(--text-3); }
   .entry {

@@ -12,143 +12,224 @@ const files = [
 ] as const;
 const fields = ['Owner', 'Size', 'Updated date', 'Type'];
 ---
-<figure class="menu-demo" data-menu-demo data-menu="fields" role="img"
-  aria-label="文件列表的视图设置。悬停查看排序选项，保留按名称排序。勾选 Updated date 增加日期列，再打开 Show hidden files 显示隐藏文件。">
-  <div class="folder" lang="en" aria-hidden="true">
-    <header>
-      <strong><Icon name="folder" size={24} />Research</strong>
-      <span class="trigger"><Icon name="sliders-horizontal" />View settings</span>
-    </header>
-    <table>
-      <thead><tr><th>Name</th><th>Owner</th><th>Size</th><th>Updated<span class="year"> date</span></th></tr></thead>
-      <tbody>
-        {files.map(([name, icon, owner, size, day]) => (
-          <tr class:list={{ concealed: name.startsWith('.') }}>
-            <td><span class="file"><Icon name={icon} size={20} /><span>{name}</span></span></td>
-            <td>{owner}</td><td>{size} KB</td><td>Oct {day}<span class="year">, 2026</span></td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-    <div class="popup main-menu">
-      <div class="item sort" data-opens="sort">
-        <span>Sort by<small>Name</small></span><Icon name="caret-right" />
+<!--
+  同一个文件列表、同一组操作，并排两份：左边是 AI 直接生成的菜单，右边用设计规范生成，两边同步播放。
+  两边都用 AaronUI 的控件样式，只对比菜单怎么组织：AI 版照真实生成结果的排法，把所有选项平铺在一个面板里。
+-->
+<figure class="menu-demo" data-menu-demo data-menu="fields">
+  <div class="compare">
+    {(['ai', 'ours'] as const).map((side) => (<>
+      {side === 'ours' && <span class="to" aria-hidden="true"><Icon name="arrow-right" size={20} /></span>}
+      <div class={`side ${side}`}>
+        <div role="img" aria-label={side === 'ours'
+          ? '用设计规范生成的视图设置。主菜单只有排序、显示字段和显示隐藏文件三项，前两项展开子菜单，隐藏文件用一个开关控制。'
+          : 'AI 直接生成的视图设置。排序下拉框、四个字段复选框和隐藏文件的两个选项全部平铺在一个面板里。'}>
+        <div class="folder" lang="en" aria-hidden="true">
+          <header>
+            <strong><Icon name="folder" size={24} />Research</strong>
+            <span class="trigger"><Icon name="sliders-horizontal" />View settings</span>
+          </header>
+          <table>
+            <thead><tr><th>Name</th><th>Owner</th><th>Size</th><th>Updated<span class="year"> date</span></th></tr></thead>
+            <tbody>
+              {files.map(([name, icon, owner, size, day]) => (
+                <tr class:list={[icon, { concealed: name.startsWith('.') }]} data-size={size}>
+                  <td><span class="file"><Icon name={icon} size={20} /><span>{name}</span></span></td>
+                  <td>{owner}</td><td>{size} KB</td><td>Oct {day}<span class="year">, 2026</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {side === 'ours' ? (
+            <div class="popup main-menu">
+              <div class="item sort" data-opens="sort">
+                <span>Sort by<small class="sort-value">Name</small></span><Icon name="caret-right" />
+              </div>
+              <div class="item fields" data-opens="fields">
+                <span>Visible fields<small class="selection">Owner, Size</small></span><Icon name="caret-right" />
+              </div>
+              <div class="item hidden-files" data-opens="switch">Show hidden files<span class="switch"></span></div>
+              <div class="popup sorting">
+                {['Name', ...fields].map((field) => <div class:list={['item', {current:field === 'Name'}]} data-sort={field}>{field}<Icon name="check" /></div>)}
+              </div>
+              <div class="popup columns">
+                {fields.map((field,i) => (
+                  <div class:list={['item', {date:i === 2}]}>
+                    {field}<span class:list={['box', {checked:i < 2}]}><Icon name="check" size={13}/></span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div class="popup main-menu flat">
+              <div class="item sort-row">
+                Sort by<span class="select"><span class="sort-value">Name</span><Icon name="caret-down" size={12} /></span>
+                <div class="popup choices">
+                  {['Name', ...fields].map((field) => <div class:list={['item', {current:field === 'Name'}]} data-sort={field}>{field}<Icon name="check" /></div>)}
+                </div>
+              </div>
+              <div class="heading">Visible fields</div>
+              {fields.map((field,i) => (
+                <div class:list={['item', {picked:i === 0, date:i === 2}]}>
+                  {field}<span class:list={['box', {checked:i < 2}]}><Icon name="check" size={13}/></span>
+                </div>
+              ))}
+              <div class="heading">Hidden files</div>
+              <div class="item hide">Hide<span class="radio"></span></div>
+              <div class="item show">Show<span class="radio"></span></div>
+            </div>
+          )}
+          <span class="mouse"><Icon name="cursor-fill" size={22} /><Icon name="hand-pointing" size={24} /></span>
+        </div>
+        </div>
       </div>
-      <div class="item fields" data-opens="fields">
-        <span>Visible fields<small class="selection">Owner, Size</small></span><Icon name="caret-right" />
-      </div>
-      <div class="item hidden-files" data-opens="switch">Show hidden files<span class="switch"></span></div>
-      <div class="popup sorting">
-        {['Name', ...fields].map((field,i) => <div class="item">{field}{i === 0 && <Icon name="check" />}</div>)}
-      </div>
-      <div class="popup columns">
-        {fields.map((field,i) => (
-          <div class:list={['item', {date:i === 2}]}>
-            {field}<span class:list={['box', {checked:i < 2}]}><Icon name="check" size={13}/></span>
-          </div>
-        ))}
-      </div>
-    </div>
-    <span class="mouse"><Icon name="cursor-fill" size={22} /><Icon name="hand-pointing" size={24} /></span>
+    </>))}
   </div>
 </figure>
 
 <script>
   const demo = document.querySelector<HTMLElement>('[data-menu-demo]');
   if (demo) {
-    const board = demo.querySelector<HTMLElement>('.folder')!;
-    const cursor = board.querySelector<HTMLElement>('.mouse')!;
-    const selection = board.querySelector<HTMLElement>('.selection')!;
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
-    let visible = false;
-    let timer: number;
+    const selection = demo.querySelector<HTMLElement>('.selection')!;
 
-    const trigger = board.querySelector<HTMLElement>('.trigger')!;
-    const targets = board.querySelectorAll<HTMLElement>('.trigger, .item');
-    let hovered: HTMLElement | undefined;
-    let animation = 0;
-    let x = 0, y = 0;
+    /** 一层界面和它自己的模拟指针；两层共用 figure 上的状态，因此始终同步 */
+    function createBoard(board: HTMLElement) {
+      const cursor = board.querySelector<HTMLElement>('.mouse')!;
+      const trigger = board.querySelector<HTMLElement>('.trigger')!;
+      const targets = board.querySelectorAll<HTMLElement>('.trigger, .item');
+      let hovered: HTMLElement | undefined;
+      let animation = 0;
+      let x = 0, y = 0;
 
-    function highlight(item?: HTMLElement) {
-      if (item === hovered) return;
-      hovered?.classList.remove('over');
-      hovered = item;
-      item?.classList.add('over');
-      cursor.classList.toggle('hand', !!item);
-      if (item?.dataset.opens && demo) demo.dataset.menu = item.dataset.opens;
-    }
-
-    // The simulated pointer and hit testing share one coordinate system, independent of page scroll.
-    function move(selector: string, duration = 440) {
-      cancelAnimationFrame(animation);
-      const from = board.getBoundingClientRect();
-      const to = board.querySelector(selector)!.getBoundingClientRect();
-      const startX = x, startY = y;
-      const dx = to.left - from.left + to.width * .55 - x;
-      const dy = to.top - from.top + to.height * .55 - y;
-      const hits = Array.from(targets)
-        .filter(item => getComputedStyle(item).visibility === 'visible')
-        .map(item => ({ item, rect: item.getBoundingClientRect() }));
-      const start = performance.now();
-      function position(now: number) {
-        const t = duration ? Math.max(0, Math.min(1, (now - start) / duration)) : 1;
-        const progress = t * t * (3 - 2 * t);
-        x = startX + dx * progress;
-        y = startY + dy * progress;
-        cursor.style.transform = `translate(${x}px,${y}px)`;
-        const hit = hits.find(({ rect }) => x >= rect.left - from.left && x < rect.right - from.left
-          && y >= rect.top - from.top && y < rect.bottom - from.top);
-        highlight(hit?.item);
-        if (t < 1) animation = requestAnimationFrame(position);
+      function highlight(item?: HTMLElement) {
+        if (item === hovered) return;
+        hovered?.classList.remove('over');
+        hovered = item;
+        item?.classList.add('over');
+        cursor.classList.toggle('hand', !!item);
+        if (item?.dataset.opens && demo) demo.dataset.menu = item.dataset.opens;
       }
-      position(start);
+      // The simulated pointer and hit testing share one coordinate system, independent of page scroll.
+      function move(selector: string, duration = 440) {
+        cancelAnimationFrame(animation);
+        const from = board.getBoundingClientRect();
+        const to = board.querySelector(selector)!.getBoundingClientRect();
+        const startX = x, startY = y;
+        const dx = to.left - from.left + to.width * .55 - x;
+        const dy = to.top - from.top + to.height * .55 - y;
+        const hits = Array.from(targets)
+          .filter(item => getComputedStyle(item).visibility === 'visible')
+          .map(item => ({ item, rect: item.getBoundingClientRect() }));
+        const start = performance.now();
+        function position(now: number) {
+          const t = duration ? Math.max(0, Math.min(1, (now - start) / duration)) : 1;
+          const progress = t * t * (3 - 2 * t);
+          x = startX + dx * progress;
+          y = startY + dy * progress;
+          cursor.style.transform = `translate(${x}px,${y}px)`;
+          const hit = hits.find(({ rect }) => x >= rect.left - from.left && x < rect.right - from.left
+            && y >= rect.top - from.top && y < rect.bottom - from.top);
+          // duration 为 0 是重置位置，此时菜单正在淡出，不能算悬停
+          if (duration) highlight(hit?.item);
+          if (t < 1) animation = requestAnimationFrame(position);
+        }
+        position(start);
+      }
+      return {
+        move,
+        leave: () => highlight(),
+        press: (on: boolean) => cursor.classList.toggle('pressed', on),
+        reset() {
+          cancelAnimationFrame(animation);
+          highlight();
+          cursor.className = 'mouse';
+        },
+        anchor: () => board.style.setProperty('--anchor', trigger.offsetLeft + 'px'),
+      };
     }
+
+    const oursBoard = demo.querySelector<HTMLElement>('.ours .folder')!;
+    const ours = createBoard(oursBoard);
+    const ai = createBoard(demo.querySelector<HTMLElement>('.ai .folder')!);
+    const boards = [ours, ai];
+    const press = (on: boolean) => boards.forEach(board => board.press(on));
+
+    let visible = false;
+    let timer = 0;
+
+    // 每张表各自的行，按出现顺序就是 Name 排序
+    const tables = Array.from(demo.querySelectorAll('tbody')).map(body => ({ body, rows: Array.from(body.rows) }));
+    /** 更改排序：当前值、勾选标记和两张表的行序一起变；animate 时各行滑到新位置 */
+    function sortBy(field: 'Name' | 'Size', animate = false) {
+      demo!.querySelectorAll('.sort-value').forEach(el => { el.textContent = field; });
+      demo!.querySelectorAll<HTMLElement>('[data-sort]').forEach(el => el.classList.toggle('current', el.dataset.sort === field));
+      for (const { body, rows } of tables) {
+        const before = rows.map(row => row.offsetTop);
+        body.append(...(field === 'Name' ? rows : [...rows].sort((a, b) => Number(b.dataset.size) - Number(a.dataset.size))));
+        if (animate) rows.forEach((row, i) => {
+          const delta = before[i] - row.offsetTop;
+          if (delta) row.animate([{ transform: `translateY(${delta}px)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' });
+        });
+      }
+    }
+
     type Frame = [number, () => void];
-    function* click(selector: string): Generator<Frame> {
-      yield [640, () => move(selector)];
-      yield [150, () => cursor.classList.add('pressed')];
-      cursor.classList.remove('pressed');
+    function* click(oursTarget: string, aiTarget: string): Generator<Frame> {
+      yield [640, () => { ours.move(oursTarget); ai.move(aiTarget); }];
+      yield [150, () => press(true)];
+      press(false);
     }
     function* play(root: HTMLElement): Generator<Frame> {
       while (true) {
         yield [550, () => {
           root.dataset.menu = 'closed';
-          root.classList.remove('extra','show-hidden');
+          root.classList.remove('extra','show-hidden','choosing');
           selection.textContent = 'Owner, Size';
-          cursor.className = 'mouse';
-          move('th:nth-child(2)', 0);
+          sortBy('Name');
+          boards.forEach(board => { board.reset(); board.move('th:nth-child(2)', 0); });
         }];
-        yield* click('.trigger');
+        yield* click('.trigger', '.trigger');
         yield [450, () => root.dataset.menu = 'open'];
-        yield [1760, () => move('.sort')];
-        yield [880, () => move('.fields')];
-        yield [510, () => move('.columns .item:first-child', 390)];
-        yield* click('.date .box');
+        // 右边悬停展开子菜单，左边点开下拉框、选项叠在菜单上方；之后两边同时选 Size，各自只收起这一层
+        yield [640, () => { ours.move('.sort'); ai.move('.select'); }];
+        yield [150, () => ai.press(true)];
+        yield [650, () => { ai.press(false); root.classList.add('choosing'); }];
+        yield [320, () => { ours.move('.sorting .item:first-child', 300); ai.move('.choices .item:first-child', 300); }];
+        yield [420, () => { ours.move('.sorting [data-sort="Size"]', 320); ai.move('.choices [data-sort="Size"]', 320); }];
+        yield [150, () => press(true)];
+        yield [1000, () => {
+          press(false);
+          boards.forEach(board => board.leave());
+          root.classList.remove('choosing');
+          root.dataset.menu = 'open';
+          sortBy('Size', true);
+        }];
+        yield [880, () => { ours.move('.fields'); ai.move('.picked'); }];
+        yield [510, () => ours.move('.columns .item:first-child', 390)];
+        yield* click('.date .box', '.date .box');
         yield [1300, () => {
           root.classList.add('extra');
           selection.textContent = '3 values';
         }];
-        yield [870, () => move('.hidden-files .switch')];
-        yield [150, () => cursor.classList.add('pressed')];
+        yield [870, () => { ours.move('.hidden-files .switch'); ai.move('.show'); }];
+        yield [150, () => press(true)];
         yield [420, () => {
-          cursor.classList.remove('pressed');
+          press(false);
           root.classList.add('show-hidden');
         }];
-        yield [1480, () => {
-          move('.concealed td:nth-child(2)');
-        }];
+        yield [1480, () => boards.forEach(board => board.move('.concealed td:nth-child(2)'))];
       }
     }
     function sync() {
       clearTimeout(timer);
-      cancelAnimationFrame(animation);
-      highlight();
+      boards.forEach(board => board.reset());
       if (!demo) return;
       if (motion.matches || !visible || document.hidden) {
         demo.dataset.menu = 'fields';
-        demo.classList.remove('extra','show-hidden');
+        demo.classList.remove('extra','show-hidden','choosing');
+        sortBy('Name');
         selection.textContent = 'Owner, Size';
-        cursor.className = 'mouse';
         return;
       }
       const frames = play(demo);
@@ -161,14 +242,17 @@ const fields = ['Owner', 'Size', 'Updated date', 'Type'];
       }
       advance();
     }
+
     new ResizeObserver(() => {
-      board.style.setProperty('--anchor', trigger.offsetLeft + 'px');
+      boards.forEach(board => board.anchor());
       sync();
-    }).observe(board);
+    }).observe(oursBoard.querySelector('header')!);
     new IntersectionObserver(([entry]) => {
-      visible = entry.intersectionRatio >= .25;
+      const next = entry.intersectionRatio >= .25;
+      if (next === visible) return;
+      visible = next;
       sync();
-    }, {threshold:.25}).observe(demo);
+    }, {threshold:[0,.25]}).observe(demo);
     motion.addEventListener('change',sync);
     document.addEventListener('visibilitychange',sync);
   }
@@ -177,16 +261,25 @@ const fields = ['Owner', 'Size', 'Updated date', 'Type'];
 <style>
   .menu-demo {
     container-type:inline-size;
-    margin:var(--block) 0 0;
-    overflow:hidden;
-    border-radius:var(--radius-card);
-    border:1px solid var(--border);
-    background:color-mix(in oklch,var(--surface-accent) 75%,var(--border));
+    margin:0;
     color:var(--text);
     line-height:1.4;
     overflow-wrap:normal;
     user-select:none;
   }
+  /* 两张卡片各自是容器，里面的尺寸按卡片宽度缩放 */
+  .compare { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:var(--library-space-12); }
+  .to { display:grid; place-items:center; color:var(--text-3); }
+  .side {
+    container-type:inline-size; min-width:0; overflow:hidden;
+    border-radius:var(--radius-card); border:1px solid var(--border);
+    background:color-mix(in oklch,var(--surface-accent) 75%,var(--border));
+  }
+  @container (max-width:600px) {
+    .compare { grid-template-columns:minmax(0,1fr); }
+    .to { rotate:90deg; }
+  }
+
   .folder {
     --unit:var(--library-space-8);
     --pad:clamp(var(--unit),3cqi,var(--library-space-24));
@@ -207,8 +300,8 @@ const fields = ['Owner', 'Size', 'Updated date', 'Type'];
   header { height:var(--line); margin-bottom:var(--library-space-16); }
   strong { font-size:clamp(16px,3cqi,23px); font-weight:600; }
   strong :global(svg),.file :global(svg) { color:var(--accent-strong); flex:none; }
-  tr:first-child .file :global(svg) { color:var(--danger); }
-  tr:nth-child(3) .file :global(svg) { color:var(--success); }
+  .file-pdf .file :global(svg) { color:var(--danger); }
+  .file-xls .file :global(svg) { color:var(--success); }
   .trigger {
     margin-left:var(--library-space-16); padding:0 var(--library-space-12);
     height:100%; border-radius:var(--radius-pill); border:1px solid var(--border-strong);
@@ -264,7 +357,26 @@ const fields = ['Owner', 'Size', 'Updated date', 'Type'];
   .menu-demo:not([data-menu="closed"]) .main-menu,[data-menu="sort"] .sorting,[data-menu="fields"] .columns {
     opacity:1; visibility:visible;
   }
-  .mouse { display:grid; position:absolute; top:0; left:0; opacity:0; pointer-events:none; }
+  /* AI 版独有的三样：菜单标题、下拉框、单选，样式同 AaronUI 的 Menu Header / Dropdown / Radio */
+  .heading {
+    display:flex; align-items:center; min-height:calc(var(--unit) * 3); margin-top:var(--inset);
+    padding:var(--gap) calc(var(--unit) + var(--gap)) 0; border-top:1px solid var(--border);
+    font-size:.86em; color:var(--text-3);
+  }
+  .select {
+    display:flex; align-items:center; gap:var(--inset); padding:var(--gap) var(--unit);
+    border:1px solid var(--border-strong); border-radius:var(--radius-pill); background:var(--surface);
+  }
+  [data-sort]:not(.current) :global(svg) { display:none; }
+  .sort-row { position:relative; }
+  .choices { z-index:1; top:calc(100% - var(--gap)); right:0; width:max(72%,94px); white-space:nowrap; transform-origin:top right; }
+  .choosing .choices { opacity:1; visibility:visible; }
+  .choosing .select { border-color:var(--text-3); }
+  .radio { display:grid; place-items:center; flex:none; width:16px; height:16px; border:1px solid var(--border-strong); border-radius:50%; background:var(--surface); }
+  .radio::before { content:''; width:8px; height:8px; border-radius:50%; background:var(--btn-bg); scale:0; }
+  .menu-demo:not(.show-hidden) .hide .radio,.show-hidden .show .radio { border-color:var(--btn-bg); }
+  .menu-demo:not(.show-hidden) .hide .radio::before,.show-hidden .show .radio::before { scale:1; }
+  .mouse { display:grid; position:absolute; z-index:2; top:0; left:0; opacity:0; pointer-events:none; }
   .mouse :global(svg) { grid-area:1/1; stroke:var(--surface); stroke-width:16; paint-order:stroke fill; transform:translate(-4px,-3px); }
   .mouse:not(.hand) :global(svg:last-child),.mouse.hand :global(svg:first-child) { visibility:hidden; }
   .mouse.hand :global(svg:last-child) { stroke:var(--text); stroke-width:4; filter:drop-shadow(0 0 1px var(--surface)); transform:translate(-10px,-3px); }
@@ -274,7 +386,9 @@ const fields = ['Owner', 'Size', 'Updated date', 'Type'];
     .mouse { opacity:1; }
     .mouse :global(svg) { transform-origin:top left; transition:scale 120ms; }
     .popup { transform:scale(.96); transition:opacity 140ms, visibility 140ms, transform 140ms var(--ease-out); }
-    .menu-demo:not([data-menu="closed"]) .main-menu,[data-menu="sort"] .sorting,[data-menu="fields"] .columns { transform:none; }
+    .menu-demo:not([data-menu="closed"]) .main-menu,[data-menu="sort"] .sorting,[data-menu="fields"] .columns,.choosing .choices { transform:none; }
+    .radio { transition:border-color 140ms; }
+    .radio::before { transition:scale 200ms var(--ease-out); }
     .switch,.box,.item,.trigger { transition:background-color 140ms, color 140ms; }
     .switch::before { transition:transform 200ms var(--ease-out); }
     .extra :is(td,th):last-child,.show-hidden .concealed { animation:show 220ms var(--ease-out); }
@@ -286,7 +400,7 @@ const fields = ['Owner', 'Size', 'Updated date', 'Type'];
     .trigger { order:-1; margin-left:0; }
     strong { margin-left:auto; }
     .folder { --item-height:var(--library-space-32); --pair-height:calc(var(--item-height) + var(--library-space-16)); }
-    .item { padding-inline:var(--unit); }
+    .item,.heading { padding-inline:var(--unit); }
     th,td { padding-inline:var(--inset); }
     .file :global(svg) { width:14px; }
     .file { gap:var(--inset); }
@@ -294,10 +408,12 @@ const fields = ['Owner', 'Size', 'Updated date', 'Type'];
   @container (max-width:385px) {
     .folder { --menu:calc(49cqi - var(--pad) - var(--inset)); --popup-pad:var(--inset); font-size:clamp(10px,3.4cqi,12px); }
     .main-menu { left:var(--inset); }
-    .item { padding-inline:var(--inset); gap:var(--inset); }
+    .item,.heading { padding-inline:var(--inset); }
+    .item { gap:var(--inset); }
     .switch { width:26px; height:15px; }
     .switch::before { width:11px; height:11px; }
-    .box { width:13px; height:13px; }
+    .box,.radio { width:13px; height:13px; }
+    .radio::before { width:6px; height:6px; }
     strong :global(svg) { width:16px; }
     .trigger { padding-inline:var(--unit); }
     th:first-child { width:32%; }
