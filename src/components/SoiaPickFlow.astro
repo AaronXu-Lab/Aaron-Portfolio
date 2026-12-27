@@ -1,0 +1,77 @@
+---
+import Icon from './Icon.astro';
+
+// 最后的省略号表示候选不止这三个
+const candidates = ['Menu', 'Dropdown', 'Combobox', '……'];
+---
+<!-- 静态图：AI 自己列出候选（不连 MCP）→ MCP 的组件描述像一道门 → 只有 Menu 穿过去。描述内容不展开写 -->
+<figure class="pick-flow" role="img"
+  aria-label="AI 先自己列出可能适用的组件，包括 Menu、Dropdown、Combobox 等，再结合 MCP 返回的组件描述二次判断，从中选定 Menu。">
+  <div class="flow" aria-hidden="true">
+    <p>AI 列出候选</p>
+    <p class="read">MCP 二次判断</p>
+    <p class="pick">AI 选定</p>
+    {candidates.map((name, i) => (<>
+      <span class:list={['item', { more: name === '……' }]} style={`grid-row:${i + 2}`}>{name}</span>
+      <i class:list={['line', { pass: i === 0 }]} style={`grid-row:${i + 2}`}></i>
+    </>))}
+    <div class="gate"><Icon name="file-text" size={20} /><span>组件描述</span></div>
+    <i class="line pass out"><Icon name="caret-right" size={14} /></i>
+    <span class="item chosen">Menu<Icon name="check" size={16} /></span>
+  </div>
+</figure>
+
+<style>
+  .pick-flow {
+    container-type: inline-size;
+    margin: var(--block) 0 0;
+    padding: var(--space);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .flow {
+    display: grid;
+    grid-template-columns: 26% minmax(0, 1fr) 96px minmax(0, 1fr) 26%;
+    row-gap: var(--library-space-8);
+  }
+  p { margin: 0 0 var(--library-space-8); color: var(--text-2); text-align: center; white-space: nowrap; }
+  .read { grid-column: 2 / 5; }
+  .pick { grid-column: 5; }
+
+  .item {
+    grid-column: 1; min-width: 0;
+    padding: var(--library-space-8) var(--library-space-12);
+    border: 1px solid var(--border); border-radius: var(--radius-lg);
+    background: var(--surface); text-align: center; white-space: nowrap;
+  }
+  .more { border: 1px dashed color-mix(in srgb, var(--text-3) 60%, var(--border-strong)); background: none; color: var(--text-3); }
+  .chosen {
+    grid-area: 2 / 5;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    border-color: var(--accent-border); background: var(--surface-accent);
+    color: var(--accent-deep); font-weight: 500;
+  }
+
+  /* 每个候选一条线通向门，只有选中的那条从另一侧出来 */
+  .line { position: relative; grid-column: 2; align-self: center; height: 1px; background: var(--border-strong); }
+  .pass { background: var(--accent); }
+  .out { grid-area: 2 / 4; margin-right: 4px; }
+  .out :global(svg) { position: absolute; right: -4px; top: 50%; transform: translateY(-50%); color: var(--accent); }
+
+  .gate {
+    grid-area: 2 / 3 / 6 / 4;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    border: 1px solid var(--accent-border); border-radius: var(--radius-lg);
+    background: var(--surface);
+  }
+  .gate :global(svg) { color: var(--accent); }
+  .gate span { white-space: nowrap; }
+
+  @container (max-width: 480px) {
+    .flow { grid-template-columns: 72px minmax(0, 1fr) 58px minmax(0, 1fr) 72px; font-size: 12px; }
+    .item { padding-inline: 4px; }
+  }
+</style>

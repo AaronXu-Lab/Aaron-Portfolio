@@ -18,8 +18,7 @@ const fields = ['Owner', 'Size', 'Updated date', 'Type'];
 -->
 <figure class="menu-demo" data-menu-demo data-menu="fields">
   <div class="compare">
-    {(['ai', 'ours'] as const).map((side) => (<>
-      {side === 'ours' && <span class="to" aria-hidden="true"><Icon name="arrow-right" size={20} /></span>}
+    {(['ai', 'ours'] as const).map((side) => (
       <div class={`side ${side}`}>
         <div role="img" aria-label={side === 'ours'
           ? '用设计规范生成的视图设置。主菜单只有排序、显示字段和显示隐藏文件三项，前两项展开子菜单，隐藏文件用一个开关控制。'
@@ -83,7 +82,8 @@ const fields = ['Owner', 'Size', 'Updated date', 'Type'];
         </div>
         </div>
       </div>
-    </>))}
+    ))}
+    <span class="to" aria-hidden="true"><Icon name="arrow-right" size={16} /></span>
   </div>
 </figure>
 
@@ -261,28 +261,34 @@ const fields = ['Owner', 'Size', 'Updated date', 'Type'];
 <style>
   .menu-demo {
     container-type:inline-size;
-    margin:0;
+    margin:var(--block) 0 0;
     color:var(--text);
     line-height:1.4;
     overflow-wrap:normal;
     user-select:none;
   }
-  /* 两张卡片各自是容器，里面的尺寸按卡片宽度缩放 */
-  .compare { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:var(--library-space-12); }
-  .to { display:grid; place-items:center; color:var(--text-3); }
-  .side {
-    container-type:inline-size; min-width:0; overflow:hidden;
-    border-radius:var(--radius-card); border:1px solid var(--border);
-    background:color-mix(in oklch,var(--surface-accent) 75%,var(--border));
+  /* 一个圆角容器分成两半，中间一条分割线；每半各自是容器，里面的尺寸按宽度缩放 */
+  .compare {
+    position:relative; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); overflow:hidden;
+    border:1px solid var(--border); border-radius:var(--radius-card); background:var(--surface);
+  }
+  .side { container-type:inline-size; min-width:0; overflow:hidden; }
+  .ours { border-left:1px solid var(--border); }
+  /* 分割线在正中断开一小段，箭头嵌在缺口里 */
+  .to {
+    position:absolute; z-index:3; top:50%; left:50%; translate:-50% -50%;
+    display:grid; place-items:center; width:20px; height:36px;
+    background:var(--surface); color:var(--text-3);
   }
   @container (max-width:600px) {
     .compare { grid-template-columns:minmax(0,1fr); }
+    .ours { border-left:0; border-top:1px solid var(--border); }
     .to { rotate:90deg; }
   }
 
   .folder {
     --unit:var(--library-space-8);
-    --pad:clamp(var(--unit),3cqi,var(--library-space-24));
+    --pad:var(--library-space-24);
     --menu:200px;
     --row:clamp(38px,6cqi,51px);
     --line:clamp(33px,5cqi,40px);
@@ -292,8 +298,7 @@ const fields = ['Owner', 'Size', 'Updated date', 'Type'];
     --hover:color-mix(in srgb,var(--text) 6%, transparent);
     --item-height:calc(2 * var(--library-space-12) + var(--unit) + var(--inset));
     --pair-height:calc(var(--item-height) + var(--library-space-20));
-    position:relative; margin:var(--pad); padding:var(--pad);
-    background:var(--surface); border-radius:var(--radius-media);
+    position:relative; padding:var(--pad);
     font-size:clamp(12px,1.8cqi,14px);
   }
   header,strong,.trigger,.file,.item { display:flex; align-items:center; gap:var(--unit); }
@@ -314,8 +319,10 @@ const fields = ['Owner', 'Size', 'Updated date', 'Type'];
   }
   th,td { height:var(--row); text-align:left; padding:0 var(--library-space-12); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   th { font-weight:500; color:var(--text-2); }
-  th:first-child { width:36%; }
-  th:nth-child(3) { width:19%; }
+  /* 按内容给宽，日期列用剩下的 */
+  th:first-child { width:43%; }
+  th:nth-child(2) { width:21%; }
+  th:nth-child(3) { width:16%; }
   td { border-top:1px solid var(--border); }
   .file span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .menu-demo:not(.extra) :is(th,td):last-child,.menu-demo:not(.show-hidden) .concealed { display:none; }
@@ -402,12 +409,13 @@ const fields = ['Owner', 'Size', 'Updated date', 'Type'];
     .folder { --item-height:var(--library-space-32); --pair-height:calc(var(--item-height) + var(--library-space-16)); }
     .item,.heading { padding-inline:var(--unit); }
     th,td { padding-inline:var(--inset); }
+    :is(th,td):first-child { padding-left:var(--library-space-12); }
     .file :global(svg) { width:14px; }
     .file { gap:var(--inset); }
   }
   @container (max-width:385px) {
-    .folder { --menu:calc(49cqi - var(--pad) - var(--inset)); --popup-pad:var(--inset); font-size:clamp(10px,3.4cqi,12px); }
-    .main-menu { left:var(--inset); }
+    .folder { --pad:var(--library-space-16); --menu:calc(50cqi - var(--pad) - var(--gap)); --popup-pad:var(--inset); font-size:clamp(10px,3.4cqi,12px); }
+    .main-menu { left:var(--pad); }
     .item,.heading { padding-inline:var(--inset); }
     .item { gap:var(--inset); }
     .switch { width:26px; height:15px; }
@@ -416,11 +424,14 @@ const fields = ['Owner', 'Size', 'Updated date', 'Type'];
     .radio::before { width:6px; height:6px; }
     strong :global(svg) { width:16px; }
     .trigger { padding-inline:var(--unit); }
-    th:first-child { width:32%; }
-    th:nth-child(3) { width:21%; }
   }
   @container (max-width:300px) {
     .hidden-files { padding-inline:0; letter-spacing:-.04em; gap:var(--gap); }
+    .folder { --pad:var(--library-space-12); }
     .file :global(svg) { display:none; }
+    :is(th,td):first-child { padding-left:var(--unit); }
+    th:first-child { width:38%; }
+    th:nth-child(2) { width:23%; }
+    th:nth-child(3) { width:18%; }
   }
 </style>

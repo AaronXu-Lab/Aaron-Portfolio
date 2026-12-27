@@ -1,0 +1,191 @@
+---
+import Icon from './Icon.astro';
+
+const steps = [
+  ['Fetch data', 'done'],
+  ['Build report', 'done'],
+  ['Send email', 'failed'],
+  ['Archive', 'waiting'],
+] as const;
+---
+<!--
+  去冗余前后的同一界面，按 run-failure-audit.webp 重绘。
+  默认是「之前」：三句重复的文案（.extra）连同红圈都在。按住右上角的按钮换成「之后」（data-clean），松开还原。
+  标题下的描述去掉后卡片变矮，并在底座里垂直居中；报错框的标题只留空，高度不变。
+-->
+<figure class="redundancy" data-redundancy>
+  <div class="frame" role="img"
+    aria-label="工作流 Weekly report 运行失败的界面。去冗余后保留标题旁的 Failed、Send email 步骤的红叉和 Retry 按钮，去掉了三句重复说明失败状态、出错步骤和重试操作的文案。">
+    <div class="sheet" lang="en" aria-hidden="true">
+        <header>
+          <strong>Weekly report</strong><span class="status">Failed</span><span class="run">Run #128</span>
+        </header>
+        <div class="intro"><p class="extra">The weekly report workflow failed.</p></div>
+        <div class="steps">
+          {steps.map(([name, status], i) => (<>
+            {i > 0 && <span class="next"><Icon name="arrow-right" size={14} /></span>}
+            <span class="step"><i class={status}>{status !== 'waiting' && <Icon name={status === 'done' ? 'check' : 'x'} size={12} />}</i><span>{name}</span></span>
+          </>))}
+        </div>
+        <div class="reason">
+          <Icon name="warning-circle" size={18} />
+          <div>
+            <p class="extra heading">Step 3 of 4 failed: Send email</p>
+            <p>The mail server didn’t respond within 30 seconds. No email was sent.</p>
+          </div>
+        </div>
+        <footer><span class="extra">Click Retry to try again.</span><span class="retry"><Icon name="arrow-clockwise" size={16} />Retry</span></footer>
+    </div>
+  </div>
+  <button class="compare" type="button" aria-pressed="false" aria-label="按住查看去冗余后" title="按住对比"><Icon name="square-split-horizontal" size={22} /></button>
+  <figcaption aria-hidden="true"><span class="was">去冗余前</span><span class="now">去冗余后</span></figcaption>
+</figure>
+
+<script>
+  const demo = document.querySelector<HTMLElement>('[data-redundancy]');
+  const button = demo?.querySelector<HTMLButtonElement>('.compare');
+  if (demo && button) {
+    const clean = (on: boolean) => {
+      demo.toggleAttribute('data-clean', on);
+      button.setAttribute('aria-pressed', String(on));
+    };
+    button.addEventListener('pointerdown', (event) => {
+      if (event.button) return;
+      // 捕获指针，按住后移出按钮也不会中断，松手一定还原
+      button.setPointerCapture(event.pointerId);
+      clean(true);
+    });
+    button.addEventListener('lostpointercapture', () => clean(false));
+    button.addEventListener('contextmenu', (event) => event.preventDefault());
+    button.addEventListener('keydown', (event) => {
+      if (event.key !== ' ' && event.key !== 'Enter') return;
+      event.preventDefault();
+      clean(true);
+    });
+    button.addEventListener('keyup', () => clean(false));
+    button.addEventListener('blur', () => clean(false));
+  }
+</script>
+
+<style>
+  .redundancy {
+    position: relative;
+    container-type: inline-size;
+    margin: var(--block) 0 0;
+    color: var(--text);
+    line-height: 1.4;
+    overflow-wrap: normal;
+    user-select: none;
+  }
+  p { margin: 0; }
+  .frame {
+    /* 描述一行的高度（含上间距）。去掉时把它平分到底座上下，外框总高始终不变 */
+    --intro: calc(1.4em + var(--library-space-8));
+    --base: var(--library-space-20);
+    padding: var(--base);
+    border: 1px solid var(--border); border-radius: var(--radius-card);
+    /* 浅蓝底座与白色圆角卡片，同上方的标注图 */
+    background: color-mix(in oklch, var(--surface-accent) 75%, var(--border));
+    font-size: 14px;
+  }
+  [data-clean] .frame { padding-block: calc(var(--base) + var(--intro) / 2); }
+  .sheet { padding: var(--library-space-32); border-radius: var(--radius-media); background: var(--surface); }
+  .intro { position: relative; height: var(--intro); }
+  .intro .extra { position: absolute; top: var(--library-space-8); }
+  [data-clean] .intro { height: 0; }
+  /* 红圈沿用标注图的画法，跟着重复的文案一起出现、一起消失 */
+  .extra { position: relative; width: fit-content; white-space: nowrap; }
+  .extra::after {
+    content: ''; position: absolute; inset: -7px -15px;
+    border: 2px solid var(--danger); border-radius: 50%; rotate: -.6deg;
+  }
+  [data-clean] .extra { opacity: 0; }
+
+  /* ---------- 界面 ---------- */
+  header { display: flex; align-items: center; gap: var(--library-space-12); }
+  strong { font-size: 22px; font-weight: 600; white-space: nowrap; }
+  .status {
+    padding: 3px var(--library-space-12);
+    border: 1px solid color-mix(in srgb, var(--danger) 40%, var(--surface)); border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--danger) 7%, var(--surface)); color: var(--danger);
+    font-size: 13px;
+  }
+  .run { margin-left: auto; color: var(--text-3); white-space: nowrap; }
+  p, footer { color: var(--text-2); }
+
+  .steps { display: flex; align-items: center; justify-content: space-between; margin-block: var(--library-space-24); font-weight: 500; }
+  .step { display: flex; align-items: center; gap: var(--library-space-8); white-space: nowrap; }
+  .next { display: flex; color: var(--text-3); }
+  i { display: grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 50%; color: var(--surface); }
+  .done { background: var(--success); }
+  .failed { background: var(--danger); }
+  .waiting { border: 2px solid var(--border-strong); }
+
+  .reason {
+    display: flex; align-items: center; gap: var(--library-space-12);
+    padding: var(--library-space-16);
+    border: 1px solid var(--border); border-radius: var(--radius-lg);
+  }
+  .reason :global(svg) { flex: none; }
+  .heading { margin-bottom: 6px; color: var(--text); font-weight: 500; }
+
+  footer { display: flex; align-items: center; justify-content: flex-end; gap: var(--library-space-16); margin-top: var(--library-space-20); }
+  .retry {
+    display: flex; align-items: center; gap: var(--library-space-8);
+    padding: var(--library-space-8) var(--library-space-16); border-radius: var(--radius-pill);
+    background: var(--btn-bg); color: var(--btn-text); font-weight: 500;
+  }
+
+  /* ---------- 按住对比 ---------- */
+  .compare {
+    position: absolute; z-index: 2; top: var(--library-space-8); right: var(--library-space-8);
+    display: grid; place-items: center; width: 40px; height: 40px; padding: 0;
+    border: 1px solid var(--border-strong); border-radius: 50%;
+    background: var(--surface); color: var(--text-2);
+    cursor: pointer; touch-action: none; -webkit-touch-callout: none;
+  }
+  .compare:hover { color: var(--text); }
+  [data-clean] .compare { background: var(--surface-accent); border-color: var(--accent-border); color: var(--accent-strong); scale: .94; }
+  .compare:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* 有悬停能力的设备上，移入或聚焦时才出现；触屏一直显示 */
+  @media (hover: hover) {
+    .redundancy:not(:hover, [data-clean]) .compare:not(:focus-visible) { opacity: 0; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    /* 切到「之后」：文案先淡出，再收拢；还原：先腾出位置，文案随后淡入 */
+    .frame { transition: padding 280ms var(--ease-out); }
+    .intro { transition: height 280ms var(--ease-out); }
+    .extra { transition: opacity 200ms ease-out 100ms; }
+    figcaption span { transition: opacity 120ms ease-out; }
+    [data-clean] :is(.frame, .intro) { transition-delay: 60ms; }
+    [data-clean] .extra { transition: opacity 120ms ease-out; }
+    .compare { transition: opacity 160ms, background-color 160ms, border-color 160ms, color 160ms, scale 160ms; }
+  }
+
+  figcaption { display: grid; margin-top: var(--library-space-12); color: var(--text-3); font-size: 13px; text-align: center; }
+  figcaption span { grid-area: 1 / 1; }
+  .now, [data-clean] .was { opacity: 0; }
+  [data-clean] .now { opacity: 1; }
+
+  /* ---------- 窄屏：步骤改为图标在上、名称在下 ---------- */
+  @container (max-width: 560px) {
+    .frame { --base: 10px; font-size: 12px; }
+    .sheet { padding: var(--library-space-20) var(--library-space-12); border-radius: var(--radius-card); }
+    strong { font-size: 17px; }
+    header { gap: var(--library-space-8); }
+    .status { padding: 2px var(--library-space-8); font-size: 11px; }
+    .extra::after { inset: -6px -11px; }
+    .steps { align-items: flex-start; margin-block: var(--library-space-20); }
+    .step { flex-direction: column; width: 46px; gap: 6px; text-align: center; white-space: normal; }
+    .next { height: 20px; align-items: center; }
+    .reason { padding: var(--library-space-12); }
+    footer { gap: var(--library-space-12); }
+    /* 窄屏底座窄，按钮骑在右上角，避开 Run #128 */
+    .compare { top: -14px; right: -10px; }
+  }
+  @container (max-width: 300px) {
+    .frame { font-size: 11px; }
+    strong { font-size: 16px; }
+    .step { width: 42px; }
+  }
+</style>
