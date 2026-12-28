@@ -1,1 +1,0 @@
-import{f as m}from"./format-time-N6S1-kms.js";import{c as r}from"./display-timezone-CcOBmwLw.js";function t(e,o){return m(e,{...o,timeZone:o.timeZone??r()})}function n(e){return t(e,{mode:"absolute"})}function s(e){return t(e,{mode:"full"})}function u(e){return t(e,{mode:"absolute",showExactTime:!0,showSeconds:!0,baseTime:Date.now()})}export{t as a,s as b,n as c,u as f};

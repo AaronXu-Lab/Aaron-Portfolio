@@ -1,1 +1,0 @@
-import{j as e,o as t,d as i}from"./base-Dnj8aUTl.js";import{u as l}from"./index-BfXS8e5G.js";function u({size:a="md",className:o,...s}){return e.jsx(l,{...s,size:t[a],className:[i.root,o].filter(Boolean).join(" "),"data-label-layout":"","data-size":a,"data-label-layout-size":a})}export{u};

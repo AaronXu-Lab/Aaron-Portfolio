@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>2026 年第一季度华东区零售销量报告</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f5ef;color:#152d2b;font:15px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(960px,90%);margin:clamp(24px,6vw,76px) auto}
+header,footer,.heading,.value{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header,footer{color:#4c6561;font-size:13px}
+header{border-bottom:1px solid #bacac5;padding-bottom:20px}
+header strong{display:flex;align-items:center;gap:10px;color:#152d2b;font-size:17px}
+svg{width:28px;height:28px}
+button{font:inherit;border:1px solid #abbcb6;background:transparent;border-radius:24px;padding:8px 18px;color:inherit;cursor:pointer}
+button:hover{background:#e4eae4}
+h1{font-size:clamp(29px,5vw,48px);font-weight:600;letter-spacing:-.035em;margin:36px 0 8px}
+p{margin:0;color:#506762}
+section{background:#fff;border:1px solid #e0e6df;border-radius:20px;margin:30px 0 18px;padding:clamp(20px,4vw,44px)}
+h2{font-size:15px;margin:0;font-weight:500}
+.value{justify-content:start;align-items:baseline;gap:10px}
+.value b{font-size:clamp(46px,7vw,74px);line-height:1.3;letter-spacing:-.05em}
+.trend{color:#076956;font-weight:600;background:#e8f5ef;padding:6px 12px;border-radius:9px;font-size:14px}
+.chart{margin-top:32px;display:grid;gap:22px}
+.month{display:grid;grid-template-columns:4em 1fr 3em;align-items:center;gap:10px}
+.track{border-radius:5px;background:#f1f4f0;height:clamp(26px,4vw,44px)}
+.bar{height:100%;border-radius:5px;background:#82b7aa}
+.month:last-child .bar{background:#096958}
+.month b{text-align:right}
+footer{font-size:12px}
+@media print{button{display:none}body{background:white}*{print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<main>
+<header><strong><svg aria-hidden="true" viewBox="0 0 28 28" fill="#096958"><rect x="1" y="15" width="7" height="12" rx="2"/><rect x="10" y="8" width="7" height="19" rx="2"/><rect x="19" y="1" width="7" height="26" rx="2"/></svg><span id="name"></span></strong><button type="button" id="print"></button></header>
+<h1 id="title"></h1>
+<p id="summary"></p>
+<section>
+<div class="heading"><div><h2 id="total"></h2><div class="value"><b>1,280</b><span id="unit"></span></div></div><span class="trend" id="trend"></span></div>
+<div class="chart" id="chart"></div>
+</section>
+<footer><span id="source"></span><span>2026.01 — 2026.03</span></footer>
+</main>
+<script>
+const labels={
+  zh:['华东区零售业务','2026 年第一季度华东区零售销量报告','销量连续两个月增长，3 月达到季度最高的 500 件。','季度总销量','件','3 月较 1 月增长 38.9%','1 月','2 月','3 月','示例数据','打印报告'],
+  en:['East China retail','East China Retail Sales Report for Q1 2026','Sales rose for two consecutive months, reaching a quarterly high of 500 units in March.','Quarterly sales','units','March vs. January +38.9%','Jan','Feb','Mar','Sample data','Print report'],
+  ja:['華東地区の小売事業','2026年第1四半期 華東地区小売販売レポート','販売数は 2 か月連続で増え、3 月は四半期最高の 500 件に達しました。','四半期の合計','件','3 月は 1 月比 38.9% 増','1 月','2 月','3 月','サンプルデータ','印刷する']
+}
+const lang=(new URLSearchParams(location.search).get('lang')||navigator.language).split('-')[0]
+const copy=Object.hasOwn(labels,lang)?labels[lang]:labels.zh
+document.documentElement.lang=lang==='ja'||lang==='en'?lang:'zh-Hans'
+document.title=copy[1]
+const ids=['name','title','summary','total','unit','trend','source','print']
+ids.forEach((id,i)=>document.getElementById(id).textContent=copy[i<6?i:i+3])
+document.getElementById('print').onclick=()=>window.print()
+const data=[360,420,500]
+document.getElementById('chart').innerHTML=data.map((n,i)=>'<div class="month"><span>'+copy[6+i]+'</span><div aria-hidden="true" class="track"><div class="bar" style="width:'+n/5+'%"></div></div><b>'+n+'</b></div>').join('')
+</script>
+</body>
+</html>
