@@ -1,0 +1,1 @@
+import{p as n}from"./data-BR_ExEvn.js";import{c as l}from"./main-bruXSeb2.js";var a=(e=>(e.online="online",e.offline="offline",e.blocked="blocked",e.deleted="deleted",e.unavailable="unavailable",e))(a||{});function i(){const e=new URL(n("site-demo/sales.html"),window.location.origin);return e.searchParams.set("lang",l.resolvedLanguage??l.language),e.href}export{a as E,i as s};

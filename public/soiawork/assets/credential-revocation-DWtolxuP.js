@@ -1,0 +1,1 @@
+import{d as i}from"./cert-xvNU9UJh.js";import"./index-DxRb409O.js";import{g as a}from"./scope-BNxSe2bx.js";const e=new Set;async function d(r,n){const t=JSON.stringify([n,r]);if(n!==a()||e.has(t))return!1;e.add(t);try{return await i(r),!0}finally{e.delete(t)}}export{d as t};
