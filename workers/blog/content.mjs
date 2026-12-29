@@ -1,3 +1,4 @@
+import { restoreBlogImages } from '../../src/lib/blog-images.mjs';
 import MarkdownIt from 'markdown-it';
 import GithubSlugger, { slug } from 'github-slugger';
 import { formatDate, postSummary, yearOf } from '../../src/utils.ts';
@@ -9,7 +10,7 @@ export function markdown(body) {
   tokens.forEach((token, i) => {
     if (token.type === 'heading_open') token.attrSet('id', headings.slug(tokens[i + 1].content));
   });
-  return md.renderer.render(tokens, md.options, {});
+  return restoreBlogImages(md.renderer.render(tokens, md.options, {}));
 }
 export { slug };
 

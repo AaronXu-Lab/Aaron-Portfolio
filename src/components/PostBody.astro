@@ -7,10 +7,11 @@
  */
 import arrowUpRight from '@phosphor-icons/core/assets/regular/arrow-up-right.svg?raw';
 import '../styles/post-figures.css';
+import { restoreBlogImages } from '../lib/blog-images.mjs';
 
 const figures = import.meta.glob<string>('../post-figures/*.html', { query: '?raw', import: 'default', eager: true });
 const body = (await Astro.slots.render('default')) ?? '';
-const html = body.replace(/<div data-post-figure="([^"]+)"><\/div>/g, (_: string, name: string) => {
+const html = restoreBlogImages(body).replace(/<div data-post-figure="([^"]+)"><\/div>/g, (_: string, name: string) => {
   const figure = figures[`../post-figures/${name}.html`];
   if (!figure) throw new Error(`文章引用了不存在的插图：${name}`);
   return figure;
