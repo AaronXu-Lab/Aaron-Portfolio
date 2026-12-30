@@ -474,3 +474,30 @@ test('Replay four Android recordings: tutorial locks the first stroke, then tilt
     assert.equal(r.bounces, 2);
   }
 });
+
+test('Every deployed offline cache entry matches the shipped game bytes', async () => {
+  const { readFile, readdir } = await import('node:fs/promises');
+  const { createHash } = await import('node:crypto');
+  const directory = new URL('../public/tools/escape-the-ape/', import.meta.url);
+  const script = await readFile(new URL('sw.js', directory), 'utf8');
+  const files = JSON.parse(script.match(/const files = (\{[\s\S]*?\});/)[1]);
+  const wanted = (await readdir(directory, { recursive: true, withFileTypes: true })).filter(
+    (d) =>
+      d.isFile() && !d.name.startsWith('.') && d.name !== 'sw.js' && !d.name.startsWith('card-'),
+  );
+  const { fileURLToPath } = await import('node:url');
+  const path = await import('node:path');
+  const expected = wanted
+    .map((d) =>
+      path
+        .relative(fileURLToPath(directory), path.join(d.parentPath, d.name))
+        .split(path.sep)
+        .join('/'),
+    )
+    .sort();
+  assert.deepEqual(Object.keys(files).sort(), expected);
+  for (const [name, integrity] of Object.entries(files)) {
+    const bytes = await readFile(new URL(name, directory));
+    assert.equal(integrity, 'sha256-' + createHash('sha256').update(bytes).digest('base64'), name);
+  }
+});

@@ -755,7 +755,12 @@ async function init() {
           else announce('新版已就绪，下次打开时生效。');
         }
       });
-      sw.register('./sw.js', { scope: './', updateViaCache: 'none' }).catch(() => {});
+      // An installed worker can serve the entire game offline. WebKit still
+      // tries a network request for sw.js on register(), even from a cache hit.
+      const register = () =>
+        sw.register('./sw.js', { scope: './', updateViaCache: 'none' }).catch(() => {});
+      if (navigator.onLine) register();
+      else window.addEventListener('online', register, { once: true });
     }
   } catch (err) {
     console.error(err);
