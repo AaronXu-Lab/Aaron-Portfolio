@@ -11,7 +11,16 @@ const effects = {
   bubble: 'item_waterdrop',
   boost: 'item_balloon',
   hit: 'obstacle_mine1',
-  web: 'obstacle_branch',
+  web: 'obstacle_catch',
+  branch: 'obstacle_branch',
+  cut: 'obstacle_cut1',
+  combo: 'jump_combo',
+  juice: 'jump_banana',
+  charged: 'banana_gauge',
+  pop: 'item_waterdrop_explode',
+  wall2: 'jump_wall2',
+  wall3: 'jump_wall3',
+  catch: 'kingkong_attack',
   end: 'dead_ending1',
   record: 'newrecord',
 };
@@ -53,7 +62,11 @@ export class Effects {
     const time = ctx.currentTime;
     if (time - (this.last.get(key) ?? -1) < (key === 'wall' ? 0.14 : 0.053)) return;
     this.last.set(key, time);
-    if (this.sources.size >= 8) this.sources.values().next().value.stop();
+    if (this.sources.size >= 8) {
+      const oldest = this.sources.values().next().value;
+      this.sources.delete(oldest);
+      oldest.stop();
+    }
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     source.playbackRate.value = rate;
@@ -68,6 +81,7 @@ export class Effects {
   stop() {
     for (const node of this.sources) node.stop();
     this.sources.clear();
+    this.last.clear();
   }
   set(on) {
     this.enabled = on;

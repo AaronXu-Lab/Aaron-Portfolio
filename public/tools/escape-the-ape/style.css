@@ -636,3 +636,38 @@ h2 {
     transition: none !important;
   }
 }
+#cup {
+  position: absolute;
+  right: 1.5cqw;
+  bottom: calc(var(--safe-b) + 0.6cqw);
+  width: 19cqw;
+  height: 25cqw;
+  border-radius: 35%;
+  touch-action: none;
+}
+#cup:hover,
+#cup:focus-visible {
+  background: #fff67a38;
+}
+#cup:active {
+  background: #fff79662;
+}
+.finish-photo {
+  display: block;
+  width: 100%;
+  max-height: 22dvh;
+  margin: 0 auto 0.5em;
+  object-fit: contain;
+}
+#world,
+#cup {
+  -webkit-touch-callout: none;
+}
+@media (max-height: 550px) {
+  .finish-photo {
+    display: none;
+  }
+  #body {
+    padding-block: 0.7em 0.2em;
+  }
+}

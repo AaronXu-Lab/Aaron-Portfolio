@@ -1,8 +1,10 @@
 import { Run, FixedClock, W, lines, cleanSave, equip, clamp } from './engine.mjs';
 import { Painter, loadArt } from './paint.mjs';
 import { Effects } from './audio.mjs';
+import { frames } from './sprites.mjs';
 
 const $ = (id) => document.getElementById(id);
+const cup = $('cup');
 const stage = $('stage'),
   canvas = $('world'),
   sheets = $('sheets'),
@@ -10,30 +12,47 @@ const stage = $('stage'),
 const key = 'ape-jump.local.v1';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const standalone = matchMedia('(display-mode: standalone)');
-let save;
-try {
-  save = cleanSave(JSON.parse(localStorage.getItem(key)));
-} catch {
-  save = cleanSave();
-}
 let persistent = true;
-function store() {
+function latest(fallback) {
+  let raw;
   try {
-    localStorage.setItem(key, JSON.stringify(save));
+    raw = localStorage.getItem(key);
+  } catch {
+    persistent = false;
+    return fallback;
+  }
+  if (raw === null) return fallback;
+  try {
+    return cleanSave(JSON.parse(raw));
+  } catch {
+    // Malformed JSON should not lock an otherwise available save slot.
+    return fallback;
+  }
+}
+let save = latest(cleanSave());
+function updateSave(edit) {
+  // Re-read on every committed edit. A paused tab must not overwrite gems,
+  // purchases or records accumulated by a different tab.
+  const current = persistent ? latest(save) : save;
+  const result = edit(current);
+  save = cleanSave(current);
+  try {
+    if (persistent) localStorage.setItem(key, JSON.stringify(save));
   } catch {
     persistent = false;
   }
+  return result;
 }
 const sound = new Effects(save.sound);
 const clock = new FixedClock();
 let painter,
   run,
-  drag,
   frameId = 0,
   sheet = '',
   scene = 'loading',
   returnFocus,
   installPrompt;
+let cupPointer = null;
 let left = false,
   right = false;
 let rope = lines.find((s) => s.id === save.selected);
@@ -48,7 +67,12 @@ const isIOS = () =>
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const canExpand = () =>
   !!(document.fullscreenEnabled && document.documentElement.requestFullscreen);
+function cupState() {
+  const hide = sheet || scene !== 'playing' || !run?.cupReady;
+  if (cup.hidden !== !!hide) cup.hidden = !!hide;
+}
 function controls() {
+  cupState();
   $('install').hidden = scene !== 'menu' || installed();
   $('expand').hidden = !canExpand();
   $('expand').innerHTML = icon(document.fullscreenElement ? 'windowed' : 'fullscreen');
@@ -85,7 +109,6 @@ function size() {
   );
   if (scene === 'menu') painter.menu();
   else if (run) {
-    drag = null;
     run.resize(painter.h);
     paint(1);
   }
@@ -94,7 +117,8 @@ function announce(s) {
   $('status').textContent = s;
 }
 function paint(alpha) {
-  if (run) painter.frame(run, alpha, rope, save.gems, drag, !reduce.matches);
+  cupState();
+  if (run) painter.frame(run, alpha, rope, save.gems, run.stroke, !reduce.matches);
 }
 function loop(time) {
   frameId = 0;
@@ -104,6 +128,12 @@ function loop(time) {
   requestFrame();
 }
 function step(dt) {
+  run.steering =
+    left || right
+      ? Number(right) - Number(left)
+      : run.stroke && !run.stroke.caught
+        ? clamp((run.stroke.x - 180) / 125, -1, 1)
+        : 0;
   run.step(dt);
 }
 function requestFrame() {
@@ -114,14 +144,17 @@ function freeze() {
   if (frameId) cancelAnimationFrame(frameId);
   frameId = 0;
   clock.reset();
-  drag = null;
+  run?.cancelStroke();
+  cupPointer = null;
   left = right = false;
 }
-function keepScore() {
-  if (!run) return;
-  save.best = Math.max(save.best, run.score);
-  save.combo = Math.max(save.combo, run.maxChain);
-  store();
+function keepScore(countRun = false) {
+  if (!run || (!countRun && run.score <= save.best && run.maxChain <= save.combo)) return;
+  updateSave((current) => {
+    current.best = Math.max(current.best, run.score);
+    current.combo = Math.max(current.combo, run.maxChain);
+    if (countRun) current.runs++;
+  });
 }
 function change(value) {
   scene = value;
@@ -135,7 +168,8 @@ function change(value) {
 function dismiss() {
   sheet = '';
   sheets.hidden = true;
-  for (const el of [$('menu'), $('controls'), canvas]) el.inert = false;
+  cupState();
+  for (const el of [$('menu'), $('controls'), canvas, cup]) el.inert = false;
   $('actions').replaceChildren();
 }
 function home() {
@@ -180,28 +214,57 @@ function gameEvent(type, d) {
       sound.play('land');
       break;
     case 'wall':
-      sound.play('wall');
+      sound.play(run.fast ? 'wall3' : d.x < 180 ? 'wall' : 'wall2');
+      painter.burst(type, d, run);
       break;
     case 'bounce':
-      sound.play(d.combo >= 3 ? 'good' : 'jump', 1 + Math.min(d.combo, 5) * 0.035);
+      sound.play(
+        d.superJump ? 'combo' : d.perfect ? 'good' : 'jump',
+        1 + Math.min(d.combo, 5) * 0.035,
+      );
+      if (run.bounces === 1 && !run.line) announce('再在悟空脚下划一条线，接住下一跳。');
       if (d.combo > 1) announce('连续命中 ' + d.combo + ' 次');
       painter.burst(type, d, run);
       break;
     case 'pick':
       if (d.kind === 'gem') {
-        save.gems++;
-        store();
+        updateSave((current) => {
+          current.gems++;
+        });
         sound.play('gem');
       } else if (d.kind === 'bubble') sound.play('bubble');
       else if (d.kind !== 'balloon') sound.play('banana', 1 + run.charge * 0.035);
       painter.burst(type, d, run);
       break;
+    case 'ground':
+      sound.play('land');
+      break;
+    case 'charged':
+      sound.play('charged');
+      announce('香蕉杯已满，点右下角或按 B 冲刺。');
+      break;
+    case 'juice':
+      announce('已使用香蕉杯冲刺');
+      sound.play('juice');
+      painter.burst(type, d, run);
+      break;
+    case 'struggle':
+    case 'free':
+      sound.play('cut');
+      painter.burst(type, d, run);
+      break;
+    case 'release':
+      announce('气球飞行结束');
+      sound.play('pop');
+      break;
     case 'boost':
+      announce('气球起飞，按住左右两侧转向');
       sound.play('boost');
       painter.burst(type, d, run);
       break;
     case 'hit':
-      sound.play(d.kind === 'web' ? 'web' : 'hit');
+      sound.play(d.kind === 'web' ? 'web' : d.kind === 'branch' ? 'branch' : 'hit');
+      if (d.kind === 'web') announce('快速横划两次，挣脱蛛网。');
       painter.burst(type, d, run);
       break;
     case 'pop':
@@ -212,11 +275,12 @@ function gameEvent(type, d) {
       painter.burst(type, d, run);
       break;
     case 'end':
-      save.runs++;
-      keepScore();
-      drag = null;
+      keepScore(true);
+      run?.cancelStroke();
       $('pause').hidden = true;
-      sound.play('end');
+      $('controls').hidden = true;
+      cupState();
+      sound.play('catch');
       break;
     case 'results':
       result();
@@ -242,8 +306,9 @@ function modal(name, title, html, closable = true) {
   $('body').innerHTML = html;
   $('close').hidden = !closable;
   $('actions').replaceChildren();
-  for (const el of [$('menu'), $('controls'), canvas]) el.inert = true;
+  for (const el of [$('menu'), $('controls'), canvas, cup]) el.inert = true;
   sheets.hidden = false;
+  cupState();
   panel.scrollTop = 0;
   panel.focus({ preventScroll: true });
 }
@@ -291,6 +356,7 @@ function pause() {
 }
 function result() {
   if (!run) return;
+  sound.play('end');
   const record = run.score > run.best;
   modal(
     'results',
@@ -312,11 +378,29 @@ function result() {
       ' 根</p>' +
       '<small>' +
       (run.bounces < 2
-        ? '等悟空下落，在脚下再划一条线。'
-        : '线越短，落点越靠近中心，就能弹得越高。') +
+        ? '提前在悟空脚下划出下一条弹线。'
+        : run.maxChain < 3
+          ? '连续三次落在弹线中央，触发超级跳。'
+          : '香蕉杯蓄满后，点一下就能冲刺。') +
       '</small>',
     false,
   );
+  const photo = document.createElement('canvas');
+  photo.width = 720;
+  photo.height = 302;
+  photo.className = 'finish-photo';
+  photo.setAttribute('aria-hidden', 'true');
+  const ctx = photo.getContext('2d');
+  const area = (name, x, y, w, h, a) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(a);
+    ctx.drawImage(painter.art.sprites, ...frames[name], -w / 2, -h / 2, w, h);
+    ctx.restore();
+  };
+  area('end', 360, 156, 386, 305, -0.065);
+  if (record) area('newStamp', 526, 219, 136, 136, 0.15);
+  $('body').prepend(photo);
   action('home', '返回主菜单', home);
   action('retry', '再来一次', start, 'primary');
   announce('本次 ' + run.score + ' 米，最佳 ' + save.best + ' 米。');
@@ -325,10 +409,11 @@ function help() {
   modal(
     'help',
     '怎么玩',
-    '<div class="guide"><p><b>在脚下划线。</b>等悟空下落，横划一条弹线接住他。点一下也能画出短线。</p>' +
-      '<p><b>用斜线转向。</b>悟空会弹向较低的一端。落在线中央可以连跳。</p>' +
-      '<p>吃满 8 根香蕉就能冲刺。气泡能护身，钻石可换弹线。避开刺球和蛛网！</p>' +
-      '<small>键盘用空格画线，按住 ← 或 → 改变角度。P 暂停，M 切换声音。</small><small class="credit">原作 Com2uS · 非官方 H5 改编版</small></div>',
+    '<div class="guide"><p><b>在脚下横划。</b>起跳后就能画下一条弹线，点一下也能放线。开局没接住还可以再试。</p>' +
+      '<p><b>用斜线转向。</b>首跳向上，从第二跳起会弹向较低的一端。连续三次落在线中央，触发超级跳。</p>' +
+      '<p><b>点香蕉杯冲刺。</b>每收集 4 根香蕉蓄满一层，最多三层。点右下角用掉能量。</p>' +
+      '<p>气泡护身，气球带你上升，飞行中按住左右两侧转向。被蛛网缠住时，快速横划两次。</p>' +
+      '<small>键盘用空格画线，按住 ← 或 → 改变角度。B 冲刺，P 暂停，M 切换声音。</small><small class="credit">原作 Com2uS · 非官方 H5 改编版</small></div>',
   );
   action('start', '开始游戏', start, 'primary');
 }
@@ -386,10 +471,12 @@ function shop() {
       s.name + '，' + (current ? '使用中' : owned ? '使用' : '兑换需要 ' + s.price + ' 颗钻石'),
     );
     b.addEventListener('click', () => {
-      if (!equip(save, s.id)) return;
+      if (!updateSave((current) => equip(current, s.id))) {
+        shop();
+        return;
+      }
       sound.play('gem');
       rope = s;
-      store();
       shop();
       announce('已使用' + s.name + '弹线');
     });
@@ -399,11 +486,12 @@ function shop() {
   action('start', '开始游戏', start, 'primary');
 }
 function toggleSound() {
-  save.sound = !save.sound;
+  updateSave((current) => {
+    current.sound = !current.sound;
+  });
   sound.set(save.sound);
   sound.play('menu');
   controls();
-  store();
 }
 async function expand() {
   try {
@@ -476,41 +564,80 @@ function pointer(e) {
     y: clamp(((e.clientY - rect.top) * painter.h) / rect.height, 16, painter.h - 12),
   };
 }
-canvas.addEventListener('pointerdown', (e) => {
-  if (!run?.playing || sheet || drag || !e.isPrimary || e.button !== 0) return;
+function begin(e) {
+  if (!run?.playing || sheet || e.isPrimary === false || e.button !== 0) return;
   e.preventDefault();
   sound.unlock();
-  canvas.setPointerCapture(e.pointerId);
   const { x, y } = pointer(e);
-  drag = { ax: x, ay: y, x, y, id: e.pointerId };
+  run.cancelStroke();
+  cupPointer = e.currentTarget === cup ? { id: e.pointerId, x, y } : null;
+  if (!cupPointer) run.beginStroke(x, y, e.pointerId);
+  try {
+    canvas.setPointerCapture(e.pointerId);
+  } catch {
+    /* window receives the release */
+  }
+}
+canvas.addEventListener('pointerdown', begin);
+cup.addEventListener('pointerdown', begin);
+function useJuice() {
+  if (run?.playing && !sheet && run.drink()) {
+    cupState();
+    canvas.focus({ preventScroll: true });
+    return true;
+  }
+  return false;
+}
+cup.addEventListener('click', (e) => {
+  if (e.detail === 0) useJuice();
 });
-canvas.addEventListener('pointermove', (e) => {
-  if (drag?.id !== e.pointerId) return;
+window.addEventListener('pointermove', (e) => {
+  if (!run?.playing || sheet || (run.stroke?.id !== e.pointerId && cupPointer?.id !== e.pointerId))
+    return;
   const { x, y } = pointer(e);
-  drag.x = x;
-  drag.y = y;
+  if (cupPointer) {
+    if (Math.hypot(x - cupPointer.x, y - cupPointer.y) < 15) return;
+    run.beginStroke(cupPointer.x, cupPointer.y, e.pointerId);
+    cupPointer = null;
+  }
+  run.moveStroke(x, y, e.pointerId);
 });
-canvas.addEventListener('pointerup', (e) => {
-  if (drag?.id !== e.pointerId) return;
+window.addEventListener('pointerup', (e) => {
+  if (!run?.playing || sheet) return;
+  if (cupPointer?.id === e.pointerId) {
+    const { x, y } = pointer(e),
+      from = cupPointer;
+    cupPointer = null;
+    if (Math.hypot(x - from.x, y - from.y) < 15) useJuice();
+    else run.place(from.x, from.y, x, y);
+    return;
+  }
+  if (run.stroke?.id !== e.pointerId) return;
   const { x, y } = pointer(e);
-  run.place(drag.ax, drag.ay, x, y);
-  drag = null;
+  run.endStroke(x, y, e.pointerId);
 });
 for (const event of ['pointercancel', 'lostpointercapture'])
-  canvas.addEventListener(event, (e) => {
-    if (drag?.id === e.pointerId) drag = null;
+  window.addEventListener(event, (e) => {
+    if (cupPointer?.id === e.pointerId) cupPointer = null;
+    run?.cancelStroke(e.pointerId);
   });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 window.addEventListener('keydown', (e) => {
   if (e.altKey || e.metaKey || e.ctrlKey || scene === 'loading') return;
   const k = e.code;
-  if (k === 'ArrowLeft') left = true;
-  if (k === 'ArrowRight') right = true;
-  if (e.repeat) return;
+  if (!sheet) {
+    if (k === 'ArrowLeft') left = true;
+    if (k === 'ArrowRight') right = true;
+  }
+  if (e.repeat) {
+    if (k === 'Space' && !sheet) e.preventDefault();
+    return;
+  }
   if (sheet) {
     if (k === 'Escape') {
       e.preventDefault();
-      closeModal();
+      if (sheet === 'results') home();
+      else closeModal();
     }
     if (k === 'KeyP' && sheet === 'pause') {
       e.preventDefault();
@@ -538,6 +665,11 @@ window.addEventListener('keydown', (e) => {
     }
     return;
   }
+  if (k === 'KeyB' && scene === 'playing') {
+    e.preventDefault();
+    useJuice();
+    return;
+  }
   if (k === 'KeyM') {
     toggleSound();
     return;
@@ -546,7 +678,11 @@ window.addEventListener('keydown', (e) => {
     pause();
     return;
   }
-  if (e.target instanceof HTMLButtonElement && (scene === 'menu' || k === 'Enter')) return;
+  if (
+    e.target instanceof HTMLButtonElement &&
+    (e.target === cup || scene === 'menu' || k === 'Enter')
+  )
+    return;
   if (k === 'Space' || (k === 'Enter' && scene === 'menu')) {
     e.preventDefault();
     sound.unlock();
@@ -560,7 +696,8 @@ window.addEventListener('keyup', (e) => {
 });
 function leave() {
   left = right = false;
-  drag = null;
+  run?.cancelStroke();
+  cupPointer = null;
   sound.stop();
   keepScore();
   pause();
@@ -579,14 +716,16 @@ window.addEventListener('pageshow', () => {
   if (painter) size();
 });
 window.addEventListener('storage', (e) => {
-  if (e.key !== key || run) return;
-  try {
-    save = cleanSave(JSON.parse(e.newValue));
-    rope = lines.find((s) => s.id === save.selected);
-    sound.set(save.sound);
-    controls();
-    if (sheet === 'shop') shop();
-  } catch {}
+  if (e.key !== key || !persistent) return;
+  save = latest(cleanSave());
+  rope = lines.find((s) => s.id === save.selected);
+  if (sound.enabled !== save.sound) sound.set(save.sound);
+  if (run && run.playing) run.best = Math.max(save.best, run.best);
+  if (!painter) return;
+  controls();
+  if (sheet === 'shop') shop();
+  else if (sheet === 'scores') scores();
+  else if (run && sheet) paint(1);
 });
 async function init() {
   try {
@@ -605,7 +744,18 @@ async function init() {
     }).observe(document.querySelector('.insets'), { box: 'border-box' });
     window.visualViewport?.addEventListener('resize', safeArea);
     if ('serviceWorker' in navigator && window.isSecureContext) {
-      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+      const sw = navigator.serviceWorker;
+      let active = sw.controller;
+      sw.addEventListener('controllerchange', () => {
+        const wasControlled = active !== null;
+        active = sw.controller;
+        // Never reload a live run. The new cache is used on the next navigation.
+        if (wasControlled && active) {
+          if (scene === 'menu' && !sheet) location.reload();
+          else announce('新版已就绪，下次打开时生效。');
+        }
+      });
+      sw.register('./sw.js', { scope: './', updateViaCache: 'none' }).catch(() => {});
     }
   } catch (err) {
     console.error(err);
