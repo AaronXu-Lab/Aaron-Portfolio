@@ -1,1 +1,0 @@
-import{j as e}from"./base-7ARoYoYY.js";import{u as o}from"./index-se92-kjj.js";function s({showLine:t=!0,className:i,...r}){return e.jsx("div",{"data-slot":"detail-activity-group",className:[o.group,t?null:o.noLine,i].filter(Boolean).join(" "),...r})}export{s as n};

@@ -1,0 +1,1 @@
+import{j as r}from"./base-CQ3lQZgW.js";import{A as a}from"./index-B3A6Gixq.js";function l({size:s="lg",leading:i="symbol",supporting:n="description",aux:t="none",showActions:e=!1,...p}){const o=s==="md";return r.jsx(a,{...p,layout:o?"panel":"page",size:o?void 0:"md",leading:i,supporting:n,aux:t,showActions:e})}export{l as p};
