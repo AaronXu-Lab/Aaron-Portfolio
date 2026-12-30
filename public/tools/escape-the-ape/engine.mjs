@@ -127,7 +127,7 @@ export class Run {
     this.bend = 0;
     this.line = null;
     this.spent = null;
-    this.recover = 0;
+    this.boostLead = 0;
     this.lastBounce = 0;
     this.taken = 0;
     this.record = false;
@@ -379,8 +379,14 @@ export class Run {
       this.record = true;
       this.emit('record', { x: this.x, y: this.y });
     }
-    const offset = this.boost > 0 ? 84 : 30;
-    this.camera = Math.max(this.camera, this.y - offset);
+    // Ease the extra 54 px of headroom in world time. Switching directly
+    // from 30 to 84 froze the view on entry, then jumped it ahead on exit.
+    // The 8/s response limits the initial change to ~432 px/s, close to
+    // the 440 px/s speed difference between flight and the release arc.
+    const leadTarget = this.boost > 0 ? 54 : 0;
+    this.boostLead = mix(this.boostLead, leadTarget, 1 - Math.exp(-8 * dt));
+    if (Math.abs(leadTarget - this.boostLead) < 0.01) this.boostLead = leadTarget;
+    this.camera = Math.max(this.camera, this.y - 30 - this.boostLead);
     this.fill();
     for (const o of this.items) {
       if (o.used || Math.abs(o.y - (this.y + 30)) > 76) continue;

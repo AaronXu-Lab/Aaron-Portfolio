@@ -1,7 +1,7 @@
 // Cache only the runtime files for this game.
 const root = self.registration.scope;
 const family = 'escape-the-ape:' + root + ':';
-const version = family + 'fbb5db092c62';
+const version = family + 'c43320cc10c8';
 const files = [
   "app.mjs",
   "assets/gem.webp",

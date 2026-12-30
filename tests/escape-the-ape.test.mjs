@@ -148,3 +148,63 @@ test('All sprite rectangles fit the packed WebP atlas', () => {
     assert.ok(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= 1024 && y + h <= 676, id);
   }
 });
+
+test('Balloon pickup and release scroll on every frame without a catch-up jump', () => {
+  for (const hz of [30, 60, 90, 120, 144]) {
+    const r = new Run();
+    const clock = new FixedClock();
+    r.phase = 'play';
+    r.y = 230;
+    r.camera = 200;
+    r.vy = 600;
+    r.items = [];
+    r.fill = () => {};
+    r.sync();
+    r.collect({ kind: 'balloon' });
+    let last = r.camera;
+    let previousSpeed;
+    for (let i = 0; i <= 2 * hz; i++) {
+      const alpha = clock.advance((i * 1000) / hz, (dt) => r.step(dt));
+      const camera = r.pc + (r.camera - r.pc) * alpha;
+      const speed = (camera - last) * hz;
+      if (i > 1) {
+        assert.ok(speed > 0, 'camera froze at ' + hz + ' Hz, frame ' + i);
+        assert.ok(speed <= 1021, 'camera jumped at ' + hz + ' Hz, frame ' + i);
+        if (previousSpeed !== undefined) {
+          assert.ok(Math.abs(speed - previousSpeed) < 145, 'visible speed discontinuity');
+        }
+        previousSpeed = speed;
+      }
+      last = camera;
+    }
+    assert.equal(r.boost, 0);
+    assert.equal(r.score, Math.floor(r.peak / 20));
+  }
+});
+
+test('The camera lead does not accumulate across chained boosts or change flight time', () => {
+  const r = new Run();
+  r.phase = 'play';
+  r.y = 230;
+  r.camera = 200;
+  r.items = [];
+  r.fill = () => {};
+  r.collect({ kind: 'balloon' });
+  steps(r, 120);
+  assert.ok(Math.abs(r.y - 1250) < 0.001);
+  assert.ok(Math.abs(r.boost - 0.35) < 0.0001);
+  r.collect({ kind: 'balloon' });
+  assert.equal(r.boost, 1.35);
+  steps(r, 120);
+  assert.ok(Math.abs(r.y - 2270) < 0.001);
+  assert.ok(Math.abs(r.y - r.camera - 84) < 0.05);
+  steps(r, 42);
+  // 162 full flight ticks, then the original release velocity on the next tick.
+  assert.equal(r.y, 2627);
+  assert.ok(r.boost < 1e-10);
+  steps(r, 1);
+  assert.equal(r.boost, 0);
+  assert.ok(Math.abs(r.y - (2627 + 580 * STEP)) < 1e-9);
+  assert.equal(r.vy, 580);
+  assert.equal(r.score, 131);
+});
