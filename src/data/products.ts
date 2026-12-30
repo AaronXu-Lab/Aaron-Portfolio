@@ -134,6 +134,25 @@ export const products: ProductEntry[] = [
 /** 小游戏（「玩个 Go」Section），字段与小工具同构 */
 export const games: ToolEntry[] = [
   {
+    slug: 'escape-the-ape',
+    name: '悟空蹦蹦蹦',
+    en: 'ESCAPE THE APE',
+    description: '在悟空脚下划出弹线，接住香蕉，躲开尖刺。试试一口气能蹦多高。',
+    icon: '/tools/escape-the-ape/icon.webp',
+    iconAlt: '悟空蹦蹦蹦游戏图标',
+    pwa: true,
+    status: 'shipped',
+    tags: ['PWA', '触屏操作', '离线可玩'],
+    date: '2026.12',
+    href: '/tools/escape-the-ape/',
+    newTab: true,
+    cover: {
+      background:
+        "linear-gradient(195deg, transparent 23%, var(--band-bg) 54%) border-box no-repeat, url('/tools/escape-the-ape/card-jump.webp') center top / 100% auto border-box no-repeat",
+      tone: 'dark',
+    },
+  },
+  {
     slug: 'giant-boulder-of-death',
     name: '死亡巨石',
     en: 'GIANT BOULDER OF DEATH',

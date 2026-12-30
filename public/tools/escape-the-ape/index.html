@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#04383e" />
+    <meta
+      name="description"
+      content="手指划出弹线，把悟空送上天空。接住香蕉、躲开尖刺，看看你能蹦多高。"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>悟空蹦蹦蹦 · Escape the Ape</title>
+    <link rel="icon" href="./icon.webp" />
+    <link rel="apple-touch-icon" href="./assets/icon-192.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="preload" as="image" href="./assets/menu.webp" />
+    <link rel="preload" as="image" href="./assets/title.webp" />
+  </head>
+  <body>
+    <main id="stage" data-scene="loading" aria-label="悟空蹦蹦蹦">
+      <canvas
+        id="world"
+        width="360"
+        height="720"
+        tabindex="-1"
+        role="application"
+        aria-label="在悟空脚下划线，短线弹得高，斜线会改变方向。键盘按空格画线，配合左右方向键控制倾斜。按 P 暂停，按 M 切换声音。"
+      ></canvas>
+      <div id="loading" role="status">
+        <img src="./icon.webp" width="82" height="82" alt="" />
+        <span id="loading-text">正在准备弹线…</span>
+        <button id="reload" class="primary" hidden>重新加载</button>
+      </div>
+      <section id="menu" aria-labelledby="game-title" hidden>
+        <h1 id="game-title">
+          <img src="./assets/title.webp" alt="悟空蹦蹦蹦" draggable="false" />
+        </h1>
+        <i class="shine" aria-hidden="true"></i>
+        <button class="board" id="start" aria-label="开始游戏">
+          <img src="./assets/start.webp" alt="开始" draggable="false" />
+        </button>
+        <div class="bottom-controls">
+          <button class="round" id="shop" title="弹线商店" aria-label="弹线商店">
+            <svg aria-hidden="true"><use href="./assets/icons.svg#shop" /></svg>
+          </button>
+          <button class="round records" id="best" aria-label="我的纪录" title="我的纪录">
+            <svg aria-hidden="true"><use href="./assets/icons.svg#prize" /></svg
+            ><span id="best-value" hidden></span>
+          </button>
+          <button class="round" id="how" aria-label="怎么玩" title="怎么玩">
+            <svg aria-hidden="true"><use href="./assets/icons.svg#help" /></svg>
+          </button>
+        </div>
+      </section>
+      <nav id="controls" aria-label="游戏控制" hidden>
+        <button class="top install" id="install" hidden>
+          <svg aria-hidden="true"><use href="./assets/icons.svg#install" /></svg>安装应用
+        </button>
+        <button class="top" id="pause" title="暂停（P）" aria-label="暂停" hidden>
+          <svg aria-hidden="true"><use href="./assets/icons.svg#pause" /></svg>
+        </button>
+        <div class="spacer"></div>
+        <button class="top" id="sound" aria-pressed="true" aria-label="声音" title="切换声音（M）">
+          <svg aria-hidden="true"><use href="./assets/icons.svg#audio" /></svg>
+        </button>
+        <button class="top" id="expand" aria-label="进入全屏" title="全屏显示" hidden>
+          <svg aria-hidden="true"><use href="./assets/icons.svg#fullscreen" /></svg>
+        </button>
+      </nav>
+      <div id="sheets" hidden>
+        <section
+          id="panel"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="panel-title"
+          tabindex="-1"
+        >
+          <h2 id="panel-title"></h2>
+          <button class="round close" id="close" aria-label="关闭">
+            <svg aria-hidden="true"><use href="./assets/icons.svg#close" /></svg>
+          </button>
+          <div id="body"></div>
+          <div id="actions"></div>
+        </section>
+      </div>
+      <div class="sr" id="status" role="status"></div>
+      <div class="insets" aria-hidden="true"></div>
+      <noscript>需要启用 JavaScript 才能游玩。</noscript>
+    </main>
+    <script type="module" src="./app.mjs"></script>
+  </body>
+</html>

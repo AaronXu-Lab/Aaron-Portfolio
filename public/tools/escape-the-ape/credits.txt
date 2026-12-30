@@ -1,0 +1,5 @@
+悟空蹦蹦蹦 · Escape the Ape
+
+原作　Com2uS
+本页面是 HTML5 非官方改编版。图形与短音效改编自原游戏素材，部分场景与角色经 AI 辅助重绘。原作相关权利归原权利人所有。
+操作图标　Phosphor Icons（MIT，见 assets/phosphor-LICENSE.txt）
