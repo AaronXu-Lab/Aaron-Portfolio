@@ -1,7 +1,7 @@
 // Only the assets in this game share the following cache and version.
 const root = self.registration.scope;
 const family = 'escape-the-ape:' + root + ':';
-const version = family + 'fabd90bdff05';
+const version = family + 'bbed50af52c8';
 const files = {
   "app.mjs": "sha256-3E+6Q32tPvv5Z2n6Eyan7dhmPkZOJ+amM2V57/HS2JE=",
   "assets/actors.webp": "sha256-RdVBlq8gNpSGZOX3ICdTE3zRjOTjDttI9mkiUe+jNiI=",
@@ -72,7 +72,7 @@ const files = {
   "runtime.mjs": "sha256-eHMY+r7kiPc/bcx938RlCCO2Mbve1BqRdjzpAEQXCdg=",
   "scene.wasm": "sha256-m+CqxCNylnB7HAmTSTonXH9A+SlEc+wr0yGgwxzSqao=",
   "sprites.mjs": "sha256-/ZwnwciVuTkpVON5IpQBKvttfYlus30XG+xdakVzuxU=",
-  "style.css": "sha256-b66yaGClk0ujQPGv9sCZSF4o1mmg7APltkWJdlJ4t40=",
+  "style.css": "sha256-lBEDMX7wcLA/wNTvgCqg/Z0YXDAM2fh7bs9l/+YK46k=",
   "tilt.mjs": "sha256-R5gZrD4JvkZMc9NqwiqTnCXzFRnTt3tEBaVv4CXyAzE="
 };
 const assets = new Map(Object.entries(files).map(([path, digest]) => [
