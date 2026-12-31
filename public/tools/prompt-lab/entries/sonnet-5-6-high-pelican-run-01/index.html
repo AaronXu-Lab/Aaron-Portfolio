@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#f7c948">
+<title>油菜花开 · 鹈鹕骑行记</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="三维场景：一只戴斗笠的鹈鹕骑着自行车穿过油菜花田"></canvas>
+
+<div class="hud top">
+  <div class="status">
+    <div class="pill" id="pouch" role="status">
+      <span class="label">喉囊</span>
+      <span class="slots" id="slots"></span>
+    </div>
+    <div class="pill small"><span>已喂 <b id="fed">0</b> 条</span><span class="sep"></span><span><b id="speed">0</b> km/h</span></div>
+    <div class="mapbox">
+      <canvas id="map" aria-hidden="true"></canvas>
+      <span id="dist"></span>
+    </div>
+  </div>
+  <div class="tools">
+    <button id="cam" type="button" aria-label="切换视角（C）" title="切换视角（C）">
+      <svg viewBox="0 0 24 24"><path d="M4 8h3.2L9 5.5h6L16.8 8H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.4"/></svg>
+      <span>视角</span>
+    </button>
+    <button id="time" type="button" aria-label="切换天色（T）" title="切换天色（T）">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.8M12 18.7v2.8M2.5 12h2.8M18.7 12h2.8M5.3 5.3l2 2M16.7 16.7l2 2M18.7 5.3l-2 2M7.3 16.7l-2 2"/></svg>
+      <span>天色</span>
+    </button>
+    <button id="pause" type="button" aria-label="定格观赏（P）" title="定格观赏（P）" aria-pressed="false">
+      <svg viewBox="0 0 24 24"><path class="i-pause" d="M8.5 5.5v13M15.5 5.5v13"/><path class="i-play" d="M8 5.5 19 12 8 18.500z"/></svg>
+      <span>定格</span>
+    </button>
+    <button id="mute" type="button" aria-label="声音开关（M）" title="声音开关（M）" aria-pressed="false">
+      <svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12.500 5v14l-5-4.500H4z"/><path class="i-on" d="M16 9a4.200 4.200 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11"/><path class="i-off" d="m16 9.500 5 5M21 9.500l-5 5"/></svg>
+      <span>声音</span>
+    </button>
+    <button id="helpBtn" type="button" aria-label="玩法与按键（H）" title="玩法与按键（H）">
+      <svg viewBox="0 0 24 24"><path d="M9 9.200a3 3 0 1 1 4.300 2.700c-.9.500-1.300 1-1.300 2.100"/><path d="M12 17.800v.2"/></svg>
+      <span>玩法</span>
+    </button>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<div class="hud bottom">
+  <div id="stick" role="group" aria-label="摇杆：左右转向，上推蹬车，下拉刹车（方向键或 WASD）">
+    <svg viewBox="0 0 24 24" class="a l"><path d="m14 6-6 6 6 6"/></svg>
+    <svg viewBox="0 0 24 24" class="a r"><path d="m10 6 6 6-6 6"/></svg>
+    <div id="knob"></div>
+  </div>
+  <div class="pad">
+    <button id="bell" type="button" aria-label="按车铃（B）">
+      <svg viewBox="0 0 24 24"><path d="M5 17h14l-1.500-2.500V11a5.500 5.500 0 0 0-11 0v3.500zM10 20h4M12 5.500V3.500"/></svg>
+      <span>车铃</span><kbd>B</kbd>
+    </button>
+    <button id="jump" type="button" aria-label="跳跃，按住滑翔（空格）">
+      <svg viewBox="0 0 24 24"><path d="M12 14C9 9 6 8 2.500 9c1.500 1 1.500 2.500 3.500 3 0 1.500 2 2.500 3.500 2M12 14c3-5 6-6 9.500-5-1.500 1-1.500 2.500-3.500 3 0 1.500-2 2.500-3.500 2"/><path d="M12 8V3.500M9.500 6 12 3.500 14.500 6"/></svg>
+      <span>跳·滑翔</span><kbd>空格</kbd>
+    </button>
+    <button id="pedal" type="button" aria-label="按住蹬车（W 或上方向键）">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m14 10 4-4M10 14l-4 4M15.500 4.500l5 3M3.500 16.500l5 3"/></svg>
+      <span>蹬车</span><kbd>W</kbd>
+    </button>
+  </div>
+</div>
+
+<div id="help" hidden role="dialog" aria-modal="true" aria-labelledby="help-title">
+  <div class="sheet">
+    <h2 id="help-title">花田骑行</h2>
+    <p>水渠里的鱼会跃到路上。对准地上的光圈骑过去，鹈鹕就会张嘴吞下；金色光圈的鱼飞得高，要跳起来接。喉囊最多装六条，骑回鸟窝喂给雏鸟。</p>
+    <table>
+      <thead><tr><th>动作</th><th>触控</th><th>键盘</th></tr></thead>
+      <tbody>
+        <tr><td>转向</td><td>左侧摇杆</td><td><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd></td></tr>
+        <tr><td>蹬车</td><td>按住蹬车</td><td><kbd>W</kbd> / <kbd>↑</kbd></td></tr>
+        <tr><td>刹车</td><td>摇杆下拉</td><td><kbd>S</kbd> / <kbd>↓</kbd></td></tr>
+        <tr><td>跳与滑翔</td><td>点按或按住</td><td><kbd>空格</kbd> / <kbd>K</kbd></td></tr>
+        <tr><td>车铃</td><td>车铃按钮</td><td><kbd>B</kbd> / <kbd>E</kbd></td></tr>
+        <tr><td>环视与缩放</td><td>拖动、双指</td><td>鼠标拖动、滚轮</td></tr>
+        <tr><td>视角与天色</td><td>右上按钮</td><td><kbd>C</kbd> <kbd>T</kbd></td></tr>
+        <tr><td>定格与声音</td><td>右上按钮</td><td><kbd>P</kbd> <kbd>M</kbd></td></tr>
+        <tr><td>镜头回正</td><td>松手自动</td><td><kbd>R</kbd></td></tr>
+      </tbody>
+    </table>
+    <button id="help-close" type="button">继续骑行</button>
+  </div>
+</div>
+
+<div id="fail" hidden>这台设备暂时无法启动三维画面。请换一个支持 WebGL 2 的浏览器再打开。</div>
+<div id="loading" aria-hidden="true"><i></i></div>
+
+<script src="app.js" defer></script>
+</body>
+</html>

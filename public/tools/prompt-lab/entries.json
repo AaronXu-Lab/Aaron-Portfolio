@@ -208,5 +208,25 @@
     "date": "2026-12-19",
     "promptVersion": "pelican-v1",
     "entry": "entries/gemini-helium-high-pelican-run-01/index.html"
+  },
+  {
+    "id": "opus-5-6-high-pelican-run-01",
+    "model": "Opus 5.6",
+    "version": "claude-opus-5-6",
+    "reasoningEffort": "High",
+    "title": "电线五线谱 · Wire Sonata",
+    "date": "2026-12-30",
+    "promptVersion": "pelican-v1",
+    "entry": "entries/opus-5-6-high-pelican-run-01/index.html"
+  },
+  {
+    "id": "sonnet-5-6-high-pelican-run-01",
+    "model": "Sonnet 5.6",
+    "version": "claude-sonnet-5-6",
+    "reasoningEffort": "High",
+    "title": "油菜花开 · 鹈鹕骑行记",
+    "date": "2026-12-30",
+    "promptVersion": "pelican-v1",
+    "entry": "entries/sonnet-5-6-high-pelican-run-01/index.html"
   }
 ]

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5fb4cf">
+<title>电线五线谱 · Wire Sonata</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./style.css">
+<link rel="modulepreload" href="./vendor/three.min.js">
+<script type="module" src="./js/main.js"></script>
+</head>
+<body data-scene="morning">
+<canvas id="stage" aria-label="3D 场景：一只鹈鹕骑着自行车，在五根电线上沿着曲谱前进"></canvas>
+<div id="boot" role="status">正在架线…</div>
+<p id="fail" role="alert" hidden>当前浏览器无法启动 WebGL，换一个浏览器或打开硬件加速后再试。</p>
+
+<header class="top">
+  <div class="row">
+    <div class="title"><h1 id="song">小蜜蜂</h1><p><span id="from"></span><span id="count"></span></p></div>
+    <button class="icon" id="sound" type="button" aria-pressed="false" aria-label="关闭声音"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" class="i-speaker-high"><path d="M157.27,21.22a12,12,0,0,0-12.64,1.31L75.88,76H32A20,20,0,0,0,12,96v64a20,20,0,0,0,20,20H75.88l68.75,53.47A12,12,0,0,0,164,224V32A12,12,0,0,0,157.27,21.22ZM36,100H68v56H36Zm104,99.46L92,162.13V93.87l48-37.33ZM212,128a44,44,0,0,1-11,29.11,12,12,0,1,1-18-15.88,20,20,0,0,0,0-26.43,12,12,0,0,1,18-15.86A43.94,43.94,0,0,1,212,128Zm40,0a83.87,83.87,0,0,1-21.39,56,12,12,0,0,1-17.89-16,60,60,0,0,0,0-80,12,12,0,1,1,17.88-16A83.87,83.87,0,0,1,252,128Z"/></svg><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" class="i-speaker-slash"><path d="M56.88,31.93A12,12,0,1,0,39.12,48.07L64.51,76H32A20,20,0,0,0,12,96v64a20,20,0,0,0,20,20H75.88l68.75,53.47A12,12,0,0,0,164,224V185.44l35.12,38.63a12,12,0,0,0,17.76-16.14ZM36,100H68v56H36Zm104,99.46L92,162.13V106.24L140,159Zm-31-134a12,12,0,0,1,2.11-16.84l33.51-26.07A12,12,0,0,1,164,32V94.94a12,12,0,0,1-24,0V56.54l-14.15,11A12,12,0,0,1,109,65.44Zm74,49.35a12,12,0,0,1,18-15.85,44,44,0,0,1,5.55,50.21,12,12,0,0,1-21-11.55A19.67,19.67,0,0,0,188,128,20,20,0,0,0,183,114.79ZM252,128a84.18,84.18,0,0,1-19.11,53.35,12,12,0,1,1-18.53-15.25A60,60,0,0,0,212.73,88a12,12,0,1,1,17.88-16A83.87,83.87,0,0,1,252,128Z"/></svg></button>
+    <button class="icon" id="view" type="button" aria-label="切换视角"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" class="i-video-camera"><path d="M249.45,69.31a12,12,0,0,0-12.51,1L212,88.43V72a20,20,0,0,0-20-20H32A20,20,0,0,0,12,72V184a20,20,0,0,0,20,20H192a20,20,0,0,0,20-20V167.57l24.94,18.14A12,12,0,0,0,256,176V80A12,12,0,0,0,249.45,69.31ZM188,180H36V76H188Zm44-27.57-20-14.54V118.11l20-14.54Z"/></svg></button>
+    <button class="icon" id="pause" type="button" aria-pressed="false" aria-label="暂停"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" class="i-pause"><path d="M200,28H160a20,20,0,0,0-20,20V208a20,20,0,0,0,20,20h40a20,20,0,0,0,20-20V48A20,20,0,0,0,200,28Zm-4,176H164V52h32ZM96,28H56A20,20,0,0,0,36,48V208a20,20,0,0,0,20,20H96a20,20,0,0,0,20-20V48A20,20,0,0,0,96,28ZM92,204H60V52H92Z"/></svg><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" class="i-play"><path d="M234.49,111.07,90.41,22.94A20,20,0,0,0,60,39.87V216.13a20,20,0,0,0,30.41,16.93l144.08-88.13a19.82,19.82,0,0,0,0-33.86ZM84,208.85V47.15L216.16,128Z"/></svg></button>
+    <button class="icon" id="help" type="button" aria-label="操作说明"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" class="i-question"><path d="M144,180a16,16,0,1,1-16-16A16,16,0,0,1,144,180Zm92-52A108,108,0,1,1,128,20,108.12,108.12,0,0,1,236,128Zm-24,0a84,84,0,1,0-84,84A84.09,84.09,0,0,0,212,128ZM128,64c-24.26,0-44,17.94-44,40v4a12,12,0,0,0,24,0v-4c0-8.82,9-16,20-16s20,7.18,20,16-9,16-20,16a12,12,0,0,0-12,12v8a12,12,0,0,0,23.73,2.56C158.31,137.88,172,122.37,172,104,172,81.94,152.26,64,128,64Z"/></svg></button>
+  </div>
+  <svg id="staff" viewBox="0 0 650 46" preserveAspectRatio="none" aria-hidden="true"></svg>
+</header>
+
+<p id="toast" role="status" aria-live="polite"></p>
+
+<footer class="dock" id="dock">
+  <p id="hint">左右拖动换线，接住小鸟</p>
+  <div class="row">
+    <button class="pill" id="tempo" type="button"><span aria-hidden="true">♩=</span><b id="tempo-value">96</b></button>
+    <button class="pill" id="auto" type="button" aria-pressed="true">自动骑行</button>
+  </div>
+  <div id="pads" role="group" aria-label="五根电线"></div>
+</footer>
+
+<dialog id="sheet" aria-labelledby="sheet-title">
+  <div class="sheet-head"><h2 id="sheet-title">怎么骑</h2><button class="icon" id="close" type="button" aria-label="关闭"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" class="i-x"><path d="M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z"/></svg></button></div>
+  <p>五根电线是五线谱，小鸟是音符。骑到它那根线上，它就唱出来，飞去天上拼成一个大音符。骑多快，曲子就多快。</p>
+  <table>
+    <thead><tr><th scope="col">动作</th><th scope="col">触控</th><th scope="col">键盘</th></tr></thead>
+    <tbody>
+      <tr><td>换线</td><td>左右拖动，或按底部五键</td><td><kbd>←</kbd> <kbd>→</kbd> 或 <kbd>1</kbd> 至 <kbd>5</kbd></td></tr>
+      <tr><td>变速</td><td>上下拖动</td><td><kbd>↑</kbd> <kbd>↓</kbd></td></tr>
+      <tr><td>跳起</td><td>点一下画面</td><td><kbd>空格</kbd></td></tr>
+      <tr><td>叫一声，响铃</td><td>点鹈鹕的头</td><td><kbd>H</kbd>，<kbd>B</kbd></td></tr>
+      <tr><td>视角</td><td>双指转动、缩放</td><td><kbd>C</kbd>，<kbd>Q</kbd> <kbd>E</kbd> 环绕</td></tr>
+      <tr><td>自动骑行</td><td>底部按钮</td><td><kbd>R</kbd></td></tr>
+      <tr><td>暂停，静音</td><td>顶部按钮</td><td><kbd>P</kbd>，<kbd>M</kbd></td></tr>
+    </tbody>
+  </table>
+</dialog>
+</body>
+</html>
