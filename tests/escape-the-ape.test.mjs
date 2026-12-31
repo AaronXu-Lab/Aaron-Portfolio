@@ -12,6 +12,7 @@ import { Machine, DT, SCALE } from '../public/tools/escape-the-ape/runtime.mjs';
 import { rects, gfx } from '../public/tools/escape-the-ape/parts.mjs';
 import { frames } from '../public/tools/escape-the-ape/sprites.mjs';
 import { costs, milestones } from '../public/tools/escape-the-ape/progress.mjs';
+import { bindDrawing } from '../public/tools/escape-the-ape/drawing.mjs';
 import { Tilt, tiltSample } from '../public/tools/escape-the-ape/tilt.mjs';
 
 import { buy, offer, landing, shopCount, unseen } from '../public/tools/escape-the-ape/menu-model.mjs';
@@ -644,6 +645,252 @@ test('Only releasing the matching pointer commits a draft. A blur only cancels t
   r.endStroke(60, 530, 7);
   assert.notEqual(r.line, old);
   assert.deepEqual([r.line.ax, r.line.ay, r.line.x, r.line.y], [300, 580, 60, 530]);
+});
+
+// Simulate browser sequences that are not reliably expressible with a test
+// runner's standard mouse.up (including Firefox losing an outside release).
+// These events go through the same listener functions as a real canvas.
+function drawingFixture({ strict = false, capture = true } = {}) {
+  const on = () => ({
+    handlers: {},
+    addEventListener(type, fn) {
+      this.handlers[type] = fn;
+    },
+  });
+  const surface = on(),
+    body = {},
+    cup = on(),
+    held = new Set();
+  const canvas = {
+    ...on(),
+    ownerDocument: { defaultView: surface, body, documentElement: {} },
+    getBoundingClientRect: () => ({ left: 400, top: 20, width: 600, height: 960 }),
+    setPointerCapture(id) {
+      if (!capture) throw new Error('unavailable');
+      held.add(id);
+    },
+    hasPointerCapture: (id) => held.has(id),
+    releasePointerCapture(id) {
+      held.delete(id);
+    },
+  };
+  const run = start({ height: 576, profile: { strict } });
+  let drinks = 0,
+    blocked = false;
+  const cancel = bindDrawing({
+    canvas,
+    cup,
+    getRun: () => run,
+    blocked: () => blocked,
+    unlock: () => {},
+    useJuice: () => drinks++,
+  });
+  const event = (type, x = 0.25, y = 0.7, options = {}) => {
+    const handler = surface.handlers[type] || canvas.handlers[type] || cup.handlers[type];
+    handler({
+      type,
+      target: x < 0 || x > 1 ? body : canvas,
+      clientX: 400 + 600 * x,
+      clientY: 20 + 960 * y,
+      pointerId: 1,
+      pointerType: 'mouse',
+      button: 0,
+      buttons: type === 'pointerdown' || type === 'pointermove' ? 1 : 0,
+      isPrimary: true,
+      preventDefault() {},
+      ...options,
+    });
+  };
+  if (!strict) {
+    run.quick();
+    advance(run, 25);
+    assert.equal(run.bounces, 1);
+  }
+  return {
+    run,
+    held,
+    event,
+    cancel,
+    canvas,
+    cup,
+    block: () => {
+      blocked = true;
+    },
+    drinks: () => drinks,
+  };
+}
+
+test('Mouse starts in either margin, even if the whole playfield is crossed between events', () => {
+  for (const reverse of [false, true]) {
+    const { run: r, event, held } = drawingFixture();
+    event('pointerdown', reverse ? 1.25 : -0.25);
+    assert.equal(r.stroke, null);
+    event('pointerup', reverse ? -0.25 : 1.25);
+    assert.deepEqual([r.line.ax, r.line.x], reverse ? [354, 6] : [6, 354]);
+    assert.ok(Math.abs(r.line.y - 403.2) < 0.001);
+    assert.equal(held.size, 0);
+    until(r, () => r.bounces === 2, 100);
+  }
+});
+
+test('Crossing a side clips the last movement, pins the endpoint, and still allows reentry', () => {
+  const { run: r, event } = drawingFixture();
+  event('pointerdown', 0.08, 0.6);
+  event('pointermove', 0.8, 0.6);
+  event('pointermove', 1.2, 0.8);
+  assert.equal(r.stroke.x, 354);
+  assert.ok(Math.abs(r.stroke.y - 403.2) < 0.001);
+  const pinned = r.stroke.y;
+  event('pointermove', 1.1, 0.1);
+  assert.equal(r.stroke.y, pinned);
+  event('pointerup', 1.2, 0.25);
+  assert.equal(r.line.y, pinned);
+  event('pointerdown', 0.84, 0.7);
+  event('pointermove', -0.4, 0.69);
+  event('pointermove', 0.25, 0.68);
+  event('pointerup', 0.21, 0.68);
+  assert.ok(Math.abs(r.line.x - 75.6) < 0.001);
+  assert.ok(Math.abs(r.line.y - 0.68 * r.h) < 0.001);
+  until(r, () => r.bounces === 2, 100);
+});
+
+test('A zero-button move completes a missing outside release exactly once, without retaining capture', () => {
+  const { run: r, event, held } = drawingFixture();
+  event('pointerdown', 0.12);
+  event('pointermove', 1.18);
+  assert.ok(held.has(1));
+  event('pointermove', -0.67, -0.11, { buttons: 0 });
+  assert.equal(held.size, 0);
+  const line = r.line;
+  assert.equal(r.stroke, null);
+  assert.equal(line.x, 354);
+  assert.equal(line.ay, line.y);
+  event('lostpointercapture', 0.6, 0.1);
+  event('pointerup', 0.6, 0.1);
+  event('mouseup', 0.6, 0.1);
+  assert.equal(r.line, line);
+  until(r, () => r.bounces === 2, 100);
+});
+
+test('Capture transfer keeps a held drag, and mouseup or released capture can finish it', () => {
+  for (const fallback of ['lostpointercapture', 'mouseup']) {
+    const { run: r, event } = drawingFixture({ capture: fallback !== 'mouseup' });
+    event('pointerdown', 0.81);
+    event('pointermove', 0.58);
+    event('lostpointercapture', 0.58, 0.7, { buttons: 1 });
+    event('pointerup', 0.58, 0.7, { pointerId: 31 });
+    event('mouseup', 0.58, 0.7, { button: 2 });
+    assert.ok(r.stroke);
+    event('pointermove', 0.12);
+    event(fallback, 0.12);
+    assert.equal(r.stroke, null);
+    assert.ok(Math.abs(r.line.x - 43.2) < 0.001);
+    until(r, () => r.bounces === 2, 100);
+  }
+});
+
+test('Margins, controls, blocked input, blur and real cancellation never replace a waiting line', () => {
+  const { run: r, event, cancel, held, block } = drawingFixture();
+  r.place(52, 400, 311, 400);
+  const line = r.line;
+  event('pointerdown', -0.15);
+  event('pointerup', -0.35);
+  event('pointerdown', 1.1);
+  event('pointerup', 0.99);
+  event('pointerdown', 0.35, 0.6, { target: {} });
+  event('pointerup', 0.81);
+  event('pointerdown', 0.1, 0.6, { button: 2 });
+  event('pointerup', 0.9);
+  event('pointerdown', -0.1, 0.7, { pointerType: 'touch' });
+  event('pointerup', 0.77, 0.7, { pointerType: 'touch' });
+  assert.equal(r.line, line);
+  event('pointerdown', 0.23);
+  event('pointermove', 1.1);
+  event('pointercancel', 1.12);
+  event('mouseup', 1.12);
+  assert.equal(r.line, line);
+  event('pointerdown', 0.23);
+  event('pointermove', 1.1);
+  cancel();
+  event('pointerup', 1.1);
+  assert.equal(held.size, 0);
+  block();
+  event('pointerdown', 0.12);
+  event('pointerup', 0.89);
+  assert.equal(r.stroke, null);
+  assert.equal(r.line, line);
+});
+
+test('Mouse contact with the drink control distinguishes a click from a drag or a cancel', () => {
+  const { run: r, event, cup, drinks } = drawingFixture();
+  event('pointerdown', 0.91, 0.89, { target: cup });
+  event('pointerup', 0.91, 0.89);
+  event('mouseup', 0.91, 0.89);
+  assert.equal(drinks(), 1);
+  event('pointerdown', 0.91, 0.89, { target: cup });
+  event('pointercancel', 0.91, 0.89);
+  event('pointerdown', 0.91, 0.89, { target: cup });
+  event('pointermove', 0.21, 0.89);
+  event('pointerup', -0.2, 0.89);
+  assert.equal(r.line.x, 6);
+  assert.equal(drinks(), 1);
+});
+
+test('An original-mode mouse stroke with no intermediate move still reaches the Android engine', () => {
+  const { run: r, event } = drawingFixture({ strict: true });
+  advance(r, 54);
+  const y = r.hint / r.h;
+  event('pointerdown', 0.3, y);
+  event('pointerup', 0.7, y);
+  advance(r, 25);
+  assert.equal(r.bounces, 1);
+  advance(r, 35);
+  event('pointerdown', 0.19, 0.68);
+  event('pointerup', 1.18, 0.68);
+  until(r, () => r.bounces === 2, 80);
+});
+
+test('A batch of mouse samples preserves the actual exit point, including a final hover', () => {
+  const { run: r, event } = drawingFixture();
+  event('pointerdown', -0.2, 0.63);
+  event('pointermove', 0, -0.1, {
+    buttons: 0,
+    getCoalescedEvents: () => [
+      { buttons: 1, clientX: 520, clientY: 624.8 },
+      { buttons: 1, clientX: 880, clientY: 692 },
+      { buttons: 1, clientX: 1120, clientY: 692 },
+      { buttons: 1, clientX: 1180, clientY: 116 },
+      { buttons: 0, clientX: 0, clientY: -85 },
+    ],
+  });
+  assert.equal(r.stroke, null);
+  assert.equal(r.line.ax, 6);
+  assert.equal(r.line.x, 354);
+  assert.ok(Math.abs(r.line.ay - 0.63 * r.h) < 1e-6);
+  assert.ok(Math.abs(r.line.y - 0.7 * r.h) < 1e-6);
+  until(r, () => r.bounces === 2, 100);
+});
+
+test('A lost move with a confirmed button release falls back to a fixed-mode tap only on the canvas', () => {
+  const { run: r, event, cup, drinks } = drawingFixture();
+  event('pointerdown', 0.5);
+  event('lostpointercapture', 0.5);
+  assert.equal(r.line, null);
+  event('pointerdown', 0.89, 0.9, { target: cup });
+  event('pointermove', 0, -0.1, { buttons: 0 });
+  assert.equal(drinks(), 0);
+  event('pointerdown', 0.5, 0.7);
+  event('pointermove', 0, -0.1, { buttons: 0 });
+  assert.deepEqual([r.line.ax, r.line.x], [111, 249]);
+  assert.ok(Math.abs(r.line.ay - 0.7 * r.h) < 1e-6);
+  until(r, () => r.bounces === 2, 100);
+  const strict = drawingFixture({ strict: true });
+  advance(strict.run, 55);
+  strict.event('pointerdown', 0.5);
+  strict.event('pointermove', 0, -0.1, { buttons: 0 });
+  assert.equal(strict.run.stroke, null);
+  assert.equal(strict.run.bounces, 0);
+  assert.equal(strict.run.line, null);
 });
 
 test('Invalid small horizontal and vertical drafts are rejected before a valid line is lost', () => {

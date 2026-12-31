@@ -1,9 +1,9 @@
 // Only the assets in this game share the following cache and version.
 const root = self.registration.scope;
 const family = 'escape-the-ape:' + root + ':';
-const version = family + '0db2d78d0879';
+const version = family + '54bd9da52bec';
 const files = {
-  "app.mjs": "sha256-V9iPJz9/hD57vt+sr4hzctetQV8hWaZi6luAdSwG8gw=",
+  "app.mjs": "sha256-6PlOVSRMyfLQCi3ES3Qai2DV8uy79Pa/1jkWGG0MTdY=",
   "assets/actors.webp": "sha256-RdVBlq8gNpSGZOX3ICdTE3zRjOTjDttI9mkiUe+jNiI=",
   "assets/gem.webp": "sha256-eY0RMUDQd7RMPr54B3roe2OtsoKeUvi+dYUn+o4f4WE=",
   "assets/icon-192.png": "sha256-HGsBn5SrWrpU1hjynrceVDH6CcwV2Ncm9ks2sDAsHEU=",
@@ -70,6 +70,7 @@ const files = {
   "assets/title.webp": "sha256-U2TrtxZ+pyjM2X+qIFaRhzRw1QjCNURubeysRtQy9ic=",
   "audio.mjs": "sha256-dt4zWgRpKx1Iw6H//cMI+TCI05BUUfr44Oy4CPscB/8=",
   "credits.txt": "sha256-1PO1DPq6pWIPFr3sfpNMRJ5xbskT8xu47FsvgSu/9E4=",
+  "drawing.mjs": "sha256-Nyr/kUY7zKvvbEhAwhC7o21h5qEZc1KBfIAkhggS+rc=",
   "engine.mjs": "sha256-BmoZhhzJZn0kn7kfzZXT8gBbYH6I7CPX4t5KfSvuF2Q=",
   "icon.webp": "sha256-lAZI4f+INFYf1cGkdK2CW5hfNdl0rRwpk0T0mfxv6Vs=",
   "index.html": "sha256-Y/VvP90xDjlW7Xwpm1nDsmPX7Iihk4sKm9Fx8VAuLeQ=",
