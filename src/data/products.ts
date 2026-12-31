@@ -237,6 +237,13 @@ export const games: ToolEntry[] = [
 
 export const tools: ToolEntry[] = [
   {
+    slug: 'quickread', name: 'QuickRead 阅读器', en: 'QuickRead',
+    description: '粘贴 Medium 文章链接，把正文和配图存进本地书库，断网也能接着读。',
+    icon: '/tools/quickread/icon-192.png', iconAlt: 'QuickRead 阅读器图标',
+    pwa: true, status: 'shipped', tags: ['Medium', '离线阅读'],
+    href: '/tools/quickread/', newTab: true,
+  },
+  {
     slug: 'comic-manga', name: '漫漫书架', en: 'Comic&Manga',
     description: '把图片型 EPUB 存进本地书架，按系列整理。单页、双页或纵向滚动，离线也能接着读。',
     icon: '/tools/comic-manga/icon-192.png', iconAlt: '漫漫书架：黄色漫画书',
