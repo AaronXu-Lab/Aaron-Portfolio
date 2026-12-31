@@ -188,7 +188,7 @@ export const games: ToolEntry[] = [
     newTab: true,
     cover: {
       background:
-        "linear-gradient(to bottom, transparent 20%, var(--band-bg)), url('/tools/gold-miner/cover.webp') right top / cover",
+        "linear-gradient(to bottom, transparent 20%, var(--band-bg)) border-box no-repeat, url('/tools/gold-miner/cover.webp') right top / cover border-box no-repeat",
       tone: 'dark',
     },
   },
