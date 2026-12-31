@@ -270,7 +270,7 @@ export const skills: SkillEntry[] = [
   {
     group: 'other',
     slug: 'port-old-game',
-    name: '旧游戏移植 · Flash 与 Android',
+    name: '旧游戏移植',
     description: '把旧游戏移植到网页，或让老 APK 适配新手机。',
     icon: 'game-controller',
     status: 'shipped',
