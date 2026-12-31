@@ -1,7 +1,7 @@
 ---
 layout: ../../layouts/SkillGuide.astro
 title: Aaron's Skill —— Others
-description: AaronSkill 中的 14 个工具。从整理设计规范、找 Logo 到处理稍后阅读的邮件，每个 Skill 都附了一条调用示例。
+description: AaronSkill 中的 14 个工具。从整理设计规范、找 Logo 到移植旧游戏，每个 Skill 都附了调用示例。
 ---
 
 ## 设计与交付
@@ -78,11 +78,21 @@ Figma 里改了一次品牌色，怎么知道代码里有没有跟着改？可�
 
 > $aw-tiered-task-dispatch 把已定稿的导航文案替换和筛选器改版分开处理。筛选条件要不要跨页面保留，先和我确认。
 
-### SWF 转 H5 · [convert-swf-to-h5](https://github.com/AaronXu-Lab/AaronSkill/tree/main/convert-swf-to-h5)
+<h3 id="port-old-game" style="scroll-margin-top: calc(var(--library-space-64) + var(--library-space-24))">
+  旧游戏移植 · Flash 与 Android · <a href="https://github.com/AaronXu-Lab/AaronSkill/tree/main/port-old-game">port-old-game</a>
+</h3>
 
-手头有自己制作或获准移植的 Flash 游戏，可以先用它检查 SWF 里的素材和脚本，评估用 Ruffle 运行，还是用 HTML5 重新实现。验收时拿原版对照操作手感、计分和重新开始这些细节。
+自己制作或获准移植的 Flash 和 Android 游戏都可以尝试做成 H5。想保留原 SWF，可以用 Ruffle 封装。只想在新手机上玩，就给老 APK 做 Android 和 ARM64 适配。
 
-> $convert-swf-to-h5 看看我做的这个 SWF 小游戏能不能直接用 Ruffle 运行。先验证键盘操作和计分，保留原文件。
+拿《黄金矿工》来说，瞄准一块金子，在同一刻放钩，原版和网页版能不能抓到同一块？再晚一点出手，原来会抓空的那一钩，还会不会抓空？原版跑不起来时，会写清楚拿什么做了对照，还有哪些地方没法确认。
+
+安装命令（当前版本 2.0.0）
+
+<pre style="white-space: pre-wrap; overflow-wrap: anywhere"><code>{'npx skills@latest add AaronXu-Lab/AaronSkill --skill port-old-game'}</code></pre>
+
+> $port-old-game 先用 Ruffle 跑一局我做的这个 Flash 游戏。试试按键放钩、抓空和计分，原来的 SWF 留着别动。
+
+> $port-old-game 帮我看看这个老 APK 为什么在 ARM64 手机上打不开。只做 Android 适配，检查升级后能不能接着上次的存档玩。
 
 ## 已停止维护
 

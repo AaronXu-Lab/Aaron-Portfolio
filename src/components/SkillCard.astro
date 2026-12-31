@@ -69,34 +69,36 @@ const sheetAttrs = sheet && skill.href ? { 'data-skill-sheet': skill.slug, 'aria
     padding: 14px 16px 18px;
   }
 
-  /* 标题一行高的视窗，里面上下叠着中文名和真实名称，悬停时整体上移一行 */
+  /* 两个名称共用一格，长标题换行时，滚动距离随标题高度变化。 */
   .sk-title {
     display: block;
-    height: 24px;
     overflow: hidden;
   }
 
   .sk-roll {
-    display: flex;
-    flex-direction: column;
+    display: grid;
     transition: transform 0.4s var(--ease-out);
   }
 
   .sk-name,
   .sk-slug {
-    height: 24px;
+    grid-area: 1 / 1;
+    min-width: 0;
     line-height: 24px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 
   .sk-name {
+    text-wrap: balance;
     font-size: 15px;
     font-weight: 700;
   }
 
   .sk-slug {
+    transform: translateY(100%);
+    align-content: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-family: var(--font-mono);
     font-size: 12.5px;
     font-weight: 500;
@@ -127,7 +129,7 @@ const sheetAttrs = sheet && skill.href ? { 'data-skill-sheet': skill.slug, 'aria
 
     .skill-card:hover .sk-roll,
     .skill-card:focus-visible .sk-roll {
-      transform: translateY(-24px);
+      transform: translateY(-100%);
     }
   }
 

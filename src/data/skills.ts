@@ -269,13 +269,13 @@ export const skills: SkillEntry[] = [
   },
   {
     group: 'other',
-    slug: 'convert-swf-to-h5',
-    name: 'SWF 转 H5',
-    description: '把老 Flash 游戏移植成验证过的 HTML5 版本。',
+    slug: 'port-old-game',
+    name: '旧游戏移植 · Flash 与 Android',
+    description: '把旧游戏移植到网页，或让老 APK 适配新手机。',
     icon: 'game-controller',
     status: 'shipped',
-    href: 'https://github.com/AaronXu-Lab/AaronSkill/tree/main/convert-swf-to-h5',
-    tags: ['Flash', 'Canvas', '逆向迁移'],
+    href: 'https://github.com/AaronXu-Lab/AaronSkill/tree/main/port-old-game',
+    tags: ['Flash', 'Android', 'H5', 'Ruffle', 'ARM64'],
   },
   {
     group: 'other',
