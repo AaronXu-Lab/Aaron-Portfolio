@@ -242,11 +242,11 @@ export const games: ToolEntry[] = [
 
 export const tools: ToolEntry[] = [
   {
-    slug: 'quickread', name: 'QuickRead 阅读器', en: 'QuickRead',
+    slug: 'quickread', name: 'QuickRead', en: 'QuickRead',
     date: '2026-12-31',
     homeDescription: '把 Medium 文章存到本地，离线读',
     description: '粘贴 Medium 文章链接，把正文和配图存进本地书库，断网也能接着读。',
-    icon: '/tools/quickread/icon-192.png', iconAlt: 'QuickRead 阅读器图标',
+    icon: '/tools/quickread/icon-192.png', iconAlt: 'QuickRead 图标',
     pwa: true, status: 'shipped', tags: ['Medium', '离线阅读'],
     href: '/tools/quickread/', newTab: true,
   },

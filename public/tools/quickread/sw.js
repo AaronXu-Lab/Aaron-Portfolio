@@ -1,5 +1,5 @@
 
-const bucket='quickread-portfolio-53c4615ad21287'
+const bucket='quickread-portfolio-972061d9ceab90'
 const urls=["/tools/quickread/aaron-ui.css","/tools/quickread/attention.webp","/tools/quickread/books.webp","/tools/quickread/city.webp","/tools/quickread/example.json","/tools/quickread/icon-192.png","/tools/quickread/icon-512.png","/tools/quickread/","/tools/quickread/logo.svg","/tools/quickread/manifest.webmanifest","/tools/quickread/night.webp","/tools/quickread/ocean.webp","/tools/quickread/safari.js","/tools/quickread/assets/clipboard--w9S9jlg.js","/tools/quickread/assets/index-CIzYdPkL.js","/tools/quickread/assets/index-Co9xsWAQ.css","/tools/quickread/assets/reader-DSnR_4wT.css","/tools/quickread/assets/reader-DV_Fmw1n.js","/tools/quickread/reader/"]
 self.addEventListener('install',e=>e.waitUntil(
   caches.open(bucket).then(c=>c.addAll(urls.map(url=>new Request(url,{cache:'reload'})))).then(()=>self.skipWaiting())
