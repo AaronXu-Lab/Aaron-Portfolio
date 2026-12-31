@@ -7,7 +7,7 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/wardrobe/*", "/api/blog/*", "/", "/blog", "/blog/*"],
+    "run_worker_first": ["/api/quickread/*", "/api/wardrobe/*", "/api/blog/*", "/", "/blog", "/blog/*"],
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page",
   },

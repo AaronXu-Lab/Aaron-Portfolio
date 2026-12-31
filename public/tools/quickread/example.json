@@ -1,0 +1,9 @@
+{
+  "title": "The Window Seat",
+  "translatedTitle": "靠窗的座位",
+  "author": "QuickRead",
+  "blocks": [
+    {"kind":"paragraph","text":"I take the same train every week. There is a bend just before the station where, for a second, every window fills with sea.","translation":"每周我都搭同一班火车。快到站时有一道弯，就在那一秒钟，每一扇车窗里都是海。"},
+    {"kind":"quote","text":"That second is worth the early start.","translation":"为了那一秒，早起也值得。"}
+  ]
+}

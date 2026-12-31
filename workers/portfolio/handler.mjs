@@ -1,3 +1,4 @@
+import { quickRead } from "./quickread.mjs";
 import { blogRequest } from "../blog/worker.mjs";
 import { DEFAULT_MODE_MODELS, defaultModeModel } from "../../src/lib/wardrobe/core.mjs";
 import { imageRequestBody, tagRequestBody } from "../../src/lib/wardrobe/request-body.mjs";
@@ -98,6 +99,7 @@ async function upstreamPayload(path, request) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith("/api/quickread/")) return quickRead(request, url);
     if (!url.pathname.startsWith(PREFIX + "/")) {
       return blogRequest(request, env, url);
     }

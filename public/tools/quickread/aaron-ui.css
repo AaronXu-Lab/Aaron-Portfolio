@@ -1,0 +1,43 @@
+/* AaronUI Web · design-tokens.less and Button interaction values.
+   QuickRead supplies all theme colors and editorial typography. */
+:root {
+  --control-height-lg: 44px;
+  --control-height-md: 40px;
+  --control-height-sm: 36px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-full: 9999px;
+  --motion-fast: 140ms ease;
+  --press-scale-control: .97;
+}
+body > header :is(button,a), #paste, #go, #dismiss, .app button.primary {
+  border-radius: var(--radius-full);
+  min-height: var(--control-height-md);
+  white-space: nowrap;
+  touch-action: manipulation;
+  transition: scale var(--motion-fast), background-color var(--motion-fast), opacity var(--motion-fast);
+}
+body > header :is(button,a):active, #paste:active, #go:enabled:active,
+#dismiss:active, .app button.primary:enabled:active {
+  scale: var(--press-scale-control);
+}
+#go { height: var(--control-height-lg); padding-inline: 20px; }
+#go:disabled { scale: 1; }
+body > main .box { border-radius: var(--radius-2xl); gap: 8px; }
+#guide { border-radius: var(--radius-xl); padding: 20px; text-align: start; }
+#guide #dismiss { display: block; margin: 12px 0 0 auto; }
+.app .brand button.primary { min-height: var(--control-height-sm); }
+.app button.primary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (pointer: coarse) {
+  #paste, #install, #library, #dismiss { min-height: var(--control-height-lg); }
+}
+@media (max-width: 360px) {
+  body > header:has(#install:not([hidden])) div { font-size: 18px; }
+  #library, #install { padding-inline: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body > header :is(button,a), #paste, #go, #dismiss, .app button.primary {
+    transition: none;
+    scale: 1 !important;
+  }
+}

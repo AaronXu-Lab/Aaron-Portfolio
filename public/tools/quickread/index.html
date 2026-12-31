@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-Hans"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#136a59">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' ws://127.0.0.1:*; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="/tools/quickread/manifest.webmanifest"><link rel="icon" href="/tools/quickread/logo.svg"><link rel="apple-touch-icon" href="/tools/quickread/icon-192.png">
+<title>QuickRead · Medium</title>  <script type="module" crossorigin src="/tools/quickread/assets/index-CIzYdPkL.js"></script>
+  <link rel="modulepreload" crossorigin href="/tools/quickread/assets/clipboard--w9S9jlg.js">
+  <link rel="stylesheet" crossorigin href="/tools/quickread/assets/index-Co9xsWAQ.css">
+<link rel="stylesheet" href="/tools/quickread/aaron-ui.css"></head>
+<body>
+  <header>
+    <div><img src="/tools/quickread/logo.svg" width="33" height="33" alt="">QuickRead</div>
+    <button id="install" hidden>安装应用</button>
+    <a id="library" href="/tools/quickread/reader/"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/></svg>书库</a>
+  </header>
+  <main>
+    <h1>阅读 Medium 文章</h1>
+    <div class="box">
+      <label>
+        <svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 .3l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.3l-3 3a5 5 0 0 0 7 7l2-2"/></svg>
+        <input type="text" placeholder="文章链接或分享文本" aria-label="Medium 链接或分享文本" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </label>
+      <button id="paste">粘贴</button>
+      <button id="go"><span>开始阅读</span><svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+    <section id="guide" hidden aria-label="安装 QuickRead"><strong>安装 QuickRead</strong><p id="steps"></p><p id="activated" aria-live="polite"></p><button id="dismiss">关闭</button></section>
+    <p role="status">新链接通过 freedium-mirror.cfd 读取</p>
+  </main>
+</body></html>
