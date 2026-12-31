@@ -1,0 +1,1 @@
+import"./index-CSszkAjJ.js";import{g as e}from"./scope-Craxy-3_.js";import{w as o}from"./main-Du0B16ET.js";import{r as i,b as n,c as a,d as s,g as c}from"./shared-runtime-DUy4o3Rj.js";function h(){o({requestSession:a,getAccessToken:n,getScopeKey:e,capture:()=>c(),recoverUnauthorized:i,reject:async t=>{await s(t)}})}export{h as i};
