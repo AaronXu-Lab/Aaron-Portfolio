@@ -286,8 +286,9 @@ export class Painter {
         after < 0
           ? Math.sin(((Math.max(0, age) / BEND_TIME) * Math.PI) / 2) * 17
           : (17 * Math.cos(after * 34) - 9 * Math.sin(after * 34)) * Math.exp(-after * 7);
+      const slack = (hit.slack || 0) * Math.exp(-Math.max(0, after) * 15);
       const x = clamp(hit.x, x1, x2),
-        y = mix(y1, y2, (x - x1) / (x2 - x1)) + sag;
+        y = mix(y1, y2, (x - x1) / (x2 - x1)) + sag + slack;
       c.quadraticCurveTo(x - 10, y, x, y);
       c.quadraticCurveTo(x + 10, y, x2, y2);
     } else c.lineTo(x2, y2);
@@ -618,16 +619,23 @@ export class Painter {
       c.globalAlpha = 1;
     }
     const armed = (s) => this.rope(s.x1, run.toScreen(s.y1), s.x2, run.toScreen(s.y2), style);
-    if (run.line) armed(run.line);
-    if (run.nextLine) armed(run.nextLine);
-    if (drag && !drag.caught) {
-      if (drag.draft) armed(drag.draft);
-      else this.sprite('blueGem', drag.ax, drag.ay, 20);
+    // Unused springs stay at the chosen viewport coordinates even during
+    // a wall shake. A spring that already caught the player moves with the scene.
+    if (run.line || run.nextLine) {
+      if (shake) c.translate(-shake, -shake * 0.3);
+      if (run.line) armed(run.line);
+      if (run.nextLine) armed(run.nextLine);
+      if (shake) c.translate(shake, shake * 0.3);
     }
     this.chaser(run, alpha, base, t, motion);
     this.hero(run, x, y, t, motion);
     this.particles(run, base, motion);
     c.restore();
+    // The active preview is a screen-space overlay. In particular, the
+    // camera, impact animation and shake cannot slide it away from the pointer.
+    if (drag && !over) {
+      this.rope(drag.ax, drag.ay, drag.x, drag.y, style);
+    }
     this.hud(run, wallet, alpha, t);
     if (run.web)
       this.lettering(

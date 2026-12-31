@@ -89,11 +89,12 @@ export function spring(x1, y1, x2, y2) {
   }
   x1 = clamp(x1, 6, W - 6);
   x2 = clamp(x2, 6, W - 6);
-  if (x2 - x1 < 24) return null;
+  if (x2 - x1 < 8) return null;
   const mid = (y1 + y2) / 2;
-  const slope = clamp((y2 - y1) / (x2 - x1), -0.85, 0.85);
-  const dy = (slope * (x2 - x1)) / 2;
-  return { x1, x2, y1: mid - dy, y2: mid + dy, slope, mid, width: x2 - x1, age: 0, hit: null };
+  // The visible segment is exactly the one drawn. The launch angle has its
+  // own bound, applied later, so a steep drag cannot rotate on pointer-up.
+  const slope = (y2 - y1) / (x2 - x1);
+  return { x1, x2, y1, y2, slope, mid, width: x2 - x1, age: 0, hit: null };
 }
 export const lineY = (s, x) => s.y1 + (x - s.x1) * s.slope;
 
@@ -209,29 +210,27 @@ export class Run {
     if (this.stroke) {
       this.stroke.ay *= ratio;
       this.stroke.y *= ratio;
+      this.stroke.startFoot *= ratio;
     }
     this.trackLines();
     this.sync();
   }
-  trackLines(scroll = 0) {
-    // The current and next spring belong to the screen. A used spring stays
-    // at its impact point in the level and scrolls away with the scenery.
+  trackLines() {
+    // A released line belongs to its two viewport endpoints until contact.
+    // Reproject from the original fractions instead of accumulating displacements.
     const anchor = (s) => {
-      if (!s || s.hit || s.row == null) return;
-      if (scroll < 0) {
-        // Attach a waiting line to the world when the camera follows a fall.
-        s.row = this.toScreen(s.mid) / this.h;
-        return;
-      }
-      if (s.opening) s.row = this.hint / this.h;
-      const dy = s.slope * s.width * 0.5;
-      s.mid = this.toWorld(clamp(s.row * this.h, 20 + Math.abs(dy), this.h - 12 - Math.abs(dy)));
-      s.y1 = s.mid - dy;
-      s.y2 = s.mid + dy;
+      if (!s || s.hit || s.row1 == null) return;
+      const top = 16,
+        bottom = this.h - 12;
+      const a = s.opening ? this.hint : clamp(s.row1 * this.h, top, bottom);
+      const b = s.opening ? this.hint : clamp(s.row2 * this.h, top, bottom);
+      s.y1 = this.toWorld(a);
+      s.y2 = this.toWorld(b);
+      s.mid = (s.y1 + s.y2) / 2;
+      s.slope = (s.y2 - s.y1) / s.width;
     };
     anchor(this.line);
     anchor(this.nextLine);
-    anchor(this.stroke?.draft);
   }
   add(kind, x, y, r = 14) {
     this.items.push({ kind, x, y, r, id: this.nextRow, phase: this.rand() * Math.PI * 2 });
@@ -288,14 +287,14 @@ export class Run {
     const bottom = this.peak - 42 * METER - this.h;
     while (this.items.length && this.items[0].y < bottom) this.items.shift();
   }
-  // The preview and collision share one shape. A short, deliberate tap places
-  // a horizontal spring. A near-vertical scrolling gesture does not.
-  makeLine(ax, ay, bx, by, tap = true) {
+  // Convert the two screen positions to a playable spring exactly once, at
+  // release. Previewing a stroke must not move its endpoints with the camera.
+  makeLine(ax, ay, bx, by) {
     if (!this.playing || ![ax, ay, bx, by].every(Number.isFinite)) return null;
     const first = this.phase === 'ready';
     const dx = Math.abs(bx - ax);
-    if (dx < 24) {
-      if (!tap || Math.abs(by - ay) > 25) return null;
+    if (dx < 8 && Math.abs(by - ay) > 25) return null;
+    if (dx < 8) {
       const cx = clamp((ax + bx) / 2, 74, W - 74);
       ax = cx - 68;
       bx = cx + 68;
@@ -310,33 +309,17 @@ export class Run {
     }
     const s = spring(
       ax,
-      this.toWorld(clamp(ay, 26, this.h - 12)),
+      this.toWorld(clamp(ay, 16, this.h - 12)),
       bx,
-      this.toWorld(clamp(by, 26, this.h - 12)),
+      this.toWorld(clamp(by, 16, this.h - 12)),
     );
     if (!s) return null;
     if (first) s.opening = true;
-    // The matching band includes the hand's release lag and the character's
-    // visible feet. Do not move remote lines onto the player.
-    const impactY = lineY(s, this.x);
-    if (
-      !first &&
-      this.vy < 0 &&
-      !this.line?.opening &&
-      this.x >= s.x1 - 8 &&
-      this.x <= s.x2 + 8 &&
-      impactY >= this.y &&
-      impactY - this.y <= 31
-    ) {
-      const shift = impactY - this.y + 2;
-      s.y1 -= shift;
-      s.y2 -= shift;
-      s.mid -= shift;
-    }
-    s.row = s.requestedRow = this.toScreen(s.mid) / this.h;
+    s.row1 = this.toScreen(s.y1) / this.h;
+    s.row2 = this.toScreen(s.y2) / this.h;
     return s;
   }
-  arm(s) {
+  arm(s, stroke = null) {
     if (!s || !this.playing) return false;
     if (this.phase === 'ready') {
       this.phase = 'play';
@@ -344,9 +327,11 @@ export class Run {
     }
     // Before the opening drop lands, another swipe is already for jump two.
     // It must not replace the first (mandatory) trampoline.
-    if (this.line?.opening && !s.opening) this.nextLine = s;
+    const queued = this.line?.opening && !s.opening;
+    if (queued) this.nextLine = s;
     else this.line = s;
     this.emit('line', s);
+    if (!queued && !s.opening) this.catchOnRelease(s, stroke);
     return true;
   }
   place(ax, ay, bx, by) {
@@ -360,8 +345,6 @@ export class Run {
       x,
       y,
       id,
-      draft: null,
-      caught: false,
       start: this.time,
       startFoot: this.toScreen(this.y),
       startBounces: this.bounces,
@@ -370,42 +353,37 @@ export class Run {
   }
   moveStroke(x, y, id) {
     const d = this.stroke;
-    if (!d || d.id !== id || d.caught || !Number.isFinite(x + y)) return;
+    if (!d || d.id !== id || !Number.isFinite(x + y)) return;
     d.x = x;
     d.y = y;
-    d.draft = this.makeLine(d.ax, d.ay, x, y, false);
-    if (!this.web) this.catchLate(d, d.draft);
   }
-  catchLate(d, s) {
-    // A finger can pass the character between two delivered pointer events.
-    // Only accept the overlap inside the current stroke and close to the feet.
+  catchOnRelease(s, stroke) {
     if (
-      !s ||
-      this.phase !== 'play' ||
+      this.vy >= 0 ||
       this.web ||
       this.bend ||
-      this.vy >= 0 ||
-      this.line?.opening ||
-      d.startBounces !== this.bounces ||
-      this.time - d.start > 0.34 ||
+      this.boost ||
       this.x < s.x1 - 8 ||
       this.x > s.x2 + 8
     )
-      return false;
-    const y = lineY(s, this.x);
-    const below = y - this.y;
-    if (
-      below < 0 ||
-      below > Math.min(50, 12 - this.vy * 0.085) ||
-      d.startFoot > this.toScreen(y) + 10
-    )
-      return false;
-    // Meet the feet at the current height so delayed input cannot teleport them.
-    s.y1 -= below;
-    s.y2 -= below;
-    s.mid -= below;
-    this.land(s, { x: this.x, y: this.y, ratio: clamp((this.x - s.x1) / s.width, 0, 1) }, true);
-    return true;
+      return;
+    const contactY = lineY(s, this.x);
+    const passed = contactY - this.y;
+    const crossingDuringGesture =
+      stroke &&
+      stroke.startBounces === this.bounces &&
+      this.time - stroke.start <= 0.34 &&
+      stroke.startFoot <= this.toScreen(contactY) + 10;
+    const tolerance = crossingDuringGesture ? clamp(12 - this.vy * 0.085, 31, 50) : 31;
+    if (passed < 0 || passed > tolerance) return;
+    // Keep both endpoints where the player put them. On a close release,
+    // displace only the middle of the rope to meet the falling feet.
+    this.land(s, {
+      x: this.x,
+      y: this.y,
+      slack: passed,
+      ratio: clamp((this.x - s.x1) / s.width, 0, 1),
+    });
   }
   endStroke(x, y, id) {
     const d = this.stroke;
@@ -415,20 +393,13 @@ export class Run {
       this.cancelStroke();
       return true;
     }
-    const s = d.caught ? null : this.makeLine(d.ax, d.ay, x, y);
-    const ok = d.caught || this.catchLate(d, s) || this.arm(s);
     this.stroke = null;
-    return ok;
+    return this.arm(this.makeLine(d.ax, d.ay, x, y), d);
   }
   cancelStroke(id = this.stroke?.id) {
     if (this.stroke?.id === id) this.stroke = null;
   }
-  land(s, c, live = false) {
-    if (live && this.stroke) {
-      this.stroke.caught = true;
-      this.stroke.draft = null;
-      this.emit('line', s);
-    }
+  land(s, c) {
     this.spent = s;
     this.line = this.nextLine;
     this.nextLine = null;
@@ -454,7 +425,8 @@ export class Run {
     if (!s) return;
     const first = this.bounces === 0;
     const miss = Math.abs(s.hit.ratio - 0.5) * s.width;
-    const distance = Math.hypot(s.width, s.y2 - s.y1);
+    const pitch = clamp(s.slope, -0.85, 0.85);
+    const distance = Math.hypot(s.width, s.width * pitch);
     // Four lengths and four central contact distances from GE_TRAMPOLINE.
     const grade = distance <= 84.375 ? 0 : distance <= 140.625 ? 1 : distance <= 225 ? 2 : 3;
     const sweet = ([24, 19, 14, 9][grade] * W) / 640;
@@ -473,7 +445,7 @@ export class Run {
           : (perfect ? 21.5 : good ? 19.4 : 15.5) + bonus) * METER;
     // Match the two tilt recordings: shallow 0.096 yields ~265 px/s;
     // the 0.253 swipe sends the monkey across the field at ~575 px/s.
-    const tilt = s.slope * clamp((Math.abs(s.slope) - 0.018) / 0.047, 0, 1);
+    const tilt = pitch * clamp((Math.abs(pitch) - 0.018) / 0.047, 0, 1);
     const divert = 1 / (1 + 2.42 * Math.abs(tilt));
     this.vy = Math.sqrt(2 * GRAVITY * rise * divert);
     this.vx = first
@@ -605,9 +577,25 @@ export class Run {
     if (Math.abs(flightOffset - this.boostLead) < 0.001) this.boostLead = flightOffset;
     const before = this.camera;
     const up = this.y - CEILING - this.boostLead;
-    const down = this.y - this.baseline + Math.min(this.h * 0.657, this.h * 0.5 + 128);
-    this.camera = Math.max(0, clamp(this.camera, up, down));
-    if (this.camera !== before) this.trackLines(this.camera - before);
+    // When a player has drawn lower than the usual camera tracking band,
+    // give the feet enough room to fall to the line. Otherwise camera and
+    // feet would move together forever and the player could never land.
+    let limit = Math.min(this.h * 0.657, this.h * 0.5 + 128);
+    let ground = 0;
+    const s = this.line;
+    if (s && !s.opening) {
+      const row = this.toScreen(lineY(s, clamp(this.x, s.x1, s.x2)));
+      limit = Math.max(limit, row + 12);
+      // In practice, the lowest part of a tall display can be below the
+      // starting ledge. Frame that area without changing the ledge or jump.
+      if (this.practice && this.x >= s.x1 - 8 && this.x <= s.x2 + 8)
+        ground = Math.min(before + dt * 260, Math.max(0, row + 12 - this.baseline));
+    }
+    const down = this.y - this.baseline + limit;
+    // Releasing a low spring must not snap the camera back when it is spent.
+    const followDown = this.vy < 0 ? Math.max(before - MAX_FALL * dt, down) : before;
+    this.camera = Math.max(ground, up, Math.min(before, followDown));
+    if (this.camera !== before) this.trackLines();
   }
   step(dt) {
     this.sync();
@@ -675,10 +663,8 @@ export class Run {
       this.shock = 0.128;
       this.emit('wall', { x: this.x, y: this.y });
     }
-    // An in-progress gesture is usable even if pointerup arrives a frame late.
-    const live = this.line?.opening ? null : this.stroke?.draft;
-    const c = crossing(live, this.px, this.py, this.x, this.y);
-    if (c) return this.land(live, c, true);
+    // Only the last released line is solid. In particular, a slow second
+    // swipe can continue across the feet until the user lifts their finger.
     const hit = crossing(this.line, this.px, this.py, this.x, this.y);
     if (hit) return this.land(this.line, hit);
     if (this.bounces || this.boost || this.peak > 0) this.peak = Math.max(this.peak, this.y);
@@ -706,22 +692,7 @@ export class Run {
       this.groundBounces++;
       this.missed = true;
       this.jump = 'jump';
-      if (this.line) {
-        if (this.x < this.line.x1 - 8 || this.x > this.line.x2 + 8) this.line = null;
-        else {
-          // Another opportunity after the practice floor. Keep the actual
-          // horizontal aim; only cap unreachable heights outside this hop.
-          const s = this.line;
-          const wanted =
-            this.toWorld(this.h * s.requestedRow) + (this.x - (s.x1 + s.x2) * 0.5) * s.slope;
-          const y = clamp(wanted, 26, START_Y - 15);
-          const d = y - lineY(s, this.x);
-          s.y1 += d;
-          s.y2 += d;
-          s.mid += d;
-          s.row = this.toScreen(s.mid) / this.h;
-        }
-      }
+      // A missed practice hop does not move or erase the player's line.
       this.emit('ground', { x: this.x, y: 0 });
     }
     if (!this.practice) {

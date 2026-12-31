@@ -242,22 +242,103 @@ test('A queued second line survives contact, bend and takeoff without repeated i
     assert.ok(r.score >= 41 && r.score <= 44);
   }
 });
-test('A usable draft can catch before release, and releasing it never creates a third line', () => {
+test('Second stroke keeps following the finger through descent and activates only at release', () => {
+  for (const direction of [-1, 1]) {
+    const r = quiet();
+    let lines = 0,
+      hits = 0;
+    r.emit = (event) => {
+      if (event === 'line') lines++;
+      if (event === 'land') hits++;
+    };
+    r.quick();
+    steps(r, 270);
+    assert.equal(r.bounces, 1);
+    const x1 = 180 - direction * 118,
+      x2 = 180 + direction * 118;
+    const row = 551;
+    assert.ok(r.beginStroke(x1, row, 21));
+    const camera = r.camera;
+    for (let i = 1; i <= 14; i++) {
+      const x = x1 + ((x2 - x1) * i) / 14;
+      r.moveStroke(x, row, 21);
+      steps(r, 6);
+      assert.deepEqual([r.stroke.ax, r.stroke.ay, r.stroke.x, r.stroke.y], [x1, row, x, row]);
+      assert.equal(r.bounces, 1);
+      assert.equal(r.bend, 0);
+      assert.equal(r.spent, null);
+      assert.equal(hits, 1);
+    }
+    assert.ok(
+      r.camera < camera - 200,
+      'the camera must actually have moved through the held gesture',
+    );
+    assert.equal(lines, 1);
+    assert.ok(r.endStroke(x2, row, 21));
+    assert.equal(lines, 2);
+    assert.equal(r.stroke, null);
+    const s = r.line || r.spent;
+    assert.deepEqual([s.x1, s.x2], [62, 298]);
+    assert.ok(Math.abs(r.toScreen(s.y1) - row) < 0.001);
+    assert.ok(Math.abs(r.toScreen(s.y2) - row) < 0.001);
+    assert.equal(r.endStroke(x2, row, 21), false);
+    steps(r, 90);
+    assert.equal(r.bounces, 2);
+    assert.equal(hits, 2);
+    assert.equal(r.chain, 2);
+    assert.ok(r.score > 23);
+    steps(r, 900);
+    assert.equal(r.bounces, 2);
+    assert.equal(r.phase, 'over');
+  }
+});
+test('A cancelled falling stroke never bounces, and the following swipe starts normally', () => {
   const r = quiet();
   r.quick();
-  steps(r, 270);
+  steps(r, 254);
+  r.beginStroke(90, 540, 10);
+  r.moveStroke(290, 540, 10);
+  steps(r, 68);
+  r.cancelStroke(10);
   assert.equal(r.bounces, 1);
-  assert.ok(r.beginStroke(303, 551, 21));
-  r.moveStroke(63, 551, 21);
-  steps(r, 98);
-  assert.equal(r.bounces, 2);
-  assert.ok(r.stroke.caught);
-  assert.ok(r.endStroke(41, 551, 21));
+  assert.equal(r.bend, 0);
   assert.equal(r.line, null);
-  assert.equal(r.stroke, null);
-  steps(r, 700);
+  assert.ok(r.beginStroke(286, 555, 11));
+  r.moveStroke(68, 555, 11);
+  r.endStroke(68, 555, 11);
+  steps(r, 90);
   assert.equal(r.bounces, 2);
-  assert.equal(r.phase, 'over');
+  assert.equal(r.line, null);
+});
+test('A short deliberate drag retains its endpoints; a stationary tap still receives its shortcut', () => {
+  const r = quiet();
+  r.quick();
+  steps(r, 100);
+  r.beginStroke(170, 545, 1);
+  r.moveStroke(190, 545, 1);
+  r.endStroke(190, 545, 1);
+  assert.deepEqual([r.line.x1, r.line.x2], [170, 190]);
+  r.beginStroke(180, 555, 2);
+  r.endStroke(180, 555, 2);
+  assert.deepEqual([r.line.x1, r.line.x2], [112, 248]);
+});
+test('A late release bends only at contact and never translates the entire line', () => {
+  const r = quiet();
+  r.quick();
+  steps(r, 319);
+  assert.ok(r.vy < 0 && r.bounces === 1);
+  const sy = r.toScreen(r.y) - 15;
+  r.beginStroke(72, sy, 1);
+  r.moveStroke(280, sy, 1);
+  const y = r.y;
+  r.endStroke(280, sy, 1);
+  assert.equal(r.y, y);
+  assert.ok(r.bend > 0);
+  assert.deepEqual([r.spent.x1, r.spent.x2], [72, 280]);
+  assert.ok(Math.abs(r.toScreen(r.spent.y1) - sy) < 0.001);
+  assert.ok(Math.abs(r.toScreen(r.spent.y2) - sy) < 0.001);
+  steps(r, 60);
+  assert.equal(r.bounces, 2);
 });
 test('Draft cancellation, a second pointer and resizing do not corrupt the last valid line', () => {
   const r = quiet(780);
@@ -499,5 +580,71 @@ test('Every deployed offline cache entry matches the shipped game bytes', async 
   for (const [name, integrity] of Object.entries(files)) {
     const bytes = await readFile(new URL(name, directory));
     assert.equal(integrity, 'sha256-' + createHash('sha256').update(bytes).digest('base64'), name);
+  }
+});
+
+test('Desktop mouse-up leaves both endpoints at their drawn coordinates through the downswing', () => {
+  for (const h of [540, 576, 620, 780, 808])
+    for (const [ax, ay, bx, by] of [
+      [76, 0.83, 284, 0.83],
+      [281, 0.82, 71, 0.72],
+      [116, 0.53, 230, 0.88],
+      [66, 0.69, 294, 0.69],
+    ]) {
+      const r = quiet(h);
+      r.quick();
+      steps(r, 188);
+      r.beginStroke(ax, ay * h, 21);
+      r.moveStroke(bx, by * h, 21);
+      assert.ok(r.endStroke(bx, by * h, 21));
+      const line = r.line;
+      const sy = ax < bx ? [ay * h, by * h] : [by * h, ay * h];
+      const check = () => {
+        assert.ok(Math.abs(r.toScreen(line.y1) - sy[0]) < 1e-6, 'left anchor moved');
+        assert.ok(Math.abs(r.toScreen(line.y2) - sy[1]) < 1e-6, 'right anchor moved');
+      };
+      for (let i = 0; i < 300 && r.line; i++) {
+        check();
+        r.step(STEP);
+      }
+      assert.equal(r.spent, line, 'the actual released line must be hit');
+      check();
+      assert.ok(Math.abs(r.toScreen(r.y) - h * (ay + ((by - ay) * (r.x - ax)) / (bx - ax))) < 1e-6);
+      steps(r, 60);
+      assert.equal(r.bounces, 2);
+    }
+});
+test('An off-centre line remains visible through a practice-floor miss until replaced', () => {
+  const r = quiet(576);
+  r.quick();
+  steps(r, 236);
+  r.place(15, 385, 126, 444);
+  const missed = r.line;
+  const start = r.camera;
+  for (let i = 0; i < 590; i++) {
+    r.step(STEP);
+    assert.equal(r.line, missed);
+    assert.ok(Math.abs(r.toScreen(missed.y1) - 385) < 1e-6);
+    assert.ok(Math.abs(r.toScreen(missed.y2) - 444) < 1e-6);
+  }
+  assert.equal(r.bounces, 1);
+  assert.ok(r.groundBounces > 1 && start - r.camera > 300);
+  r.place(95, 405, 265, 405);
+  assert.notEqual(r.line, missed);
+  steps(r, 270);
+  assert.equal(r.bounces, 2);
+});
+test('A steep released line retains its angle and a resize scales the two rows independently', () => {
+  const r = quiet(576);
+  r.quick();
+  steps(r, 107);
+  r.place(232, 485, 130, 307);
+  const s = r.line;
+  for (const next of [808, 640, 900, 576]) {
+    r.resize(next);
+    steps(r, 5);
+    assert.ok(Math.abs(r.toScreen(s.y1) - (307 * next) / 576) < 0.001);
+    assert.ok(Math.abs(r.toScreen(s.y2) - (485 * next) / 576) < 0.001);
+    assert.deepEqual([s.x1, s.x2], [130, 232]);
   }
 });

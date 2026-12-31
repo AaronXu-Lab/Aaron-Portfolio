@@ -131,7 +131,7 @@ function step(dt) {
   run.steering =
     left || right
       ? Number(right) - Number(left)
-      : run.stroke && !run.stroke.caught
+      : run.stroke
         ? clamp((run.stroke.x - 180) / 125, -1, 1)
         : 0;
   run.step(dt);
@@ -591,7 +591,7 @@ function useJuice() {
 cup.addEventListener('click', (e) => {
   if (e.detail === 0) useJuice();
 });
-window.addEventListener('pointermove', (e) => {
+function trackStroke(e) {
   if (!run?.playing || sheet || (run.stroke?.id !== e.pointerId && cupPointer?.id !== e.pointerId))
     return;
   const { x, y } = pointer(e);
@@ -601,7 +601,8 @@ window.addEventListener('pointermove', (e) => {
     cupPointer = null;
   }
   run.moveStroke(x, y, e.pointerId);
-});
+}
+window.addEventListener('pointermove', trackStroke);
 window.addEventListener('pointerup', (e) => {
   if (!run?.playing || sheet) return;
   if (cupPointer?.id === e.pointerId) {
@@ -616,11 +617,12 @@ window.addEventListener('pointerup', (e) => {
   const { x, y } = pointer(e);
   run.endStroke(x, y, e.pointerId);
 });
-for (const event of ['pointercancel', 'lostpointercapture'])
-  window.addEventListener(event, (e) => {
-    if (cupPointer?.id === e.pointerId) cupPointer = null;
-    run?.cancelStroke(e.pointerId);
-  });
+// The window still receives moves and up after a capture transfer. Only a
+// real cancel, blur or explicit pause should discard an unfinished stroke.
+window.addEventListener('pointercancel', (e) => {
+  if (cupPointer?.id === e.pointerId) cupPointer = null;
+  run?.cancelStroke(e.pointerId);
+});
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 window.addEventListener('keydown', (e) => {
   if (e.altKey || e.metaKey || e.ctrlKey || scene === 'loading') return;
