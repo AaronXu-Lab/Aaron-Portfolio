@@ -16,6 +16,7 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="stylesheet" href="./style.css" />
     <link rel="preload" as="image" href="./assets/menu.webp" />
+    <link rel="preload" as="image" href="./assets/menus.webp" />
     <link rel="preload" as="image" href="./assets/title.webp" />
   </head>
   <body>
@@ -38,21 +39,16 @@
           <img src="./assets/title.webp" alt="悟空蹦蹦蹦" draggable="false" />
         </h1>
         <i class="shine" aria-hidden="true"></i>
-        <button class="board" id="start" aria-label="开始游戏">
-          <img src="./assets/start.webp" alt="开始" draggable="false" />
-        </button>
+        <div id="tree-sign" aria-hidden="true"></div>
+        <button id="start" class="board" aria-label="开始游戏" title="开始游戏"></button>
+        <button id="shop" class="shop-board" aria-label="升级商店" title="商城"></button>
         <div class="bottom-controls">
-          <button class="round" id="shop" title="升级商店" aria-label="升级商店">
-            <svg aria-hidden="true"><use href="./assets/icons.svg#shop" /></svg>
-          </button>
-          <button class="round records" id="best" aria-label="我的纪录" title="我的纪录">
-            <svg aria-hidden="true"><use href="./assets/icons.svg#prize" /></svg
-            ><span id="best-value" hidden></span><span id="unread" aria-hidden="true" hidden></span>
-          </button>
-          <button class="round" id="how" aria-label="怎么玩" title="怎么玩">
-            <svg aria-hidden="true"><use href="./assets/icons.svg#help" /></svg>
-          </button>
+          <button id="settings" aria-label="设置" title="设置"></button>
+          <button id="best" aria-label="排行榜和我的纪录" title="排行榜和我的纪录"></button>
+          <button id="achievements" aria-label="我的成就" title="我的成就"></button>
         </div>
+        <span id="copyright" aria-label="© 2011 Com2uS Corp. V.1.1.2"></span>
+        <button id="how" aria-label="怎么玩" title="怎么玩">怎么玩</button>
       </section>
       <button
         id="cup"

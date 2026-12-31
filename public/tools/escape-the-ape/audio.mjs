@@ -28,10 +28,17 @@ const sounds = {
   27: 'menu_back',
   28: 'menu_move',
   29: 'newrecord',
+  31: 'store_exp',
   32: 'dead_ending',
   33: 'gameover_kingkong_laugh',
   34: 'gameover_whoosh',
   35: 'gameover_stamp_newrecord',
+  36: 'intro_map',
+  37: 'intro_footstep',
+  38: 'intro_pencil',
+  39: 'intro_diamond1',
+  40: 'intro_diamond2',
+  41: 'intro_kingkong_surprised',
 };
 const variation = { 8: 3, 13: 2, 15: 3, 17: 2, 18: 2, 19: 3, 32: 3 };
 const paths = new Set();

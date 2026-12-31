@@ -7,21 +7,18 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import {
-  Run,
-  FixedClock,
-  STEP,
-  lines,
-  equip,
-  cleanSave,
-  upgrade,
-  barAt,
-} from '../public/tools/escape-the-ape/engine.mjs';
+import { Run, FixedClock, STEP, lines, equip, cleanSave, upgrade, barAt } from '../public/tools/escape-the-ape/engine.mjs';
 import { Machine, DT, SCALE } from '../public/tools/escape-the-ape/runtime.mjs';
 import { rects, gfx } from '../public/tools/escape-the-ape/parts.mjs';
 import { frames } from '../public/tools/escape-the-ape/sprites.mjs';
 import { costs, milestones } from '../public/tools/escape-the-ape/progress.mjs';
 import { Tilt, tiltSample } from '../public/tools/escape-the-ape/tilt.mjs';
+
+import { buy, offer, landing, shopCount, unseen } from '../public/tools/escape-the-ape/menu-model.mjs';
+import { menuArt } from '../public/tools/escape-the-ape/menu-art.mjs';
+import { gameLanguage, cycleLanguage, productText, medalText } from '../public/tools/escape-the-ape/language.mjs';
+import { sprites, sequence, cues } from '../public/tools/escape-the-ape/story-frames.mjs';
+import { STORY_TICKS } from '../public/tools/escape-the-ape/story.mjs';
 
 const root = new URL('../public/tools/escape-the-ape/', import.meta.url);
 const bytes = (f) => readFileSync(new URL(f, root));
@@ -922,6 +919,7 @@ test('Every sprite rectangle stays within the actual packed texture dimensions',
   for (const [name, table] of [
     ['actors', rects],
     ['sprites', frames],
+    ['menus', menuArt],
   ]) {
     const buf = bytes('assets/' + name + '.webp');
     const type = buf.toString('ascii', 12, 16);
@@ -963,4 +961,145 @@ test('Every file in the installable release is present and has a matching integr
     );
     assert.ok(!/\.(apk|idsig|jks|so|keystore|o|log|elf|zip|env)$/i.test(name));
   }
+});
+
+test('Carousel settles on the same card as the Android input handler across 19,185 releases', () => {
+  const releases = [];
+  for (const ms of [80, 149, 150, 151, 300]) {
+    for (let page = 0; page < 3; page++) {
+      for (let dx = -639; dx <= 639; dx++)
+        releases.push([ms, page, dx, landing(page, dx / 640, ms)]);
+    }
+  }
+  assert.equal(releases.length, 19185);
+  assert.equal(
+    digest(releases),
+    '1d37916d1b2abbe39da00958a92650163b5066db90204ebf7520c44988d45e4b',
+  );
+  assert.equal(landing(1, 260 / 640, 150), 0);
+  assert.equal(landing(1, -260 / 640, 150), 1);
+  assert.equal(landing(1, -31 / 640, 149), 2);
+  assert.equal(landing(1, -31 / 640, 150), 1);
+});
+
+test('The red counter matches the original shop for every level and price boundary', () => {
+  const rows = [];
+  for (let jump = 0; jump <= 7; jump++)
+    for (let drink = 0; drink <= 6; drink++)
+      for (let jewel = 0; jewel <= 7; jewel++) {
+        const levels = [jump, drink, jewel];
+        const values = new Set([0, 9999999]);
+        costs.forEach((steps, i) => {
+          if (levels[i] < steps.length)
+            for (const d of [-1, 0, 1]) values.add(steps[levels[i]] + d);
+        });
+        for (const gems of [...values].sort((a, b) => a - b))
+          rows.push([...levels, gems, shopCount({ levels, gems })]);
+      }
+  assert.equal(rows.length, 4376);
+  assert.equal(digest(rows), '1263554e89a72b69153ecd4e14779b15ff6fe31315c70660bcce7d9258f9191b');
+});
+
+test('Each displayed upgrade buys exactly one level, even at the exact price', () => {
+  const expected = [
+    [106, 112, 118, 124, 130, 136, 142],
+    [115, 130, 1, 145, 160, 2],
+    [14, 20, 26, 32, 38, 44, 50],
+  ];
+  const d = cleanSave();
+  const awards = [];
+  let n = 0;
+  for (let i = 0; i < 3; i++) {
+    for (const [level, price] of costs[i].entries()) {
+      const item = offer(d, i);
+      assert.equal(item.level, level);
+      assert.equal(item.price, price);
+      assert.ok(menuArt[item.picture]);
+      const effect = expected[i][level];
+      assert.ok(item.description.includes(effect < 3 ? '+' + effect : effect + '%'));
+      d.gems = price - 1;
+      assert.equal(buy(d, item).status, 'short');
+      assert.equal(d.levels[i], level);
+      assert.equal(d.gems, price - 1);
+      d.gems = price;
+      const { status, awards: granted } = buy(d, item);
+      assert.equal(status, 'bought');
+      assert.equal(d.levels[i], level + 1);
+      assert.equal(
+        d.gems,
+        granted.reduce((v, m) => v + m.reward, 0),
+      );
+      awards.push(...granted.map((a) => a.id));
+      const saved = JSON.stringify(d);
+      assert.equal(buy(d, item).status, 'changed');
+      assert.equal(JSON.stringify(d), saved);
+      n++;
+    }
+    const top = offer(d, i);
+    assert.equal(top.price, null);
+    assert.equal(top.available, false);
+    assert.equal(top.description, '升级完成！');
+    assert.ok(menuArt[top.picture]);
+    assert.equal(buy(d, top).status, 'changed');
+  }
+  assert.equal(n, 20);
+  assert.deepEqual(awards, [28, 29, 30, 31]);
+  assert.deepEqual(unseen(d), awards);
+  d.seen = [28, 29];
+  assert.deepEqual(unseen(cleanSave(d)), [30, 31]);
+});
+
+test('The original language cycle includes every offline item and medal', () => {
+  const codes = [];
+  for (let n = 0; n < 7; n++) {
+    codes.push(gameLanguage().code);
+    for (const m of milestones) {
+      const text = medalText(m);
+      assert.equal(m.id, text.id);
+      assert.equal(m.reward, text.reward);
+      assert.ok(text.title && text.description);
+      assert.ok(menuArt['badge' + (m.id + 1)]);
+    }
+    for (const [i, steps] of costs.entries()) {
+      for (let value = 0; value <= steps.length; value++) {
+        const save = cleanSave({ levels: [value, value, value] });
+        const item = offer(save, i);
+        const text = productText(item);
+        assert.ok(text.description && text.title);
+        assert.doesNotMatch(text.title + ' ' + text.description, /[<>^]|%d|%%/);
+        assert.equal(text.price, item.price);
+      }
+    }
+    cycleLanguage();
+  }
+  assert.deepEqual(codes, ['zh-Hans', 'ko', 'en', 'fr', 'de', 'ja', 'zh-Hant']);
+  assert.equal(gameLanguage().code, 'zh-Hans');
+});
+
+test('The opening reuses 18 original sprites, all in bounds, and six short effect files', () => {
+  assert.equal(STORY_TICKS, 622);
+  assert.equal(sprites.length, 18);
+  assert.equal(sequence.length, 119);
+  const used = new Set();
+  const sheet = bytes('assets/story.webp');
+  assert.equal(sheet.toString('ascii', 12, 16), 'VP8L');
+  const header = sheet.readUInt32LE(21);
+  const width = (header & 16383) + 1,
+    height = ((header >>> 14) & 16383) + 1;
+  let previous = -1;
+  for (const [tick, draws] of sequence) {
+    assert.ok(tick > previous && tick < STORY_TICKS);
+    previous = tick;
+    for (const [id, , , w, h, opacity = 255] of draws) {
+      assert.ok(opacity >= 0 && opacity <= 255);
+      if (id === -1) continue;
+      const [x, y] = sprites[id];
+      assert.ok(w > 0 && h > 0 && x >= 0 && y >= 0 && x + w / 2 <= width && y + h / 2 <= height);
+      used.add(id);
+    }
+  }
+  assert.equal(used.size, sprites.length);
+  assert.deepEqual([...new Set(cues.map((q) => q[1]))], [36, 37, 38, 39, 40, 41]);
+  for (const name of ['map', 'footstep', 'pencil', 'diamond1', 'diamond2', 'kingkong_surprised'])
+    assert.ok(bytes('assets/sfx/intro_' + name + '.mp3').length > 400);
 });
