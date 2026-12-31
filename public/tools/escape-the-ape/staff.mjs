@@ -1,0 +1,20 @@
+// Original game credits, excluding external links.
+export const staff = [
+  'Produce / Game Design\nWonjae Jo',
+  'Program\nSejong Lee',
+  'Art\nEunjin Choi',
+  'Program Assistant\nMingyu Kim\nYuri Lee\nSooHyung Han',
+  'Art Assistant\nMiae Kim',
+  'Level Design\nJiyoon Kim',
+  'Sound Director\nYoon ah Jeong\nJinsung Kim\nHyungjun Cho',
+  'Localization\nSujin Choi     Marine Caillault\nSara Hashemi     Sujung Kim\nChunhwa Kim     Jail Kim',
+  'QA\nHyunhwa Kim\nRocky Hong     Seongkyun Park\nShatiel     Seokeun Hong\nYuncheol Kang     Joohwan Ahn',
+  'Marketing\nDongseok Jang\nShinyoung Lee     Sodam Kim\nThomas Jeon     Sunghoon Kim\nDongkyu Han     Sangtak Lee',
+  'Channel Marketing\nSunju Lee     Hayley Yeon\nHanbyuree Lee     Woohong Lee\nYouyoung Kim',
+  'Submission\nHyungkeun Oh',
+  'PR\nHeewon Kang\nSungjin Park     Kyungok Cho',
+  'Platform & Engine Research\nSeongjun Kim     Sunglyong Kim\nHyeongrok Hwang     Haebom Lee\nChulwon Kim     Younsung Nam',
+  'Module Integration\nKwangsim Yook\nJeongho Nam     Inhong Kim\nYoungchul An     Yooseok Yoon',
+  'Hub\nBokyung June Lee\nAlex Jeong     Arkeo\nChanghoon Lee     Darum kim\nJihoon Cho     Chulwoong Kim\nChaser     Minjae Kim\nByeonggil Kim     develo',
+  'Special Thanks to\nJiyoung Park\nYoungil Lee     Minkyu Kim\nSeok Lee     Hyungju Lee\nJoon Lee     Miji Kim\nMichell Kim     Lydia Heitman\nDuckin Jang     Gyuri Lee\nSeungjae Lee     Sukhee Ju',
+];

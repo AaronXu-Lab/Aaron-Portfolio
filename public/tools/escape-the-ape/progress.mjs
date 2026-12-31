@@ -1,18 +1,56 @@
-// Offline achievements and local upgrade costs in the supplied game.
+// Offline prices, level descriptions and goals from the supplied Android build.
 export const costs = [
   [500, 1000, 1800, 3000, 5500, 9000, 15000],
   [400, 800, 1600, 3000, 5000, 13000],
   [200, 600, 1200, 2200, 3800, 6200, 11000],
 ];
+export const items = [
+  {
+    title: '蹦床',
+    description: [
+      '来试试升级后的蹦床吧。\n跳跃威力提升106%！',
+      '来试试升级后的蹦床吧。\n跳跃威力提升112%！',
+      '来试试升级后的蹦床吧。\n跳跃威力提升118%！',
+      '来试试升级后的蹦床吧。\n跳跃威力提升124%！',
+      '来试试升级后的蹦床吧。\n跳跃威力提升130%！',
+      '来试试升级后的蹦床吧。\n跳跃威力提升136%！',
+      '来试试升级后的蹦床吧。\n跳跃威力提升142%！',
+    ],
+  },
+  {
+    title: '能量饮料',
+    description: [
+      '酸酸的柠檬汁混合甜甜的香蕉汁，\n能量饮料的威力提高到115%！',
+      '酸酸的柠檬汁混合甜甜的香蕉汁，\n能量饮料的威力提高到130%！',
+      '想要跳得更高就做好充分的准备吧。\n额外的能量饮料+1',
+      '酸甜的橙汁混合甜甜的香蕉汁，\n能量饮料的威力提高到145%！',
+      '酸甜的橙汁混合甜甜的香蕉汁，\n能量饮料的威力提高到160%！',
+      '想要跳得更高就做好充分的准备吧。\n额外的能量饮料+2',
+    ],
+  },
+  {
+    title: '迈达斯之手',
+    description: [
+      '获得高级宝石的几率上升+14%',
+      '获得高级宝石的几率上升+20%',
+      '获得高级宝石的几率上升+26%',
+      '获得高级宝石的几率上升+32%',
+      '获得高级宝石的几率上升+38%',
+      '获得高级宝石的几率上升+44%',
+      '获得高级宝石的几率上升+50%',
+    ],
+  },
+];
 export const milestones = [
   {
     id: 0,
-    title: '学会蹦跳',
+    title: '学会蹦跶',
     goal: 30,
     unit: '米',
     action: '弹跳到',
     reward: 10,
     track: 0,
+    description: '蹦跶到30m高度',
   },
   {
     id: 1,
@@ -22,6 +60,7 @@ export const milestones = [
     action: '弹跳到',
     reward: 20,
     track: 0,
+    description: '蹦跶到200m高度',
   },
   {
     id: 2,
@@ -31,6 +70,7 @@ export const milestones = [
     action: '弹跳到',
     reward: 30,
     track: 0,
+    description: '蹦跶到500m高度',
   },
   {
     id: 3,
@@ -40,6 +80,7 @@ export const milestones = [
     action: '弹跳到',
     reward: 40,
     track: 0,
+    description: '蹦跶到1,039m高度',
   },
   {
     id: 4,
@@ -49,6 +90,7 @@ export const milestones = [
     action: '弹跳到',
     reward: 50,
     track: 0,
+    description: '蹦跶到2,280m高度',
   },
   {
     id: 5,
@@ -58,6 +100,7 @@ export const milestones = [
     action: '弹跳到',
     reward: 60,
     track: 0,
+    description: '蹦跶到3,400m高度',
   },
   {
     id: 6,
@@ -67,6 +110,7 @@ export const milestones = [
     action: '弹跳到',
     reward: 70,
     track: 0,
+    description: '蹦跶到4,807m高度',
   },
   {
     id: 7,
@@ -76,6 +120,7 @@ export const milestones = [
     action: '弹跳到',
     reward: 80,
     track: 0,
+    description: '蹦跶到6,959m高度',
   },
   {
     id: 8,
@@ -85,6 +130,7 @@ export const milestones = [
     action: '弹跳到',
     reward: 90,
     track: 0,
+    description: '蹦跶到8,848m高度',
   },
   {
     id: 9,
@@ -94,6 +140,7 @@ export const milestones = [
     action: '弹跳到',
     reward: 200,
     track: 0,
+    description: '蹦跶到12,000m高度',
   },
   {
     id: 10,
@@ -103,6 +150,7 @@ export const milestones = [
     action: '累计完美蹦跳',
     reward: 10,
     track: 1,
+    description: '累计达到10次完美蹦跶',
   },
   {
     id: 11,
@@ -112,6 +160,7 @@ export const milestones = [
     action: '累计完美蹦跳',
     reward: 20,
     track: 1,
+    description: '累计达到100次完美蹦跶',
   },
   {
     id: 12,
@@ -121,6 +170,7 @@ export const milestones = [
     action: '累计完美蹦跳',
     reward: 30,
     track: 1,
+    description: '累计达到500次完美蹦跶',
   },
   {
     id: 13,
@@ -130,6 +180,7 @@ export const milestones = [
     action: '累计完美蹦跳',
     reward: 40,
     track: 1,
+    description: '达到2000次完美蹦跶',
   },
   {
     id: 14,
@@ -139,6 +190,7 @@ export const milestones = [
     action: '累计完美蹦跳',
     reward: 100,
     track: 1,
+    description: '累计达到5000次完美蹦跶',
   },
   {
     id: 15,
@@ -148,6 +200,7 @@ export const milestones = [
     action: '累计连续蹦跳',
     reward: 10,
     track: 2,
+    description: '连续蹦跶1次',
   },
   {
     id: 16,
@@ -157,6 +210,7 @@ export const milestones = [
     action: '累计连续蹦跳',
     reward: 30,
     track: 2,
+    description: '连续蹦跶50次',
   },
   {
     id: 17,
@@ -166,15 +220,17 @@ export const milestones = [
     action: '累计连续蹦跳',
     reward: 60,
     track: 2,
+    description: '连续蹦跶100次',
   },
   {
     id: 18,
-    title: '蹦跳机器',
+    title: '蹦跶机器',
     goal: 200,
     unit: '次',
     action: '累计连续蹦跳',
     reward: 100,
     track: 2,
+    description: '连续蹦跶200次',
   },
   {
     id: 19,
@@ -184,15 +240,17 @@ export const milestones = [
     action: '累计连续蹦跳',
     reward: 200,
     track: 2,
+    description: '连续蹦跶400次',
   },
   {
     id: 20,
-    title: '蹦跳大师',
+    title: '蹦跶大师',
     goal: 1000,
     unit: '次',
     action: '累计连续蹦跳',
     reward: 300,
     track: 2,
+    description: '连续蹦跶1000次',
   },
   {
     id: 21,
@@ -202,6 +260,7 @@ export const milestones = [
     action: '拾取气球',
     reward: 50,
     track: 3,
+    description: '获得300个气球',
   },
   {
     id: 22,
@@ -211,6 +270,7 @@ export const milestones = [
     action: '清除蜘蛛网',
     reward: 50,
     track: 4,
+    description: '消除蜘蛛网500次',
   },
   {
     id: 23,
@@ -220,6 +280,7 @@ export const milestones = [
     action: '撞断树枝',
     reward: 30,
     track: 5,
+    description: '撞断500根树枝',
   },
   {
     id: 24,
@@ -229,6 +290,7 @@ export const milestones = [
     action: '取得神灯',
     reward: 30,
     track: 6,
+    description: '获得333个神灯',
   },
   {
     id: 28,
@@ -238,6 +300,7 @@ export const milestones = [
     action: '蹦床升级',
     track: 7,
     reward: 50,
+    description: '蹦床升到满级',
   },
   {
     id: 29,
@@ -247,6 +310,7 @@ export const milestones = [
     action: '能量饮料升级',
     track: 8,
     reward: 50,
+    description: '能量饮料升到满级',
   },
   {
     id: 30,
@@ -256,6 +320,7 @@ export const milestones = [
     action: '迈达斯之手升级',
     track: 9,
     reward: 50,
+    description: '迈达斯之手升到满级',
   },
   {
     id: 31,
@@ -265,5 +330,6 @@ export const milestones = [
     action: '满级装备',
     track: 10,
     reward: 300,
+    description: '完成所有的升级',
   },
 ];

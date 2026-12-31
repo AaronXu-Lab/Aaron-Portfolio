@@ -1,5 +1,7 @@
+import { medalText } from './language.mjs';
 import { W, SCALE, mix, clamp, prepare } from './runtime.mjs';
 import { rects } from './parts.mjs';
+import { menuArt } from './menu-art.mjs';
 import { frames } from './sprites.mjs';
 import { Strip } from './mesh.mjs';
 const sky = (i) => ['sky', 2 + (i % 3) * 342, 2 + Math.floor(i / 3) * 512, 336, 508];
@@ -15,7 +17,7 @@ export async function loadArt() {
   const art = {};
   await Promise.all([
     prepare(),
-    ...['actors', 'menu', 'sky', 'jump', 'jungle', 'sprites'].map(async (k) => {
+    ...['actors', 'menu', 'sky', 'jump', 'jungle', 'sprites', 'menus', 'story'].map(async (k) => {
       const img = new Image();
       img.src = new URL('./assets/' + k + '.webp', import.meta.url).href;
       await img.decode();
@@ -77,17 +79,12 @@ export class Painter {
     // Expand the sky on tall devices. Keep the
     // characters at the source aspect ratio on every screen.
     const img = this.art.menu;
-    const width = clamp(360 + (h - 560) * 0.24, 360, 406);
+    const width = W;
     const body = (width * 1238) / 1024;
-    const split = Math.max(153 + this.top * 0.58, h - body);
+    const split = Math.max(144 + this.top * 0.58, h - body);
     const x = (W - width) * 0.5;
     c.drawImage(img, 0, 0, 1024, 298, x, 0, width, split + 0.4);
     c.drawImage(img, 0, 298, 1024, 1238, x, split, width, body);
-    const fog = c.createLinearGradient(0, h - 94, 0, h);
-    fog.addColorStop(0, 'rgba(0,32,46,0)');
-    fog.addColorStop(1, 'rgba(0,30,38,.46)');
-    c.fillStyle = fog;
-    c.fillRect(0, h - 94, W, 94);
     this.canvas.parentElement.style.setProperty('--art-y', (split / h) * 100 + 'cqh');
   }
   layer(n) {
@@ -318,26 +315,25 @@ export class Painter {
     const c = this.ctx,
       age = run.time - item.from;
     const offset = clamp(Math.min(age, 2.5 - age) / 0.2, 0, 1);
-    const x = 50,
-      y = this.top + 63 - (1 - offset) * 22;
+    const top = this.top + 53 - (1 - offset) * 26;
     c.save();
     c.globalAlpha = offset;
-    c.fillStyle = '#fffbd5';
-    c.strokeStyle = '#855631';
-    c.lineWidth = 2;
-    c.beginPath();
-    c.roundRect(x, y, 260, 46, 11);
-    c.fill();
-    c.stroke();
+    c.translate(36, top);
+    c.scale(360 / 320, 360 / 320);
+    const draw = (name, x, y) =>
+      c.drawImage(this.art.menus, ...menuArt[name], x, y, menuArt[name][2], menuArt[name][3]);
+    draw('awardBg', 0, 0);
+    draw('badge' + (item.id + 1), 8, 4);
+    draw('check', 55, 2);
+    draw('prize', 83, 31);
     c.textBaseline = 'middle';
     c.textAlign = 'left';
-    c.font = '800 14px system-ui,sans-serif';
-    c.fillStyle = '#50311d';
-    c.fillText(item.title, x + 15, y + 23, 145);
-    c.textAlign = 'right';
-    c.fillStyle = '#396428';
-    c.fillText('+' + item.reward, x + 221, y + 23);
-    c.drawImage(this.art.sprites, ...frames.diamond, x + 225, y + 12, 26, 22);
+    c.font = '15px "Songti SC", SimSun, serif';
+    c.fillStyle = '#3b2716';
+    c.fillText(medalText(item).title, 83, 14, 169);
+    c.textAlign = 'center';
+    c.fillStyle = '#ffff88';
+    c.fillText(String(item.reward), 150, 42, 42);
     c.restore();
   }
   frame(run, alpha, style, wallet, drag, motion = true) {
@@ -409,12 +405,13 @@ export class Painter {
       c.restore();
     }
     if (run.phase === 'finish' || run.phase === 'over') {
-      const a = clamp((run.time - run.finishTime) * 6, 0, 1);
+      const elapsed = run.time - run.finishTime;
+      const shot = motion ? Math.floor(elapsed / 0.064) : 0;
+      const image = 'catch' + [0, 1, 2, 1][shot % 4];
       c.save();
-      c.globalAlpha = a;
-      c.fillStyle = '#090a04';
+      c.fillStyle = '#000';
       c.fillRect(0, 0, W, this.h);
-      c.drawImage(this.art.sprites, ...frames.smack, 0, (this.h - 540) / 2, 360, 540);
+      if (shot < 8) c.drawImage(this.art.menus, ...menuArt[image], 0, (this.h - 540) / 2, 360, 540);
       c.restore();
     }
   }

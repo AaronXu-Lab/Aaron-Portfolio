@@ -1,9 +1,9 @@
-import { Run, FixedClock, W, lines, cleanSave, equip, clamp, upgrade, barAt } from './engine.mjs';
+import { Run, FixedClock, W, lines, cleanSave, equip, clamp } from './engine.mjs';
 import { Painter, loadArt } from './renderer.mjs';
-import { costs, milestones } from './progress.mjs';
+import { createMenus } from './menus.mjs';
 import { Effects } from './audio.mjs';
 import { Tilt } from './tilt.mjs';
-import { frames } from './sprites.mjs';
+import { art } from './menu-view.mjs';
 
 const $ = (id) => document.getElementById(id);
 const cup = $('cup');
@@ -74,15 +74,26 @@ function cupState() {
   const hide = sheet || scene !== 'playing' || !run?.cupReady;
   if (cup.hidden !== !!hide) cup.hidden = !!hide;
 }
-function badgeCount() {
-  const unread = save.earned.filter((id) => !save.seen.includes(id)).length;
-  const badge = $('unread');
-  badge.hidden = unread === 0;
-  badge.textContent = String(unread);
-  $('best').setAttribute('aria-label', unread ? '我的纪录，' + unread + ' 项新成就' : '我的纪录');
-}
+const menus = createMenus({
+  getRun: () => run,
+  storyArt: () => painter.art.story,
+  getSave: () => save,
+  getSheet: () => sheet,
+  persistent: () => persistent,
+  updateSave,
+  announce,
+  sound,
+  modal,
+  home,
+  start,
+  resume,
+  help,
+  colors,
+  toggleSound,
+  controls,
+});
 function controls() {
-  badgeCount();
+  menus.updateCounts();
   cupState();
   $('install').hidden = scene !== 'menu' || installed();
   $('expand').hidden = !canExpand();
@@ -181,11 +192,14 @@ function change(value) {
   controls();
 }
 function dismiss() {
+  menus.reset();
   sheet = '';
+  delete sheets.dataset.screen;
   sheets.hidden = true;
   cupState();
   for (const el of [$('menu'), $('controls'), canvas, cup]) el.inert = false;
   $('actions').replaceChildren();
+  $('body').replaceChildren();
 }
 function home() {
   freeze();
@@ -283,7 +297,7 @@ function gameEvent(type, d) {
       cupState();
       break;
     case 'results':
-      result();
+      menus.results();
       break;
   }
 }
@@ -298,7 +312,14 @@ function action(symbol, label, handler, style = 'round') {
   $('actions').append(b);
   return b;
 }
-function modal(name, title, html, closable = true) {
+function modal(name, title, html, closable = true, native = false) {
+  if (native) sheets.dataset.screen = name;
+  else delete sheets.dataset.screen;
+  const close = $('close');
+  close.inert = false;
+  close.className = native ? 'back-button' : 'round close';
+  close.setAttribute('aria-label', native ? '返回' : '关闭');
+  close.innerHTML = native ? art('back') : icon('close');
   if (!sheet) returnFocus = document.activeElement;
   sheet = name;
   freeze();
@@ -313,7 +334,7 @@ function modal(name, title, html, closable = true) {
   panel.focus({ preventScroll: true });
 }
 function closeModal() {
-  if (!sheet || sheet === 'results') return;
+  if (!sheet || sheet === 'results' || menus.back()) return;
   if (sheet === 'pause') {
     resume();
     return;
@@ -337,75 +358,7 @@ function pause() {
   if (!run?.playing || sheet) return;
   sound.stop();
   keepScore();
-  modal(
-    'pause',
-    '暂停',
-    '<p>本次高度</p><div class="result">' +
-      number(run.score) +
-      ' m</div>' +
-      '<div class="summary">最佳 ' +
-      number(save.best) +
-      ' m　' +
-      gem +
-      number(save.gems) +
-      '</div>',
-    false,
-  );
-  modeSwitch();
-  action('home', '返回主菜单', home);
-  action('retry', '重新开始', start);
-  action('start', '继续游戏', resume, 'round resume');
-}
-function result() {
-  if (!run) return;
-  const record = run.score > run.best;
-  if (record) sound.cue(35);
-  modal(
-    'results',
-    record ? '新纪录！' : '本次得分',
-    '<div class="result">' +
-      number(run.score) +
-      ' m</div>' +
-      '<div class="summary">最佳 ' +
-      number(save.best) +
-      ' m　' +
-      gem +
-      ' +' +
-      run.gems +
-      '</div>' +
-      '<p>连续命中 ' +
-      run.maxChain +
-      ' 次 · 香蕉 ' +
-      run.bananas +
-      ' 根</p>' +
-      '<small>' +
-      (run.bounces < 2
-        ? '提前在悟空脚下划出下一条弹线。'
-        : run.maxChain < 3
-          ? '连续三次落在弹线中央，触发超级跳。'
-          : '香蕉杯蓄满后，点一下就能冲刺。') +
-      '</small>',
-    false,
-  );
-  const photo = document.createElement('canvas');
-  photo.width = 720;
-  photo.height = 302;
-  photo.className = 'finish-photo';
-  photo.setAttribute('aria-hidden', 'true');
-  const ctx = photo.getContext('2d');
-  const area = (name, x, y, w, h, a) => {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(a);
-    ctx.drawImage(painter.art.sprites, ...frames[name], -w / 2, -h / 2, w, h);
-    ctx.restore();
-  };
-  area('end', 360, 156, 386, 305, -0.065);
-  if (record) area('newStamp', 526, 219, 136, 136, 0.15);
-  $('body').prepend(photo);
-  action('home', '返回主菜单', home);
-  action('retry', '再来一次', start, 'primary');
-  announce('本次 ' + run.score + ' 米，最佳 ' + save.best + ' 米。');
+  menus.pause();
 }
 function modeSwitch() {
   const group = document.createElement('div');
@@ -467,142 +420,8 @@ function help() {
       '<small>空格放线，方向键控制倾斜。B 喝饮料，P 暂停，M 切换声音。</small></div>',
   );
   modeSwitch();
-  action('start', '开始游戏', start, 'primary');
-}
-function scores() {
-  modal(
-    'scores',
-    '我的纪录',
-    '<p>最高纪录</p><div class="result">' +
-      number(save.best) +
-      ' m</div><ul>' +
-      '<li>最长连跳 <b>' +
-      number(save.combo) +
-      ' 次</b></li><li>完成挑战 <b>' +
-      number(save.runs) +
-      ' 局</b></li>' +
-      '<li>钻石 <b>' +
-      gem +
-      ' ' +
-      number(save.gems) +
-      '</b></li></ul><small>' +
-      (persistent ? '纪录保存在当前浏览器。' : '浏览器未开放存储，纪录只在本次游玩中保留。') +
-      '</small>',
-  );
-  const next = document.createElement('button');
-  next.className = 'profile-link';
-  next.textContent = '我的成就　' + save.earned.length + ' / ' + milestones.length;
-  next.onclick = achievements;
-  $('body').append(next);
-  action('start', '开始游戏', start, 'primary');
-}
-function achievements(mark = true) {
-  modal(
-    'achievements',
-    '我的成就',
-    '<p>已完成 ' + save.earned.length + ' / ' + milestones.length + '</p><ul class="badges"></ul>',
-  );
-  const ul = $('body').querySelector('.badges');
-  for (const m of milestones) {
-    const done = save.earned.includes(m.id),
-      n = Math.min(m.goal, barAt(save, m.track));
-    const li = document.createElement('li');
-    li.className = done ? 'done' : '';
-    li.innerHTML =
-      '<div><b>' +
-      m.title +
-      '</b><small>' +
-      m.action +
-      ' ' +
-      number(m.goal) +
-      m.unit +
-      '</small><progress max="' +
-      m.goal +
-      '" value="' +
-      (done ? m.goal : n) +
-      '"></progress></div><span>' +
-      (done ? '已达成' : gem + ' ' + m.reward) +
-      '</span>';
-    ul.appendChild(li);
-  }
-  if (mark && save.earned.some((id) => !save.seen.includes(id)))
-    updateSave((cur) => {
-      cur.seen = cur.earned.slice();
-    });
-  badgeCount();
-  action(null, '回到纪录', scores, 'primary');
-}
-function shop() {
-  modal(
-    'shop',
-    '能力升级',
-    '<div>我的钻石　' +
-      gem +
-      '<b>' +
-      number(save.gems) +
-      '</b></div><ul class="shop-list upgrades"></ul>',
-  );
-  const ul = $('body').querySelector('ul');
-  const products = [
-    ['蹦床', '提升弹跳能力'],
-    ['能量饮料', '增强冲刺能力'],
-    ['迈达斯之手', '提高高级宝石出现机会'],
-  ];
-  for (const [i, [name, description]] of products.entries()) {
-    const current = save.levels[i],
-      price = costs[i][current];
-    const item = document.createElement('li');
-    item.innerHTML =
-      '<div><b>' +
-      name +
-      '</b><span class="lv">Lv.' +
-      (current + 1) +
-      '</span><small>' +
-      description +
-      '</small></div>';
-    const b = document.createElement('button');
-    b.innerHTML = price ? gem + number(price) : '已满级';
-    b.disabled = !price || save.gems < price;
-    b.type = 'button';
-    b.setAttribute(
-      'aria-label',
-      name + '，' + (price ? '花费 ' + price + ' 颗钻石升级' : '已满级'),
-    );
-    b.onclick = () => {
-      let advanced = false;
-      const bonuses = updateSave((cur) => {
-        if (cur.levels[i] !== current || cur.gems < price) return [];
-        advanced = true;
-        return upgrade(cur, i);
-      });
-      if (advanced) sound.play('gem');
-      shop();
-      if (advanced) {
-        const message =
-          name +
-          '已升至 ' +
-          (current + 2) +
-          ' 级' +
-          (bonuses.length
-            ? '，成就奖励 ' + bonuses.reduce((sum, badge) => sum + badge.reward, 0) + ' 颗钻石'
-            : '');
-        $('body').querySelector('.buy-note').textContent = message;
-        announce(message);
-      }
-    };
-    item.append(b);
-    ul.append(item);
-  }
-  const hint = document.createElement('small');
-  hint.className = 'buy-note';
-  hint.textContent = '用游戏里收集的钻石升级。';
-  $('body').append(hint);
-  const other = document.createElement('button');
-  other.className = 'profile-link';
-  other.textContent = '弹线配色';
-  other.onclick = colors;
-  $('body').append(other);
-  action('start', '开始游戏', start, 'primary');
+  if (run?.playing) action('start', '返回暂停', closeModal, 'primary');
+  else action('start', '开始游戏', start, 'primary');
 }
 function colors() {
   modal(
@@ -651,8 +470,8 @@ function colors() {
   action('start', '开始游戏', start, 'primary');
   const other = document.createElement('button');
   other.className = 'profile-link';
-  other.textContent = '能力升级';
-  other.onclick = shop;
+  other.textContent = '返回设置';
+  other.onclick = closeModal;
   $('body').append(other);
 }
 function toggleSound() {
@@ -712,8 +531,10 @@ for (const [id, handler] of Object.entries({
   start,
   pause,
   how: help,
-  best: scores,
-  shop,
+  best: menus.openRank,
+  achievements: menus.achievements,
+  settings: menus.settings,
+  shop: menus.openShop,
   sound: toggleSound,
   expand,
   install,
@@ -812,6 +633,10 @@ window.addEventListener('keydown', (e) => {
     if (k === 'ArrowLeft') left = true;
     if (k === 'ArrowRight') right = true;
   }
+  if (sheet && menus.key(k)) {
+    e.preventDefault();
+    return;
+  }
   if (e.repeat) {
     if (k === 'Space' && !sheet) e.preventDefault();
     return;
@@ -833,7 +658,9 @@ window.addEventListener('keydown', (e) => {
       else closeModal();
     }
     if (k === 'Tab') {
-      const choices = Array.from(panel.querySelectorAll('button:not([hidden]):not(:disabled)'));
+      const choices = Array.from(
+        panel.querySelectorAll('button:not([hidden]):not(:disabled), [tabindex="0"]'),
+      ).filter((b) => !b.closest('[inert],[hidden]'));
       if (choices.length) {
         const next = choices.indexOf(document.activeElement);
         if (
@@ -906,11 +733,10 @@ window.addEventListener('storage', (e) => {
   if (run && run.playing) run.best = Math.max(save.best, run.best);
   if (!painter) return;
   controls();
-  if (sheet === 'achievements') achievements(false);
-  if (sheet === 'shop') shop();
-  else if (sheet === 'colors') colors();
-  else if (sheet === 'scores') scores();
-  else if (run && sheet) paint(1);
+  if (sheet) {
+    menus.refresh();
+    if (run) paint(1);
+  }
 });
 async function init() {
   try {
