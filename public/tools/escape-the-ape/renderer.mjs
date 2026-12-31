@@ -1,27 +1,28 @@
 import { medalText } from './language.mjs';
 import { W, SCALE, mix, clamp, prepare } from './runtime.mjs';
 import { rects } from './parts.mjs';
-import { menuArt } from './menu-art.mjs';
-import { frames } from './sprites.mjs';
+import { menuArt, menuSize } from './menu-art.mjs';
 import { Strip } from './mesh.mjs';
-const sky = (i) => ['sky', 2 + (i % 3) * 342, 2 + Math.floor(i / 3) * 512, 336, 508];
-const jungle = (i) => ['jungle', 2 + i * 592, 0, 586, 887];
+// Four guard texels and the 158-unit overlap are baked into each layer.
+// The very first tile is opaque all the way down to the floor.
+const sky = (i) => ['sky', 4 + (i % 3) * 680, 4 + Math.floor(i / 3) * 1024, 672, 1016];
+const jungle = (i) => ['grove', 4 + (i % 2) * 888, 4 + Math.floor(i / 2) * 1340, 880, 1332];
+const ground = jungle(3);
 const backgrounds = [jungle(0), jungle(2), jungle(1), ...[2, 5, 3, 0, 8, 4, 1, 7, 6].map(sky)];
-const monkey = [
-  [96, 79, 359, 618],
-  [563, 79, 359, 605],
-  [96, 824, 359, 587],
-];
 const TAU = 2 * Math.PI;
+export async function illustration(k) {
+  const img = new Image();
+  img.src = new URL('./assets/' + k + '.webp', import.meta.url).href;
+  await img.decode();
+  return img;
+}
+
 export async function loadArt() {
   const art = {};
   await Promise.all([
     prepare(),
-    ...['actors', 'menu', 'sky', 'jump', 'jungle', 'sprites', 'menus', 'story'].map(async (k) => {
-      const img = new Image();
-      img.src = new URL('./assets/' + k + '.webp', import.meta.url).href;
-      await img.decode();
-      art[k] = img;
+    ...['actors', 'menu', 'sky', 'grove', 'menus'].map(async (k) => {
+      art[k] = await illustration(k);
     }),
   ]);
   return art;
@@ -43,7 +44,6 @@ export class Painter {
     this.art = art;
     this.ctx = canvas.getContext('2d', { alpha: false });
     this.effects = [];
-    this.tiles = new Map();
     this.water = new Strip(art.actors);
     this.spring = new Strip(art.actors);
     this.top = this.bottom = 0;
@@ -54,6 +54,9 @@ export class Painter {
     this.canvas.height = Math.round(height * dpr);
     this.h = (height * W) / width;
     this.scale = this.canvas.width / W;
+    // Both deformable surfaces use the viewport density. The water mesh
+    // carries the monkey, with a separate transparent shield above it.
+    this.spring.density = this.water.density = this.scale * SCALE > 1.25 ? 2 : 1;
     this.top = (insetTop * W) / width;
     this.bottom = (insetBottom * W) / width;
     this.ctx.setTransform(this.scale, 0, 0, this.canvas.height / this.h, 0, 0);
@@ -63,14 +66,13 @@ export class Painter {
   warm() {
     if (this.warmed) return;
     this.warmed = true;
-    // Keep expensive texture resampling off the first jump.
+    // Realize the large textures before the first game frame. This small
+    // draw is completely covered by the opaque title background below.
+    for (const image of [this.art.actors, this.art.grove, this.art.sky])
+      this.ctx.drawImage(image, 155, 247, 18, 18, 0, 0, 18, 18);
+    // Prepare the first strip while the player is on the title screen.
     const enqueue = window.requestIdleCallback || ((f) => setTimeout(f, 28));
-    const tiles = [0, 1, 2, 3];
-    const next = () => {
-      this.layer(tiles.shift());
-      if (tiles.length) enqueue(next);
-    };
-    enqueue(next);
+    enqueue(() => this.spring.texture(573));
   }
   menu() {
     this.warm();
@@ -87,28 +89,6 @@ export class Painter {
     c.drawImage(img, 0, 298, 1024, 1238, x, split, width, body);
     this.canvas.parentElement.style.setProperty('--art-y', (split / h) * 100 + 'cqh');
   }
-  layer(n) {
-    const key = n === 0 ? -1 : layer(n);
-    if (this.tiles.has(key)) return this.tiles.get(key);
-    const [art, sx, sy, w, h] = backgrounds[Math.max(0, key)],
-      tile = document.createElement('canvas');
-    tile.width = 640;
-    tile.height = 1120;
-    const g = tile.getContext('2d');
-    g.imageSmoothingQuality = 'high';
-    g.drawImage(this.art[art], sx, sy, w, h, 0, 0, 640, tile.height);
-    if (n > 0) {
-      const fade = g.createLinearGradient(0, 960, 0, 1118);
-      fade.addColorStop(0, '#000');
-      fade.addColorStop(1, 'transparent');
-      g.globalCompositeOperation = 'destination-in';
-      g.fillStyle = fade;
-      g.fillRect(0, 0, 640, 1120);
-    }
-    if (this.tiles.size >= 6) this.tiles.delete(this.tiles.keys().next().value);
-    this.tiles.set(key, tile);
-    return tile;
-  }
   backdrop(camera, margin, frame) {
     const c = this.ctx,
       scroll = Math.max(0, (camera - 960) * 0.25);
@@ -116,41 +96,65 @@ export class Painter {
     for (let n = Math.max(0, floorIndex - 1); n <= floorIndex + 2; n++) {
       const y = margin + scroll - n * 960 - 80;
       if (y > this.logicalH || y + 1120 < 0) continue;
-      const tile = this.layer(n);
-      c.drawImage(tile, 0, y, 640, n === 0 ? Math.max(1120, 1040 + margin) : 1120);
+      const [source, sx, sy, width, height] = n === 0 ? ground : backgrounds[layer(n)];
+      c.drawImage(
+        this.art[source],
+        sx,
+        sy,
+        width,
+        height,
+        0,
+        y,
+        640,
+        n === 0 ? Math.max(1120, 1040 + margin) : 1120,
+      );
     }
-    // Use the same bark pieces to continue both sides beyond the
-    // original 640 by 960 view. A matching joint is always 169 units away.
-    const origin = margin + camera;
+    // The original renderer emits 170-high trunk segments every 169 units.
+    // On tall screens the visible source span may start or end in the middle
+    // of a two-part sprite. Its phase is independent of camera % 169.
+    const end = Math.min(this.logicalH, margin + camera);
+    const [ax, ay, , , bark] = rects[585];
     for (let side = 0; side < 2; side++) {
       c.save();
       if (side) {
         c.translate(640, 0);
         c.scale(-1, 1);
       }
-      const end = Math.min(this.logicalH, origin);
-      const edge = origin % 169;
-      const [ax, ay] = rects[585];
-      for (let y = edge - 169; y < end; y += 169) {
-        const size = Math.min(170, end - y);
-        if (size > 0) c.drawImage(this.art.actors, ax + 1, ay + 1, 10, size / 2, 0, y, 20, size);
+      // Solid base behind the overlapping joints, right down to the floor.
+      if (end > 0)
+        c.drawImage(this.art.actors, ax + bark, ay + bark, 9 * bark, 80 * bark, 0, 0, 20, end);
+      let first, last;
+      for (let i = 0; i < frame.length; i++) {
+        const tile = frame.items[i];
+        const id = tile.id;
+        if (id !== 585 && id !== 587 && id !== 589 && id !== 591) continue;
+        if (tile.x > 320 !== (side === 1)) continue;
+        if (!first || tile.y < first.y) first = tile;
+        if (!last || tile.y > last.y) last = tile;
       }
-      // Extra tree segments only in the overscan. Keep the native game
-      // segments and branches untouched across the centre of the scene.
-      const [tx, ty] = rects[589];
-      const top = margin + (camera - frame.v[3]);
-      const bottom = top + 960;
-      const high = edge + 169 * Math.floor((top - edge) / 169);
-      const low = edge + 169 * Math.ceil((bottom - edge) / 169);
-      for (let y = high - 338; y > -339; y -= 338) {
-        c.drawImage(this.art.actors, tx + 1, ty + 1, 17, 170, 0, y, 34, 339);
-      }
-      for (let y = low; y < end - 100; y += 338) {
-        const size = Math.min(339, end - y);
-        c.drawImage(this.art.actors, tx + 1, ty + 1, 17, size * 0.5, 0, y, 34, size);
-      }
+      const offset = margin - this.worldDelta - 85;
+      if (first?.sy === 86) this.extendTrunk(first, 1, first.y + offset - 169, end);
+      if (last?.sy === 1) this.extendTrunk(last, 86, last.y + offset + 169, end);
       c.restore();
     }
+  }
+  extendTrunk(tile, row, y, end) {
+    if (tile.id !== 587 && tile.id !== 589) return;
+    const height = Math.min(170, end - y);
+    if (height <= 0 || y + height <= 0) return;
+    const [x, top, width, , k] = rects[tile.id];
+    const w = Math.min(tile.sw * k, width - tile.sx * k);
+    this.ctx.drawImage(
+      this.art.actors,
+      x + tile.sx * k,
+      top + row * k,
+      w,
+      (height * k) / 2,
+      0,
+      y,
+      (2 * w) / k,
+      height,
+    );
   }
   image(q, alpha, margin, motion) {
     const c = this.ctx,
@@ -188,17 +192,21 @@ export class Painter {
       x - Math.abs(w) > 640
     )
       return;
-    const [ax, ay, aw, ah] = rect;
-    let sw = Math.min(q.sw, aw - q.sx),
-      sh = Math.min(q.sh, ah - q.sy);
-    if (sw < 1 || sh < 1 || q.sx < 0 || q.sy < 0) return;
-    let img = this.art.actors,
-      sx = ax + q.sx,
-      sy = ay + q.sy;
-    if (q.id >= 503 && q.id <= 505 && !q.expression) {
-      img = this.art.jump;
-      [sx, sy, sw, sh] = monkey[q.id - 503];
-    }
+    // Source offsets use the original texture units. Only the right and
+    // bottom transparent padding has been omitted from the HD atlas.
+    const [ax, ay, packedW, packedH, k, aw, ah] = rect;
+    const ow = Math.min(q.sw, aw - q.sx) * k,
+      oh = Math.min(q.sh, ah - q.sy) * k;
+    if (ow <= 0 || oh <= 0 || q.sx < 0 || q.sy < 0) return;
+    const img = this.art.actors,
+      sx = ax + q.sx * k,
+      sy = ay + q.sy * k,
+      sw = Math.min(ow, packedW - q.sx * k),
+      sh = Math.min(oh, packedH - q.sy * k);
+    if (sw <= 0 || sh <= 0) return;
+    // Clip paint dimensions without moving the pivot, including flips.
+    const dw = Math.abs(w) * (sw / ow),
+      dh = Math.abs(h) * (sh / oh);
     c.globalAlpha = clamp(opacity, 0, 1);
     const pixels = (q.id >= 540 && q.id <= 546) || q.id === 707;
     if (pixels) c.imageSmoothingEnabled = false;
@@ -208,19 +216,9 @@ export class Painter {
       c.translate(x, y);
       if (angle) c.rotate(angle);
       if (w < 0 || h < 0) c.scale(Math.sign(w), Math.sign(h));
-      c.drawImage(
-        img,
-        sx,
-        sy,
-        sw,
-        sh,
-        -Math.abs(w) / 2,
-        -Math.abs(h) / 2,
-        Math.abs(w),
-        Math.abs(h),
-      );
+      c.drawImage(img, sx, sy, sw, sh, -Math.abs(w) / 2, -Math.abs(h) / 2, dw, dh);
       c.restore();
-    } else c.drawImage(img, sx, sy, sw, sh, x - w / 2, y - h / 2, w, h);
+    } else c.drawImage(img, sx, sy, sw, sh, x - w / 2, y - h / 2, dw, dh);
     if (q.light) c.globalCompositeOperation = 'source-over';
     if (pixels) c.imageSmoothingEnabled = true;
     c.globalAlpha = 1;
@@ -285,12 +283,12 @@ export class Painter {
       c.lineTo(z, t);
     });
     const g = this.ctx;
-    const [ax, ay] = rects[581];
+    const [ax, ay, , , k] = rects[581];
     for (const [u, v] of [
       [x, y],
       [z, t],
     ]) {
-      g.drawImage(this.art.actors, ax + 1, ay + 1, 19, 19, u - 19, v - 19, 38, 38);
+      g.drawImage(this.art.actors, ax + k, ay + k, 19 * k, 19 * k, u - 19, v - 19, 38, 38);
     }
   }
   iris(edges, margin) {
@@ -321,7 +319,7 @@ export class Painter {
     c.translate(36, top);
     c.scale(360 / 320, 360 / 320);
     const draw = (name, x, y) =>
-      c.drawImage(this.art.menus, ...menuArt[name], x, y, menuArt[name][2], menuArt[name][3]);
+      c.drawImage(this.art.menus, ...menuArt[name], x, y, ...menuSize[name]);
     draw('awardBg', 0, 0);
     draw('badge' + (item.id + 1), 8, 4);
     draw('check', 55, 2);

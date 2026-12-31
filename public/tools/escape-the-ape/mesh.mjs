@@ -16,19 +16,25 @@ export class Strip {
   constructor(atlas) {
     this.atlas = atlas;
     this.pixels = new Map();
+    this.density = 1;
     this.local = new Float32Array(784);
   }
   texture(id) {
     if (this.pixels.has(id)) return this.pixels.get(id);
-    const [sx, sy, w, h] = rects[id];
+    // UVs are normalized to the untrimmed texture. Restore its transparent
+    // margins once, at the same density as the packed strip.
+    const [sx, sy, pw, ph, k, sourceW, sourceH] = rects[id];
+    const w = k * sourceW,
+      h = k * sourceH;
     const tmp = surface(w, h).getContext('2d', { willReadFrequently: true });
-    tmp.drawImage(this.atlas, sx, sy, w, h, 0, 0, w, h);
+    tmp.drawImage(this.atlas, sx, sy, pw, ph, 0, 0, pw, ph);
     const frame = { w, h, rgba: tmp.getImageData(0, 0, w, h).data };
     this.pixels.set(id, frame);
     return frame;
   }
   draw(ctx, id, now, before, alpha, margin, order = straight, opacity = 1) {
     if (!rects[id] || opacity <= 0) return;
+    const d = this.density;
     const p = this.local,
       interpolate =
         before && Math.abs(now[0] - before[0]) < 250 && Math.abs(now[1] - before[1]) < 350;
@@ -40,8 +46,8 @@ export class Strip {
       maxX = 0,
       maxY = 0;
     for (let j = 0; j < now.length; j += 4) {
-      const x = (interpolate ? mix(before[j], now[j], alpha) : now[j]) - x0;
-      const y = (interpolate ? mix(before[j + 1], now[j + 1], alpha) : now[j + 1]) - y0;
+      const x = ((interpolate ? mix(before[j], now[j], alpha) : now[j]) - x0) * d;
+      const y = ((interpolate ? mix(before[j + 1], now[j + 1], alpha) : now[j + 1]) - y0) * d;
       if (
         Math.abs(p[j] - x) > 0.005 ||
         Math.abs(p[j + 1] - y) > 0.005 ||
@@ -62,7 +68,7 @@ export class Strip {
       y = Math.floor(minY) - 1;
     const w = Math.ceil(maxX) - x + 2,
       h = Math.ceil(maxY) - y + 2;
-    if (w < 2 || h < 2 || w > 920 || h > 1000) return;
+    if (w < 2 || h < 2 || w > 920 * d || h > 1000 * d) return;
     if (!this.canvas || w > this.canvas.width || h > this.canvas.height) {
       this.canvas = surface(
         Math.max(this.canvas?.width || 0, Math.ceil(w / 96) * 96),
@@ -85,7 +91,7 @@ export class Strip {
       this.ctx.putImageData(this.img, 0, 0, 0, 0, w, h);
     }
     ctx.globalAlpha = opacity;
-    ctx.drawImage(this.canvas, 0, 0, w, h, x0 + x, y0 + y + margin, w, h);
+    ctx.drawImage(this.canvas, 0, 0, w, h, x0 + x / d, y0 + y / d + margin, w / d, h / d);
     ctx.globalAlpha = 1;
   }
   triangle(a, b, c, ox, oy, tex) {

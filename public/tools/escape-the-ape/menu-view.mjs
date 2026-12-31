@@ -1,13 +1,15 @@
-import { menuArt, menuWidth, menuHeight } from './menu-art.mjs';
+import { menuSize } from './menu-art.mjs';
+import { vector } from './ui.mjs';
 
-// One lossless texture shared by the DOM menus and in-game badges. Names,
-// regions and size values are local constants, never profile text.
+// Use the APK's nominal sizes for layout, even on a high-density display.
+// The four larger illustrations are CSS backgrounds, the rest scale as SVG.
 export function art(name, className = '', width, height) {
-  const [x, y, w, h] = menuArt[name];
+  const [w, h] = menuSize[name];
   const a = width ?? w;
   const b = height ?? (a * h) / w;
-  const style = `--w:${a};--h:${b};background-size:${(menuWidth * 100) / w}% ${(menuHeight * 100) / h}%;background-position:${(x * 100) / (menuWidth - w)}% ${(y * 100) / (menuHeight - h)}%`;
-  return `<i aria-hidden="true" class="slice ${className}" style="${style}"></i>`;
+  const icon = vector(name, w, h);
+  const css = icon ? 'scalable' : '';
+  return `<i aria-hidden="true" class="slice ${css} ${className}" style="--w:${a};--h:${b}">${icon}</i>`;
 }
 export function countBadge(n, id = '') {
   return `<span ${id ? `id="${id}"` : ''} class="bubble" aria-hidden="true" ${n ? '' : 'hidden'}>${art('count')}<b>${n}</b></span>`;

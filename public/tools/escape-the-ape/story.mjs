@@ -1,4 +1,4 @@
-import { sprites, cues, sequence } from './story-frames.mjs';
+import { sprites, cues, sequence, storyScale } from './story-frames.mjs';
 
 // The opening has its own timeline. Android advances its 622 ticks in about
 // 16.8 seconds. Its clock must never advance the game or depend on screen Hz.
@@ -17,7 +17,17 @@ export function drawStory(ctx, atlas, layers) {
       ctx.translate(-px, -py);
     }
     if (sprite < 0) ctx.fillRect(x, y, w, h);
-    else ctx.drawImage(atlas, ...sprites[sprite], w / 2, h / 2, x, y, w, h);
+    else
+      ctx.drawImage(
+        atlas,
+        ...sprites[sprite],
+        (w * storyScale) / 2,
+        (h * storyScale) / 2,
+        x,
+        y,
+        w,
+        h,
+      );
     ctx.restore();
   }
 }
@@ -29,8 +39,27 @@ export function playStory(canvas, atlas, sound, done) {
     picture = -1,
     soundIndex = 0,
     stopped = false;
+  // Keep all Android pivots and reveal masks in their original coordinates.
+  // A device-density backing store avoids a second stretch by the browser.
+  function resize() {
+    const ratio = Math.min(
+      2.5,
+      Math.max(1, Math.ceil((canvas.clientWidth * devicePixelRatio) / 320) / 2),
+    );
+    if (canvas.width !== 640 * ratio) {
+      canvas.width = 640 * ratio;
+      canvas.height = 1340 * ratio;
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.imageSmoothingQuality = 'high';
+      if (picture >= 0) drawStory(ctx, atlas, sequence[picture][1]);
+    }
+  }
+  const observer = new ResizeObserver(resize);
+  resize();
+  observer.observe(canvas);
   function frame(now) {
-    if (stopped || !canvas.isConnected) return;
+    if (stopped) return;
+    if (!canvas.isConnected) return stop();
     if (last !== null) time += Math.max(0, now - last);
     last = now;
     const tick = Math.floor(time / STORY_TICK_MS);
@@ -54,7 +83,9 @@ export function playStory(canvas, atlas, sound, done) {
     if (!document.hidden && !stopped) request = requestAnimationFrame(frame);
   }
   function stop() {
+    if (stopped) return;
     stopped = true;
+    observer.disconnect();
     cancelAnimationFrame(request);
     document.removeEventListener('visibilitychange', visibility);
     for (const [, id] of cues) sound.halt(id);

@@ -1,11 +1,13 @@
 import { Run, FixedClock, W, lines, cleanSave, equip, clamp } from './engine.mjs';
-import { Painter, loadArt } from './renderer.mjs';
+import { Painter, loadArt, illustration } from './renderer.mjs';
 import { createMenus } from './menus.mjs';
 import { Effects } from './audio.mjs';
 import { Tilt } from './tilt.mjs';
 import { art } from './menu-view.mjs';
 import { bindDrawing } from './drawing.mjs';
+import { definitions, vector } from './ui.mjs';
 
+document.body.insertAdjacentHTML('afterbegin', definitions());
 const $ = (id) => document.getElementById(id);
 const cup = $('cup');
 const stage = $('stage'),
@@ -60,7 +62,7 @@ let left = false,
   right = false;
 let rope = lines.find((s) => s.id === save.selected);
 const icon = (id) => '<svg aria-hidden="true"><use href="./assets/icons.svg#' + id + '"/></svg>';
-const gem = '<i class="gem" aria-hidden="true"></i>';
+const gem = '<i class="gem scalable" aria-hidden="true">' + vector('gem', 32, 23) + '</i>';
 const number = (n) => n.toLocaleString('zh-CN');
 let didInstall = false;
 const installed = () => didInstall || standalone.matches || navigator.standalone === true;
@@ -76,7 +78,7 @@ function cupState() {
 }
 const menus = createMenus({
   getRun: () => run,
-  storyArt: () => painter.art.story,
+  storyArt: () => illustration('story'),
   getSave: () => save,
   getSheet: () => sheet,
   persistent: () => persistent,

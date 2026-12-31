@@ -744,7 +744,7 @@ h2 {
   width: 1.8em;
   aspect-ratio: 1;
   vertical-align: middle;
-  background: url('./assets/gem.webp') center/contain no-repeat;
+  padding-block: 0.2em;
 }
 
 /* All original UI geometry is measured in a 320-unit portrait frame.
@@ -761,10 +761,35 @@ h2 {
   display: block;
   pointer-events: none;
   flex: none;
-  background-image: url('./assets/menus.webp');
   background-repeat: no-repeat;
   width: calc(var(--u) * var(--w));
   height: calc(var(--u) * var(--h));
+}
+.art-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+.slice.parrot {
+  background-image: url('./assets/perch.webp');
+}
+.slice.leaf-wall {
+  background-image: url('./assets/canopy.webp');
+}
+.slice.picture {
+  background-image: url('./assets/souvenir.webp');
+}
+.slice.paper-texture {
+  background-image: url('./assets/paper.webp');
+}
+.slice:is(.picture, .leaf-wall, .parrot, .paper-texture) {
+  background-size: 100% 100%;
+}
+.scalable > svg {
+  width: 100%;
+  height: 100%;
+  font-style: normal;
 }
 #menu {
   isolation: isolate;
@@ -1835,6 +1860,13 @@ h2 {
 }
 #sheets[data-screen='story'] {
   background: #000;
+}
+.story-loading {
+  position: absolute;
+  inset: 45% 0 auto;
+  font-size: 15em;
+  text-align: center;
+  color: white;
 }
 .story-frame {
   position: absolute;

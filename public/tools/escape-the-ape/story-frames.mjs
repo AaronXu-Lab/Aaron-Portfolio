@@ -1,7 +1,8 @@
 // Sprite origins and draw changes in the Android opening sequence (640 × 1340).
 // Each frame uses [sprite, x, y, width, height, alpha?, scale?, pivotX?, pivotY?, angle?].
 // A negative sprite is a black mask. All values come from the supplied game.
-export const sprites = [[327,2],[378,303],[584,2],[2,303],[190,303],[777,2],[2,2],[703,303],[932,303],[132,467],[50,467],[984,303],[86,467],[2,467],[745,303],[773,303],[826,303],[879,303]];
+export const storyScale = 4;
+export const sprites = [[1302,6],[754,1870],[6,1206],[1542,1206],[6,1870],[774,1206],[6,6],[2050,1870],[630,2522],[1478,2522],[1158,2522],[834,2522],[1298,2522],[970,2522],[2214,1870],[6,2522],[214,2522],[422,2522]];
 export const cues = [[0,36],[53,37],[91,37],[129,37],[167,37],[205,38],[345,39],[405,40],[510,41]];
 export const sequence = [
   [0,[]],

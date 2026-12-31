@@ -155,12 +155,12 @@ export function createMenus(api) {
       },
     });
   }
-  function story() {
+  async function story() {
     sound.cue(26);
     show(
       'story',
       '开场动画',
-      `<canvas class="story-frame" width="640" height="1340" aria-label="悟空按地图找到宝石，惊醒了大猩猩。"></canvas>
+      `<span role="status" class="story-loading">正在载入开场动画…</span><canvas class="story-frame" width="640" height="1340" aria-label="悟空按地图找到宝石，惊醒了大猩猩。"></canvas>
       <button class="skip" type="button" data-cmd="skip" aria-label="跳过开场动画">${art('skip')}</button>`,
       false,
     );
@@ -170,7 +170,17 @@ export function createMenus(api) {
         sound.cue(27);
       },
     });
-    stopPresentation = playStory(body.querySelector('canvas'), api.storyArt(), sound, settings);
+    // Decoding this optional atlas at startup would delay every new game.
+    const canvas = body.querySelector('canvas');
+    const status = body.querySelector('.story-loading');
+    try {
+      const sheet = await api.storyArt();
+      if (!canvas.isConnected) return;
+      status.remove();
+      stopPresentation = playStory(canvas, sheet, sound, settings);
+    } catch {
+      if (canvas.isConnected) status.textContent = '动画加载失败，请跳过后重试。';
+    }
   }
   function credits() {
     show(

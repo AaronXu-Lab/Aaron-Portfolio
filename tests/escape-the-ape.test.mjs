@@ -10,16 +10,17 @@ import path from 'node:path';
 import { Run, FixedClock, STEP, lines, equip, cleanSave, upgrade, barAt } from '../public/tools/escape-the-ape/engine.mjs';
 import { Machine, DT, SCALE } from '../public/tools/escape-the-ape/runtime.mjs';
 import { rects, gfx } from '../public/tools/escape-the-ape/parts.mjs';
-import { frames } from '../public/tools/escape-the-ape/sprites.mjs';
+import { vector, definitions } from '../public/tools/escape-the-ape/ui.mjs';
+import { Painter } from '../public/tools/escape-the-ape/renderer.mjs';
 import { costs, milestones } from '../public/tools/escape-the-ape/progress.mjs';
 import { bindDrawing } from '../public/tools/escape-the-ape/drawing.mjs';
 import { Tilt, tiltSample } from '../public/tools/escape-the-ape/tilt.mjs';
 
 import { buy, offer, landing, shopCount, unseen } from '../public/tools/escape-the-ape/menu-model.mjs';
-import { menuArt } from '../public/tools/escape-the-ape/menu-art.mjs';
+import { menuArt, menuSize } from '../public/tools/escape-the-ape/menu-art.mjs';
 import { gameLanguage, cycleLanguage, productText, medalText } from '../public/tools/escape-the-ape/language.mjs';
-import { sprites, sequence, cues } from '../public/tools/escape-the-ape/story-frames.mjs';
-import { STORY_TICKS } from '../public/tools/escape-the-ape/story.mjs';
+import { sprites, sequence, cues, storyScale } from '../public/tools/escape-the-ape/story-frames.mjs';
+import { STORY_TICKS, drawStory } from '../public/tools/escape-the-ape/story.mjs';
 
 const root = new URL('../public/tools/escape-the-ape/', import.meta.url);
 const bytes = (f) => readFileSync(new URL(f, root));
@@ -1165,23 +1166,10 @@ test('Balloon tilt is opt-in and uses the device orientation and filtered game i
 test('Every sprite rectangle stays within the actual packed texture dimensions', () => {
   for (const [name, table] of [
     ['actors', rects],
-    ['sprites', frames],
     ['menus', menuArt],
   ]) {
-    const buf = bytes('assets/' + name + '.webp');
-    const type = buf.toString('ascii', 12, 16);
-    let w, h;
-    if (type === 'VP8L') {
-      const bits = buf.readUInt32LE(21);
-      w = (bits & 16383) + 1;
-      h = ((bits >>> 14) & 16383) + 1;
-    } else if (type === 'VP8X') {
-      w = buf.readUIntLE(24, 3) + 1;
-      h = buf.readUIntLE(27, 3) + 1;
-    } else {
-      w = buf.readUInt16LE(26) & 16383;
-      h = buf.readUInt16LE(28) & 16383;
-    }
+    const [w, h] = webSize(name);
+    assert.ok(w <= 4096 && h <= 4096, name);
     for (const [id, [x, y, a, b]] of Object.entries(table))
       assert.ok(x >= 0 && y >= 0 && a > 0 && b > 0 && x + a <= w && y + b <= h, name + ' ' + id);
   }
@@ -1261,7 +1249,7 @@ test('Each displayed upgrade buys exactly one level, even at the exact price', (
       const item = offer(d, i);
       assert.equal(item.level, level);
       assert.equal(item.price, price);
-      assert.ok(menuArt[item.picture]);
+      assert.ok(vector(item.picture, ...menuSize[item.picture]));
       const effect = expected[i][level];
       assert.ok(item.description.includes(effect < 3 ? '+' + effect : effect + '%'));
       d.gems = price - 1;
@@ -1286,7 +1274,7 @@ test('Each displayed upgrade buys exactly one level, even at the exact price', (
     assert.equal(top.price, null);
     assert.equal(top.available, false);
     assert.equal(top.description, '升级完成！');
-    assert.ok(menuArt[top.picture]);
+    assert.ok(vector(top.picture, ...menuSize[top.picture]));
     assert.equal(buy(d, top).status, 'changed');
   }
   assert.equal(n, 20);
@@ -1323,16 +1311,14 @@ test('The original language cycle includes every offline item and medal', () => 
   assert.equal(gameLanguage().code, 'zh-Hans');
 });
 
-test('The opening reuses 18 original sprites, all in bounds, and six short effect files', () => {
+test('The opening retains 18 HD layers, all in bounds, and six short effect files', () => {
   assert.equal(STORY_TICKS, 622);
   assert.equal(sprites.length, 18);
   assert.equal(sequence.length, 119);
   const used = new Set();
-  const sheet = bytes('assets/story.webp');
-  assert.equal(sheet.toString('ascii', 12, 16), 'VP8L');
-  const header = sheet.readUInt32LE(21);
-  const width = (header & 16383) + 1,
-    height = ((header >>> 14) & 16383) + 1;
+  assert.equal(storyScale, 4);
+  const [width, height] = webSize('story');
+  assert.ok(width <= 4096 && height <= 4096);
   let previous = -1;
   for (const [tick, draws] of sequence) {
     assert.ok(tick > previous && tick < STORY_TICKS);
@@ -1341,7 +1327,14 @@ test('The opening reuses 18 original sprites, all in bounds, and six short effec
       assert.ok(opacity >= 0 && opacity <= 255);
       if (id === -1) continue;
       const [x, y] = sprites[id];
-      assert.ok(w > 0 && h > 0 && x >= 0 && y >= 0 && x + w / 2 <= width && y + h / 2 <= height);
+      assert.ok(
+        w > 0 &&
+          h > 0 &&
+          x >= 0 &&
+          y >= 0 &&
+          x + (w * storyScale) / 2 <= width &&
+          y + (h * storyScale) / 2 <= height,
+      );
       used.add(id);
     }
   }
@@ -1349,4 +1342,231 @@ test('The opening reuses 18 original sprites, all in bounds, and six short effec
   assert.deepEqual([...new Set(cues.map((q) => q[1]))], [36, 37, 38, 39, 40, 41]);
   for (const name of ['map', 'footstep', 'pencil', 'diamond1', 'diamond2', 'kingkong_surprised'])
     assert.ok(bytes('assets/sfx/intro_' + name + '.mp3').length > 400);
+});
+
+function webSize(name) {
+  const buf = bytes('assets/' + name + '.webp');
+  assert.equal(buf.toString('ascii', 8, 12), 'WEBP');
+  const type = buf.toString('ascii', 12, 16);
+  if (type === 'VP8L') {
+    const bits = buf.readUInt32LE(21);
+    return [(bits & 16383) + 1, ((bits >>> 14) & 16383) + 1];
+  }
+  if (type === 'VP8X') return [buf.readUIntLE(24, 3) + 1, buf.readUIntLE(27, 3) + 1];
+  assert.equal(type, 'VP8 ');
+  return [buf.readUInt16LE(26) & 16383, buf.readUInt16LE(28) & 16383];
+}
+
+test('The title, shop, settings, records and awards have complete, unique SVG references', () => {
+  // Logical geometry from the APK-based menu atlas, excluding packed-only
+  // containers for the individual digit and badge slices.
+  assert.equal(
+    digest(menuSize),
+    '9b733c2f8b04f0303b159120929c3747fe16b0b22b2d7984bc327e07fb349b98',
+  );
+  const html = definitions();
+  const ids = Array.from(html.matchAll(/\bid="([^"]+)"/g), (m) => m[1]);
+  const byId = new Set(ids);
+  assert.equal(byId.size, ids.length, 'Conflicting gradient and symbol names');
+  const css = bytes('style.css').toString();
+  const pictures = { parrot: 'perch', background: 'canopy', photo: 'souvenir', sheet: 'paper' };
+  let references = html,
+    total = 0;
+  for (const [name, [w, h]] of Object.entries(menuSize)) {
+    const svg = vector(name, w, h);
+    if (svg) {
+      assert.ok(svg.includes('viewBox="0 0 ' + w + ' ' + h + '"'), name);
+      assert.ok(byId.has('ape-' + name), name);
+      references += svg;
+      total++;
+    } else if (pictures[name]) {
+      const img = pictures[name],
+        [a, b] = webSize(img);
+      assert.ok(a >= w * 3 && b >= h * 3, img);
+      assert.ok(css.includes('./assets/' + img + '.webp'), name);
+    } else {
+      assert.match(name, /^catch[012]$/);
+      assert.ok(menuArt[name]);
+    }
+  }
+  assert.equal(total, 163);
+  for (const [, ref] of references.matchAll(/(?:href="|url\()#([^")]+)/g))
+    assert.ok(byId.has(ref), 'Missing ' + ref);
+  assert.doesNotMatch(references, /<script\b|\bon(?:load|error)=|href="(?!#)/i);
+  assert.equal(Object.keys(menuArt).length, 39);
+  for (const [name, [, , a, b]] of Object.entries(menuArt)) {
+    const [w, h] = menuSize[name],
+      density = name.startsWith('catch') ? 5 : 4;
+    assert.deepEqual([a, b], [w * density, h * density], name);
+  }
+});
+
+test('The 216 play textures retain their native UV extents and independent gutters', () => {
+  const list = Object.entries(rects);
+  assert.equal(list.length, 216);
+  assert.equal(
+    digest(list.map(([key, a]) => [key, ...a.slice(5)])),
+    'a593363452b18689adcd33e4a24f058279c34766afb7434395c5a2477f3029de',
+  );
+  for (const [id, [, , w, h, k, logicalW, logicalH]] of list) {
+    const pixel = (+id >= 540 && +id <= 546) || +id === 707;
+    assert.ok(pixel ? k === 1 : k >= 2, id);
+    assert.ok(w % k === 0 && h % k === 0 && w <= logicalW * k && h <= logicalH * k, id);
+  }
+  for (const atlas of [rects, menuArt]) {
+    const cells = Object.entries(atlas);
+    for (const [i, [a, [x, y, w, h]]] of cells.entries())
+      for (const [b, [l, t, p, q]] of cells.slice(i + 1))
+        assert.ok(
+          x + w + 2 <= l || l + p + 2 <= x || y + h + 2 <= t || t + q + 2 <= y,
+          a + ' / ' + b,
+        );
+  }
+  for (const [id, w, h] of [
+    [581, 20, 20],
+    [585, 11, 86],
+    [589, 18, 171],
+    [715, 247, 31],
+    [726, 139, 15],
+  ]) {
+    const [, , a, b, k] = rects[id];
+    assert.ok(a >= w * k && b >= h * k, String(id));
+  }
+});
+
+test('Tall views finish both cut trunk tiles using the native half and interpolated origin', () => {
+  const painter = Object.create(Painter.prototype);
+  const art = { actors: {}, grove: {} };
+  let flipped = false;
+  const draws = [];
+  painter.art = art;
+  painter.ctx = {
+    save() {},
+    translate() {},
+    scale() {
+      flipped = true;
+    },
+    restore() {
+      flipped = false;
+    },
+    drawImage(image, ...args) {
+      if (image === art.actors && args[6] > 20) draws.push([flipped, ...args]);
+    },
+  };
+  painter.logicalH = 1500;
+  painter.worldDelta = 3.5;
+  const top = { id: 587, x: 19, y: 14, sx: 1, sy: 86, sw: 19 };
+  const bottom = { id: 589, x: 623, y: 1028, sx: 1, sy: 1, sw: 17 };
+  // Unordered rows, a decorative branch and a short tree at the opposite end.
+  const items = [
+    bottom,
+    { id: 595, y: -20, x: 20 },
+    { id: 585, y: 521, x: 620, sy: 1 },
+    { id: 591, y: 690, x: 19, sy: 1 },
+    top,
+  ];
+  painter.backdrop(123513, 270, { items, length: items.length });
+  const [x, y, , , k] = rects[587];
+  const [a, b, , , d] = rects[589];
+  assert.deepEqual(draws, [
+    [false, x + k, y + k, 18 * k, 85 * k, 0, 26.5, 36, 170],
+    [true, a + d, b + 86 * d, 17 * d, 60.75 * d, 0, 1378.5, 34, 121.5],
+  ]);
+  draws.length = 0;
+  painter.backdrop(960, 270, { items, length: items.length });
+  assert.equal(draws.length, 1, 'below-floor extension');
+});
+
+test('The spring and shield deformation grids match the display density', () => {
+  const ctx = { setTransform() {} };
+  const p = new Painter({ getContext: () => ctx }, { actors: {} });
+  for (const [dpr, expected] of [
+    [1, 1],
+    [3, 2],
+    [2.5, 2],
+    [1, 1],
+  ]) {
+    p.resize(390, 844, dpr, 0, 0);
+    assert.equal(p.water.density, expected);
+    assert.equal(p.spring.density, expected);
+    assert.ok(p.canvas.width * p.canvas.height < 2853000);
+  }
+});
+
+test('Trimming does not stretch, recenter or flip a pose, partial digit or expression', () => {
+  const painter = Object.create(Painter.prototype);
+  painter.art = { actors: {} };
+  const log = [],
+    ops = [];
+  painter.ctx = {
+    imageSmoothingEnabled: true,
+    drawImage: (src, ...args) => log.push(args),
+    save() {},
+    restore() {},
+    translate: (...args) => ops.push(args),
+    rotate: (a) => ops.push(a),
+    scale: (...args) => ops.push(args),
+  };
+  painter.logicalH = 1600;
+  for (const [name, [x, y, w, h, k, ow, oh]] of Object.entries(rects)) {
+    const q = {
+      id: +name,
+      x: 240,
+      y: 300,
+      w: 2 * ow,
+      h: 2 * oh,
+      turn: 0,
+      sx: 0,
+      sy: 0,
+      sw: ow,
+      sh: oh,
+      alpha: 1,
+    };
+    painter.image(q, 0.5, 6);
+    assert.deepEqual(log.pop(), [x, y, w, h, 240 - ow, 306 - oh, (2 * w) / k, (2 * h) / k], name);
+    q.w *= -1;
+    q.turn = 0.23;
+    painter.image(q, 0.5, 6);
+    assert.deepEqual(log.pop(), [x, y, w, h, -ow, -oh, (2 * w) / k, (2 * h) / k], name);
+    assert.deepEqual(ops.splice(0), [[240, 306], 0.23, [-1, 1]]);
+    assert.equal(painter.ctx.imageSmoothingEnabled, true);
+  }
+  const [x, y, w, h, k] = rects[726];
+  const q = { id: 726, x: 130, y: 20, w: 26, h: 30, sx: 99, sy: 0, sw: 13, sh: 15, alpha: 1 };
+  painter.image(q, 1, 0);
+  assert.deepEqual(log.pop(), [x + 99 * k, y, 13 * k, 15 * k, 117, 5, 26, 30]);
+  painter.image({ ...q, sx: w / k }, 1, 0);
+  assert.equal(log.length, 0);
+});
+
+test('All opening cuts, pans, sound ticks and partial reveals use the Android clock and pivots', () => {
+  assert.equal(
+    digest([sequence, cues]),
+    '7cd7e1efb16071aaa80cf5b2f8d63fe5b42c3b6b237600c393efb22f413f7dae',
+  );
+  const calls = [],
+    ctx = {
+      save() {},
+      restore() {},
+      translate() {},
+      rotate() {},
+      scale() {},
+      fillRect() {},
+      drawImage: (img, ...args) => calls.push(args),
+    };
+  for (const [, layers] of sequence) {
+    drawStory(ctx, null, layers);
+    const expected = layers
+      .filter(([n]) => n >= 0)
+      .map(([n, x, y, w, h]) => [
+        ...sprites[n],
+        (w * storyScale) / 2,
+        (h * storyScale) / 2,
+        x,
+        y,
+        w,
+        h,
+      ]);
+    assert.deepEqual(calls.splice(0), expected);
+  }
 });
