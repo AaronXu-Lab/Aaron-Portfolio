@@ -1357,6 +1357,18 @@ function webSize(name) {
   return [buf.readUInt16LE(26) & 16383, buf.readUInt16LE(28) & 16383];
 }
 
+test('The shop and results can fetch CSS illustrations before first use, without loading the movie', () => {
+  const page = bytes('index.html').toString();
+  const preload = Array.from(
+    page.matchAll(/<link rel="preload" as="image" href="\.\/assets\/([^"]+)\.webp"/g),
+    (m) => m[1],
+  );
+  for (const name of ['perch', 'canopy', 'paper', 'souvenir']) {
+    assert.equal(preload.filter((id) => id === name).length, 1, name);
+  }
+  assert.ok(!preload.includes('story'));
+});
+
 test('The title, shop, settings, records and awards have complete, unique SVG references', () => {
   // Logical geometry from the APK-based menu atlas, excluding packed-only
   // containers for the individual digit and badge slices.
