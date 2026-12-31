@@ -46,7 +46,9 @@ export interface ToolEntry {
   badge?: string;
   status: 'shipped' | 'wip';
   tags?: string[];
-  date?: string;
+  /** 首次登记日期（YYYY-MM-DD），首页按此字段混排小工具和游戏 */
+  date: string;
+  homeDescription?: string;
   /** 覆盖默认链接（默认 /tools/<slug>/） */
   href?: string;
   /** 在新标签页打开（独立壳工具，脱离主站导航） */
@@ -135,6 +137,8 @@ export const products: ProductEntry[] = [
 export const games: ToolEntry[] = [
   {
     slug: 'escape-the-ape',
+    date: '2026-12-29',
+    homeDescription: '画弹线接住悟空，躲开尖刺',
     name: '悟空蹦蹦蹦',
     en: 'ESCAPE THE APE',
     description: '在悟空脚下划出弹线，接住香蕉，躲开尖刺。试试一口气能蹦多高。',
@@ -143,7 +147,6 @@ export const games: ToolEntry[] = [
     pwa: true,
     status: 'shipped',
     tags: ['PWA', '触屏操作', '离线可玩'],
-    date: '2026.12',
     href: '/tools/escape-the-ape/',
     newTab: true,
     cover: {
@@ -154,6 +157,8 @@ export const games: ToolEntry[] = [
   },
   {
     slug: 'giant-boulder-of-death',
+    date: '2026-12-24',
+    homeDescription: '操控巨石冲下山坡，撞碎房屋',
     name: '死亡巨石',
     en: 'GIANT BOULDER OF DEATH',
     description: '操控巨石冲下山坡，跳过尖刺，撞碎沿途的房屋。蓄满能量，变身带刺巨石！',
@@ -162,7 +167,6 @@ export const games: ToolEntry[] = [
     pwa: true,
     status: 'shipped',
     tags: ['PWA', '竖屏 3D', '离线可玩'],
-    date: '2026.12',
     href: '/tools/giant-boulder-of-death/',
     newTab: true,
     // V3 试玩画面取山谷一段，避开顶部计分栏和左侧能量槽。
@@ -174,6 +178,8 @@ export const games: ToolEntry[] = [
   },
   {
     slug: 'gold-miner',
+    date: '2026-12-07',
+    homeDescription: '瞄准金块放钩，限时赚够目标金额',
     name: '黄金矿工',
     en: 'GOLD MINER',
     description: '瞄准金块放钩，在倒计时结束前赚够目标金额。遇到沉重的石头，可以用炸药脱手。',
@@ -183,7 +189,6 @@ export const games: ToolEntry[] = [
     badge: 'HTML5',
     status: 'shipped',
     tags: ['Flash 怀旧', 'Canvas', '触屏操作'],
-    date: '2026.12',
     href: '/tools/gold-miner/',
     newTab: true,
     cover: {
@@ -194,6 +199,7 @@ export const games: ToolEntry[] = [
   },
   {
     slug: 'flying-ninja-cat',
+    date: '2026-07-31',
     name: '飞天忍者猫',
     en: 'FLYING NINJA CAT',
     description: '童年 Flash 页游的 H5 重制：点击起跳、发射绳索，在夜空里一路摆荡向前，吃金币。',
@@ -203,7 +209,6 @@ export const games: ToolEntry[] = [
     badge: 'HTML5',
     status: 'shipped',
     tags: ['Flash 怀旧', 'Canvas', '本地运行'],
-    date: '2026.07',
     href: '/tools/flying-ninja-cat/',
     newTab: true,
     // 打开后的标题画面：夜空 + 屋顶；压一层夜空色渐变保证文字可读
@@ -215,6 +220,7 @@ export const games: ToolEntry[] = [
   },
   {
     slug: 'candy-match',
+    date: '2026-07-26',
     name: '糖果漫游',
     en: 'CANDY MATCH',
     description: '无限流糖果三消：限时完成随机任务，赚糖果券换道具；四消、五消会生成连锁技能糖。',
@@ -223,7 +229,6 @@ export const games: ToolEntry[] = [
     pwa: true,
     status: 'shipped',
     tags: ['PWA', '三消游戏', '离线可玩'],
-    date: '2026.07',
     href: '/tools/candy-match/',
     newTab: true,
     // 与 public/tools/candy-match/css/style.css 的 body 背景一致：奶油桃色 + 淡紫光斑
@@ -238,6 +243,8 @@ export const games: ToolEntry[] = [
 export const tools: ToolEntry[] = [
   {
     slug: 'quickread', name: 'QuickRead 阅读器', en: 'QuickRead',
+    date: '2026-12-31',
+    homeDescription: '把 Medium 文章存到本地，离线读',
     description: '粘贴 Medium 文章链接，把正文和配图存进本地书库，断网也能接着读。',
     icon: '/tools/quickread/icon-192.png', iconAlt: 'QuickRead 阅读器图标',
     pwa: true, status: 'shipped', tags: ['Medium', '离线阅读'],
@@ -245,6 +252,8 @@ export const tools: ToolEntry[] = [
   },
   {
     slug: 'comic-manga', name: '漫漫书架', en: 'Comic&Manga',
+    date: '2026-12-20',
+    homeDescription: '按系列整理和阅读图片型 EPUB',
     description: '把图片型 EPUB 存进本地书架，按系列整理。单页、双页或纵向滚动，离线也能接着读。',
     icon: '/tools/comic-manga/icon-192.png', iconAlt: '漫漫书架：黄色漫画书',
     pwa: true, status: 'shipped', tags: ['漫画', 'EPUB', '离线阅读'],
@@ -252,6 +261,8 @@ export const tools: ToolEntry[] = [
   },
   {
     slug: 'wardrobe', name: '衣集', en: 'WARDROBE',
+    date: '2026-11-01',
+    homeDescription: '把衣服整理成透明底图片并打标签',
     description: '把衣架上的衣服整理成透明图片和标签，本地保存，筛选后打包导出。',
     icon: '/tools/wardrobe/icon-192.png', iconAlt: '衣集：衣架与衬衫',
     pwa: true, status: 'shipped', tags: ['本地相册', 'AI 去背'],
@@ -259,6 +270,7 @@ export const tools: ToolEntry[] = [
   },
   {
     slug: 'prompt-lab',
+    date: '2026-09-29',
     name: 'Prompt 擂台',
     en: 'PROMPT ARENA',
     description: '同一段 Prompt 交给不同模型实现，切换着直接体验各自的作品。',
@@ -267,12 +279,12 @@ export const tools: ToolEntry[] = [
     pwa: true,
     status: 'shipped',
     tags: ['PWA', '模型对比', '固定 Prompt'],
-    date: '2026.09',
     href: '/tools/prompt-lab/',
     newTab: true,
   },
   {
     slug: 'stash',
+    date: '2026-09-21',
     name: '暂存箱',
     en: 'STASH',
     description: '免登录的公共暂存箱：放下一段文字或一个文件，换台设备直接取，保留 7 天。',
@@ -281,12 +293,12 @@ export const tools: ToolEntry[] = [
     pwa: true,
     status: 'shipped',
     tags: ['跨设备', '临时存储', '公共箱子'],
-    date: '2026.09',
     href: '/tools/stash/',
     newTab: true,
   },
   {
     slug: 'flypy',
+    date: '2026-07-20',
     name: '小鹤双拼练习器',
     en: 'FLYPY TRAINER',
     description: '小鹤双拼的离线练习器，支持实体键盘和触屏，逐键提示，也能练自己的文本。',
@@ -295,10 +307,10 @@ export const tools: ToolEntry[] = [
     pwa: true,
     status: 'shipped',
     tags: ['PWA', '小鹤双拼', '离线可用'],
-    date: '2026.07',
   },
   {
     slug: 'focus-forest',
+    date: '2026-07-25',
     name: '专注森林',
     en: 'FOCUS FOREST',
     description: '专注时种下一株 3D 植物，随进度长大，完成后种进你的森林。数据只存在本机。',
@@ -307,12 +319,12 @@ export const tools: ToolEntry[] = [
     pwa: true,
     status: 'shipped',
     tags: ['PWA', 'Three.js', '专注计时'],
-    date: '2026.07',
     href: '/tools/focus-forest/',
     newTab: true,
   },
   {
     slug: 'grid-breakpoint',
+    date: '2026-08-07',
     name: 'Grid 断点计算器',
     en: 'GRID BREAKPOINT',
     description: '从最大宽度、列数和间距反推响应式断点，带实时预览和可复制的 CSS。',
@@ -321,12 +333,12 @@ export const tools: ToolEntry[] = [
     pwa: true,
     status: 'shipped',
     tags: ['PWA', '响应式栅格', '离线可用'],
-    date: '2026.08',
     href: '/tools/grid-breakpoint/',
     newTab: true,
   },
   {
     slug: 'travel-maps',
+    date: '2026-07-19',
     name: '出发吧打工人！',
     en: 'TRAVEL MAPS',
     description: '手账风格的等时旅行地图：从五个出发城市，看高铁、飞机、驾车到各城要多久。',
@@ -335,12 +347,12 @@ export const tools: ToolEntry[] = [
     pwa: false,
     status: 'shipped',
     tags: ['地图', 'D3', '旅行'],
-    date: '2026.07',
     href: '/tools/travel-maps/',
     newTab: true,
   },
   {
     slug: 'mesh-gradient',
+    date: '2026-09-18',
     name: 'Mesh Gradient 图片生成器',
     en: 'MESH GRADIENT',
     description: '给截图加上可调的 Mesh Gradient 背景、留白与阴影，按原尺寸导出 PNG。',
@@ -350,12 +362,13 @@ export const tools: ToolEntry[] = [
     badge: 'CANVAS',
     status: 'shipped',
     tags: ['Mesh Gradient', '出图', '本地处理'],
-    date: '2026.09',
     href: '/tools/mesh-gradient/',
     newTab: true,
   },
   {
     slug: 'motion-lab',
+    date: '2026-12-26',
+    homeDescription: '预览动效，复制缓动曲线和时长',
     name: 'Motion Lab',
     en: 'MOTION LAB',
     description: '拖动贝塞尔曲线，组合预览位移、不透明度、缩放和圆角变化，一键复制曲线与时长。',
@@ -364,7 +377,6 @@ export const tools: ToolEntry[] = [
     pwa: true,
     status: 'shipped',
     tags: ['PWA', '动效设计', '离线可用'],
-    date: '2026.12',
     href: '/tools/motion-lab/',
     newTab: true,
   },

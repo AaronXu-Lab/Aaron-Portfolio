@@ -62,25 +62,10 @@ const homeSkillDescriptions: Record<string, string> = {
   'aw-find-and-port-ui-component': '比较并移植 React 组件',
 };
 
-const allTools = [...tools, ...games];
-const toolPicks = [
-  { slug: 'wardrobe', name: '衣集', desc: '把衣服整理成透明底图片并打标签' },
-  { slug: 'prompt-lab', name: 'Prompt 擂台', desc: '同一段 Prompt 对比不同模型的实现' },
-  { slug: 'stash', name: '暂存箱', desc: '免登录的临时文本与文件中转' },
-  { slug: 'focus-forest', name: '专注森林', desc: '专注越久，树长得越高' },
-  { slug: 'travel-maps', name: '出发吧打工人', desc: '手账风格的等时旅行地图' },
-  { slug: 'mesh-gradient', name: '弥散渐变生成器', desc: '给截图加可调的渐变背景' },
-  { slug: 'flying-ninja-cat', name: '飞天忍者猫', desc: '用 Canvas 重制的童年 Flash 跑酷' },
-].map((t) => {
-  const entry = allTools.find((x) => x.slug === t.slug);
-  if (!entry) throw new Error(`products.ts 缺少 ${t.slug}`);
-  return {
-    ...t,
-    icon: entry.icon,
-    href: entry.href ?? `/tools/${entry.slug}/`,
-    newTab: entry.newTab ?? false,
-  };
-});
+const toolPicks = [...tools, ...games]
+  .filter((entry) => entry.status === 'shipped')
+  .sort((a, b) => b.date.localeCompare(a.date))
+  .slice(0, 7);
 
 const ext = { target: '_blank', rel: 'noopener' };
 /** 经历徽章的颜色 → 徽章组件的颜色类 */
@@ -353,11 +338,11 @@ const badgeTone = { dark: 'badge-dark', accent: 'badge-accent' } as const;
           {
             toolPicks.map((t) => (
               <li>
-                <a class="tool-row" href={t.href} {...(t.newTab ? ext : {})}>
+                <a class="tool-row" href={t.href ?? `/tools/${t.slug}/`} {...(t.newTab ? ext : {})}>
                   <AutoBorderImage class="tool-icon" src={t.icon} size={43} radius={10} />
                   <span class="tool-text">
                     <span class="tool-name">{t.name}</span>
-                    <span class="tool-desc">{t.desc}</span>
+                    <span class="tool-desc">{t.homeDescription ?? t.description}</span>
                   </span>
                 </a>
               </li>
