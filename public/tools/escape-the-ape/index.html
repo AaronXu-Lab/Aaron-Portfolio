@@ -26,7 +26,7 @@
         height="720"
         tabindex="-1"
         role="application"
-        aria-label="在悟空脚下划线，短线弹得高，斜线会改变方向。键盘按空格画线，配合左右方向键控制倾斜。按 P 暂停，按 M 切换声音。"
+        aria-label="在悟空脚下横划，松手放线，斜线会改变方向。键盘按空格画线，配合左右方向键控制倾斜。按 P 暂停，按 M 切换声音。"
       ></canvas>
       <div id="loading" role="status">
         <img src="./icon.webp" width="82" height="82" alt="" />
@@ -42,12 +42,12 @@
           <img src="./assets/start.webp" alt="开始" draggable="false" />
         </button>
         <div class="bottom-controls">
-          <button class="round" id="shop" title="弹线商店" aria-label="弹线商店">
+          <button class="round" id="shop" title="升级商店" aria-label="升级商店">
             <svg aria-hidden="true"><use href="./assets/icons.svg#shop" /></svg>
           </button>
           <button class="round records" id="best" aria-label="我的纪录" title="我的纪录">
             <svg aria-hidden="true"><use href="./assets/icons.svg#prize" /></svg
-            ><span id="best-value" hidden></span>
+            ><span id="best-value" hidden></span><span id="unread" aria-hidden="true" hidden></span>
           </button>
           <button class="round" id="how" aria-label="怎么玩" title="怎么玩">
             <svg aria-hidden="true"><use href="./assets/icons.svg#help" /></svg>

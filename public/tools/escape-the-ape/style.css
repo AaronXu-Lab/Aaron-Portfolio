@@ -219,7 +219,7 @@ h1 img,
   position: absolute;
   bottom: max(calc(var(--safe-b) + 20.5cqw), 12cqh);
   width: 56%;
-  left: -1%;
+  left: 1%;
   transform-origin: 20% 82%;
   animation: beckon 3.6s ease-in-out 1s infinite;
 }
@@ -638,10 +638,10 @@ h2 {
 }
 #cup {
   position: absolute;
-  right: 1.5cqw;
-  bottom: calc(var(--safe-b) + 0.6cqw);
-  width: 19cqw;
-  height: 25cqw;
+  right: 0.8cqw;
+  bottom: var(--safe-b);
+  width: 21cqw;
+  height: 28cqw;
   border-radius: 35%;
   touch-action: none;
 }
@@ -669,5 +669,146 @@ h2 {
   }
   #body {
     padding-block: 0.7em 0.2em;
+  }
+}
+.mode-choice {
+  display: flex;
+  gap: 4px;
+  margin: 0.85em auto 0.4em;
+  padding: 4px;
+  background: #ede4ad;
+  border-radius: 13px;
+}
+.mode-choice button {
+  flex: 1;
+  font-size: 0.9em;
+  min-height: 38px;
+  border-radius: 10px;
+}
+.mode-choice button[aria-pressed='true'] {
+  background: #fffef2;
+  box-shadow: 0 1px 4px #87532246;
+}
+.mode-choice button:hover,
+.profile-link:hover {
+  filter: brightness(1.05);
+}
+.mode-choice button:active,
+.profile-link:active {
+  scale: 0.98;
+}
+#body .mode-note {
+  font-size: 0.77em;
+  font-weight: 600;
+  text-align: left;
+}
+.profile-link {
+  color: #396423;
+  background: #eff8c1;
+  border: 1px solid #a9c65e;
+  border-radius: 12px;
+  min-height: 41px;
+  width: 100%;
+  font-size: 0.88em;
+  margin-top: 0.55em;
+}
+.upgrades li > div,
+.badges li > div {
+  text-align: left;
+  flex: 1;
+  min-width: 0;
+}
+#body .upgrades li small,
+#body .badges li small {
+  margin: 0.14em 0;
+  font-size: 0.76em;
+  font-weight: 550;
+}
+.lv {
+  display: inline-block;
+  padding: 0.05em 0.34em;
+  color: #87540a;
+  background: #ffe191;
+  border-radius: 0.55em;
+  font-size: 0.76em;
+  margin-left: 0.4em;
+}
+#body .upgrades li {
+  border-bottom: 1px solid #c8b5787a;
+  margin: 0.35em 0;
+  padding-bottom: 0.42em;
+}
+#body .upgrades button {
+  font-size: 0.78em;
+  min-width: 5.15em;
+}
+#body ul.badges {
+  max-height: min(45dvh, 440px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 0 0.3em;
+}
+#body .badges li {
+  border-bottom: 1px solid #c8b5787a;
+  padding: 0.4em 0.1em;
+}
+.badges progress {
+  width: 95%;
+  accent-color: #65902c;
+  height: 7px;
+  display: block;
+}
+.badges span {
+  font-weight: 700;
+  font-size: 0.84em;
+}
+.badges li.done span {
+  color: #4a7323;
+}
+#unread {
+  left: auto;
+  right: -0.74em;
+  top: -0.7em;
+  bottom: auto;
+  translate: 0 0;
+  border: 2px solid #fff8d1;
+  background: #c42910;
+  font-weight: 850;
+  padding: 0.16em 0.4em;
+  min-width: 1.64em;
+  text-align: center;
+  box-shadow: 0 2px 0 #75370b;
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  #body .guide p {
+    margin-block: 0 0.4em;
+  }
+  #body .shop-list {
+    margin-top: 0.4em;
+  }
+  #body .shop-list li {
+    margin: 0.15em 0;
+    padding-bottom: 0.2em;
+  }
+  #body .shop-list button,
+  .profile-link,
+  .mode-choice button {
+    min-height: 34px;
+  }
+  #body .guide,
+  #body small {
+    line-height: 1.36;
+  }
+  .mode-choice {
+    margin: 0.5em auto 0.3em;
+  }
+  #actions {
+    padding-block: 0.7em 1em;
+  }
+  #actions .primary {
+    min-height: 38px;
+  }
+  #body .buy-note {
+    margin-top: 0.35em;
   }
 }

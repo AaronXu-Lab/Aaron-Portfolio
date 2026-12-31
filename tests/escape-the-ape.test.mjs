@@ -1,650 +1,966 @@
-import assert from 'node:assert/strict';
+// Replay fixtures contain only input coordinates, game clocks and digests.
+// The recording was made on an isolated Android 16 device. The long input
+// stream was verified independently with the supplied APK's play routines.
 import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 import {
   Run,
   FixedClock,
   STEP,
-  METER,
-  START_Y,
-  GRAVITY,
-  BALLOON_TIME,
-  BALLOON_SPEED,
-  CAPACITY,
-  CUP_SIZE,
-  cleanSave,
+  lines,
   equip,
-  spring,
-  crossing,
+  cleanSave,
+  upgrade,
+  barAt,
 } from '../public/tools/escape-the-ape/engine.mjs';
-import { frames, ATLAS_HEIGHT } from '../public/tools/escape-the-ape/sprites.mjs';
+import { Machine, DT, SCALE } from '../public/tools/escape-the-ape/runtime.mjs';
+import { rects, gfx } from '../public/tools/escape-the-ape/parts.mjs';
+import { frames } from '../public/tools/escape-the-ape/sprites.mjs';
+import { costs, milestones } from '../public/tools/escape-the-ape/progress.mjs';
+import { Tilt, tiltSample } from '../public/tools/escape-the-ape/tilt.mjs';
 
-function steps(r, n) {
-  for (let i = 0; i < n; i++) r.step(STEP);
-}
-const line = (r, tilt = 0) => r.place(32, r.hint - tilt, 328, r.hint + tilt);
-function replay(hz, seconds = 30) {
-  const events = [];
-  const r = new Run({
-    height: 700,
-    seed: 12345,
-    emit: (k, o) => events.push([k, o?.kind || '', r.score]),
-  });
-  const clock = new FixedClock();
-  let ticks = 0;
-  for (let f = 0; f <= hz * seconds; f++) {
-    const alpha = clock.advance((f * 1000) / hz, (dt) => {
-      if (ticks % 90 === 0) line(r);
-      ticks++;
-      r.step(dt);
-    });
-    assert.ok(alpha >= 0 && alpha <= 1);
-  }
-  return {
-    ticks,
-    bounces: r.bounces,
-    score: r.score,
-    x: r.x,
-    y: r.y,
-    items: r.taken,
-    combo: r.maxChain,
-    events,
-  };
-}
-
-test('The same input history produces the same 120 Hz simulation at 30–144 Hz', () => {
-  const baseline = replay(60);
-  assert.equal(baseline.ticks, 3600);
-  assert.ok(baseline.score > 200);
-  assert.ok(baseline.items > 5);
-  assert.ok(baseline.bounces >= 5);
-  for (const hz of [30, 48, 59, 75, 90, 120, 144]) assert.deepEqual(replay(hz), baseline);
-});
-test('The opening spring is forgiving, reaches the 23 m reference and only launches once', () => {
-  for (const h of [540, 620, 700, 780, 845]) {
-    const r = new Run({ height: h });
-    steps(r, 1200);
-    assert.equal(r.phase, 'ready');
-    assert.equal(r.y, START_Y);
-    assert.equal(r.place(20, 50, 20, 50), true);
-    steps(r, 300);
-    assert.equal(r.score, 23);
-    assert.equal(r.bounces, 1);
-    steps(r, 440);
-    assert.equal(r.phase, 'play');
-    assert.ok(r.groundBounces >= 2, 'the Android practice floor must catch a miss');
-    assert.equal(r.bounces, 1);
-    assert.equal(r.score, 23);
-    line(r);
-    steps(r, 360);
-    assert.ok(r.bounces >= 2, 'a new line must still work after a missed opening');
-  }
-});
-test('Both drawing directions work and the lower endpoint determines reflected motion', () => {
-  assert.deepEqual(spring(220, 0, 100, 30), spring(100, 30, 220, 0));
-  assert.equal(spring(1, 1, 1, 21), null);
-  assert.equal(spring(50, 50, NaN, 99), null);
-  for (const sign of [1, -1]) {
-    const r = new Run();
-    line(r, 26 * sign);
-    steps(r, 102);
-    assert.equal(r.vx, 0);
-    assert.equal(r.x, 180);
-    assert.equal(r.bounces, 1);
-    line(r, 26 * sign);
-    for (let i = 0; i < 400 && r.bounces === 1; i++) r.step(STEP);
-    assert.equal(r.bounces, 2);
-    assert.equal(Math.sign(r.vx), sign);
-  }
-});
-test('Swept intersection catches fast descents, not ascent or a miss', () => {
-  const s = spring(40, 5, 140, 5);
-  assert.deepEqual(crossing(s, 80, 50, 100, -40), { x: 90, y: 5, ratio: 0.5 });
-  assert.equal(crossing(s, 10, 30, 10, -30), null);
-  assert.equal(crossing(s, 90, -30, 90, 30), null);
-  s.hit = { time: 1 };
-  assert.equal(crossing(s, 90, 30, 90, -30), null);
-});
-test('No huge catch-up after blur or long browser tasks', () => {
-  const clock = new FixedClock();
-  let ticks = 0;
-  const tick = () => ticks++;
-  clock.advance(0, tick);
-  clock.advance(60100, tick);
-  assert.equal(ticks, 14);
-  clock.reset();
-  clock.advance(300000, tick);
-  assert.equal(ticks, 14);
-});
-test('Collectibles, bubble and danger have independent consequences', () => {
-  const r = new Run();
-  line(r);
-  r.collect({ kind: 'gem' });
-  assert.equal(r.gems, 1);
-  r.collect({ kind: 'bubble' });
-  r.vy = 720;
-  r.collect({ kind: 'mine' });
-  assert.equal(r.vy, 720);
-  r.guard = 0;
-  r.collect({ kind: 'web' });
-  assert.equal(r.vy, 0);
-  assert.ok(r.web > 0);
-  assert.equal(r.shakeWeb(), true);
-  assert.ok(r.web > 0);
-  assert.equal(r.shakeWeb(), true);
-  assert.equal(r.web, 0);
-  for (let n = 0; n < 8; n++) r.collect({ kind: 'banana' });
-  assert.equal(r.charge, 8);
-  assert.equal(r.boost, 0);
-  assert.equal(r.drink(), true);
-  assert.equal(r.jump, 'juice');
-  assert.equal(r.charge, 0);
-  assert.equal(r.stun, 0);
-});
-test('Length, tilt, landing and resizing remain bounded', () => {
-  const r = new Run();
-  assert.equal(r.place(36, 200, 37, 501), false);
-  assert.equal(r.phase, 'ready');
-  r.quick();
-  r.resize(630);
-  steps(r, 4);
-  assert.equal(r.phase, 'play');
-  for (let i = 0; i < 6000 && r.playing; i++) {
-    if (i % 55 === 0) r.quick(i % 2 ? 1 : -1);
-    r.step(STEP);
-    assert.ok(r.x >= 0 && r.x <= 360);
-    assert.ok(Number.isFinite(r.y));
-    assert.ok(r.items.length < 50);
-  }
-});
-test('A fall posts a single result, and saves reject invalid values and double charges', () => {
-  const events = [];
-  const r = new Run({ emit: (k) => events.push(k) });
-  line(r);
-  steps(r, 130);
-  line(r);
-  steps(r, 1400);
-  assert.equal(r.phase, 'over');
-  r.finish();
-  assert.equal(events.filter((k) => k === 'end').length, 1);
-  assert.equal(events.filter((k) => k === 'results').length, 1);
-  const save = cleanSave({ gems: 6, best: -5, selected: 'mint', owned: ['fake'], combo: NaN });
-  assert.equal(save.best, 0);
-  assert.equal(save.selected, 'river');
-  assert.equal(equip(save, 'grape'), false);
-  assert.equal(save.gems, 6);
-  assert.ok(equip(save, 'citrus'));
-  assert.equal(save.gems, 1);
-  assert.ok(equip(save, 'river'));
-  assert.ok(equip(save, 'citrus'));
-  assert.equal(save.gems, 1);
-  assert.deepEqual(cleanSave(JSON.parse(JSON.stringify(save))), save);
-});
-test('All sprite rectangles fit the packed WebP atlas', () => {
-  for (const [id, [x, y, w, h]] of Object.entries(frames)) {
-    assert.ok(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= 1024 && y + h <= ATLAS_HEIGHT, id);
-  }
-});
-
-const quiet = (height = 808) => {
-  const r = new Run({ seed: 12, height });
-  r.items = [];
-  r.fill = () => {};
-  return r;
+const root = new URL('../public/tools/escape-the-ape/', import.meta.url);
+const bytes = (f) => readFileSync(new URL(f, root));
+const module = new WebAssembly.Module(bytes('scene.wasm'));
+const start = (options) => new Run({ seed: 67, height: 720, module, ...options });
+const advance = (run, n) => {
+  for (let i = 0; i < n; i++) run.step();
 };
-function fly() {
-  const r = quiet();
-  r.phase = 'play';
-  r.bounces = 2;
-  r.x = 180;
-  r.y = 1800;
-  r.camera = 1558;
-  r.vy = 900;
-  r.peak = r.y;
-  r.sync();
-  r.collect({ kind: 'balloon' });
-  return r;
-}
-test('An early second stroke suffices at 6,000 combinations of height, timing and screen row', () => {
-  let cases = 0;
-  for (const h of [576, 720, 808, 920])
-    for (const row of [0.61, 0.67, 0.69, 0.76, 0.85]) {
-      for (let n = 3; n < 1200; n += 4) {
-        const r = new Run({ height: h, seed: n });
-        assert.ok(r.place(108, r.hint, 252, r.hint));
-        steps(r, n);
-        const x = n % 8 === 3 ? [291, 69] : [69, 291];
-        assert.ok(r.place(x[0], h * row, x[1], h * row));
-        for (let i = 0; i < 4 * 120 && r.bounces < 2; i++) r.step(STEP);
-        assert.equal(r.bounces, 2, JSON.stringify({ h, row, n }));
-        assert.equal(r.phase, 'play');
-        cases++;
-      }
-    }
-  assert.equal(cases, 6000);
-});
-test('A queued second line survives contact, bend and takeoff without repeated input', () => {
-  for (const delay of [1, 10, 26, 31, 45, 57, 65, 86, 108, 120, 189, 245, 277]) {
-    const events = [];
-    const r = new Run({ height: 808, seed: 123, emit: (t) => events.push(t) });
-    assert.ok(r.place(109, 550, 253, 550));
-    steps(r, delay);
-    assert.ok(r.beginStroke(292, 537, 22));
-    r.moveStroke(78, 537, 22);
-    assert.ok(r.endStroke(68, 537, 22));
-    for (let j = delay; j < 552; j++) {
-      r.step(STEP);
-      if (r.bounces === 1 && r.line && r.vy > 0)
-        assert.ok(Math.abs(r.toScreen(r.line.mid) - 537) < 0.0001);
-    }
-    assert.equal(r.bounces, 2);
-    assert.equal(events.filter((t) => t === 'line').length, 2);
-    assert.equal(events.filter((t) => t === 'land').length, 2);
-    assert.ok(r.score >= 41 && r.score <= 44);
-  }
-});
-test('Second stroke keeps following the finger through descent and activates only at release', () => {
-  for (const direction of [-1, 1]) {
-    const r = quiet();
-    let lines = 0,
-      hits = 0;
-    r.emit = (event) => {
-      if (event === 'line') lines++;
-      if (event === 'land') hits++;
-    };
-    r.quick();
-    steps(r, 270);
-    assert.equal(r.bounces, 1);
-    const x1 = 180 - direction * 118,
-      x2 = 180 + direction * 118;
-    const row = 551;
-    assert.ok(r.beginStroke(x1, row, 21));
-    const camera = r.camera;
-    for (let i = 1; i <= 14; i++) {
-      const x = x1 + ((x2 - x1) * i) / 14;
-      r.moveStroke(x, row, 21);
-      steps(r, 6);
-      assert.deepEqual([r.stroke.ax, r.stroke.ay, r.stroke.x, r.stroke.y], [x1, row, x, row]);
-      assert.equal(r.bounces, 1);
-      assert.equal(r.bend, 0);
-      assert.equal(r.spent, null);
-      assert.equal(hits, 1);
-    }
-    assert.ok(
-      r.camera < camera - 200,
-      'the camera must actually have moved through the held gesture',
-    );
-    assert.equal(lines, 1);
-    assert.ok(r.endStroke(x2, row, 21));
-    assert.equal(lines, 2);
-    assert.equal(r.stroke, null);
-    const s = r.line || r.spent;
-    assert.deepEqual([s.x1, s.x2], [62, 298]);
-    assert.ok(Math.abs(r.toScreen(s.y1) - row) < 0.001);
-    assert.ok(Math.abs(r.toScreen(s.y2) - row) < 0.001);
-    assert.equal(r.endStroke(x2, row, 21), false);
-    steps(r, 90);
-    assert.equal(r.bounces, 2);
-    assert.equal(hits, 2);
-    assert.equal(r.chain, 2);
-    assert.ok(r.score > 23);
-    steps(r, 900);
-    assert.equal(r.bounces, 2);
-    assert.equal(r.phase, 'over');
-  }
-});
-test('A cancelled falling stroke never bounces, and the following swipe starts normally', () => {
-  const r = quiet();
-  r.quick();
-  steps(r, 254);
-  r.beginStroke(90, 540, 10);
-  r.moveStroke(290, 540, 10);
-  steps(r, 68);
-  r.cancelStroke(10);
-  assert.equal(r.bounces, 1);
-  assert.equal(r.bend, 0);
-  assert.equal(r.line, null);
-  assert.ok(r.beginStroke(286, 555, 11));
-  r.moveStroke(68, 555, 11);
-  r.endStroke(68, 555, 11);
-  steps(r, 90);
-  assert.equal(r.bounces, 2);
-  assert.equal(r.line, null);
-});
-test('A short deliberate drag retains its endpoints; a stationary tap still receives its shortcut', () => {
-  const r = quiet();
-  r.quick();
-  steps(r, 100);
-  r.beginStroke(170, 545, 1);
-  r.moveStroke(190, 545, 1);
-  r.endStroke(190, 545, 1);
-  assert.deepEqual([r.line.x1, r.line.x2], [170, 190]);
-  r.beginStroke(180, 555, 2);
-  r.endStroke(180, 555, 2);
-  assert.deepEqual([r.line.x1, r.line.x2], [112, 248]);
-});
-test('A late release bends only at contact and never translates the entire line', () => {
-  const r = quiet();
-  r.quick();
-  steps(r, 319);
-  assert.ok(r.vy < 0 && r.bounces === 1);
-  const sy = r.toScreen(r.y) - 15;
-  r.beginStroke(72, sy, 1);
-  r.moveStroke(280, sy, 1);
-  const y = r.y;
-  r.endStroke(280, sy, 1);
-  assert.equal(r.y, y);
-  assert.ok(r.bend > 0);
-  assert.deepEqual([r.spent.x1, r.spent.x2], [72, 280]);
-  assert.ok(Math.abs(r.toScreen(r.spent.y1) - sy) < 0.001);
-  assert.ok(Math.abs(r.toScreen(r.spent.y2) - sy) < 0.001);
-  steps(r, 60);
-  assert.equal(r.bounces, 2);
-});
-test('Draft cancellation, a second pointer and resizing do not corrupt the last valid line', () => {
-  const r = quiet(780);
-  r.quick();
-  steps(r, 92);
-  assert.ok(r.place(88, 500, 269, 520));
-  const s = r.line;
-  r.beginStroke(48, 515, 4);
-  assert.equal(r.beginStroke(67, 533, 5), false);
-  assert.equal(r.endStroke(299, 600, 5), false);
-  r.moveStroke(290, 520, 4);
-  r.resize(654);
-  assert.equal(r.stroke.id, 4);
-  r.cancelStroke(5);
-  assert.equal(r.stroke.id, 4);
-  r.cancelStroke(4);
-  assert.equal(r.stroke, null);
-  assert.equal(r.line, s);
-  assert.ok(Math.abs(r.toScreen(s.mid) / 654 - 510 / 780) < 0.001);
-  assert.equal(r.place(30, 50, 31, 400), false);
-  assert.equal(r.line, s);
-  r.beginStroke(42, 431, 6);
-  assert.ok(r.endStroke(271, 442, 6));
-  steps(r, 240);
-  assert.equal(r.bounces, 2);
-});
-test('Only nearby feet get input tolerance. A distant or deliberately missed line cannot teleport the player', () => {
-  const r = quiet();
-  r.phase = 'play';
-  r.bounces = 2;
-  r.y = r.peak = 3000;
-  r.camera = 2758;
-  r.vy = -460;
-  r.sync();
-  const foot = r.toScreen(r.y);
-  r.beginStroke(30, foot + 10, 1);
-  steps(r, 8);
-  const y = r.y;
-  r.moveStroke(330, foot + 10, 1);
-  r.endStroke(330, foot + 10, 1);
-  assert.ok(Math.abs(r.y - y) < 0.001);
-  steps(r, 40);
-  assert.equal(r.bounces, 3);
-  const miss = quiet();
-  miss.quick();
-  steps(miss, 115);
-  assert.ok(miss.place(14, 529, 98, 529));
-  steps(miss, 530);
-  assert.equal(miss.bounces, 1);
-  assert.ok(miss.groundBounces > 0);
-});
-test('Three consecutive center hits trigger a combo without spending the banana gauge', () => {
-  const r = quiet();
-  for (let i = 0; i < 3; i++) {
-    assert.ok(r.place(68, 538, 292, 538));
-    for (let j = 0; j < 600 && r.bounces < i + 1; j++) r.step(STEP);
-    assert.equal(r.bounces, i + 1);
-  }
-  assert.equal(r.chain, 3);
-  assert.equal(r.comboCount, 1);
-  assert.equal(r.jump, 'combo');
-  assert.equal(r.boost, 0);
-  steps(r, 400);
-  assert.ok(r.score >= 134 && r.score <= 150, r.score);
-});
-test('Balloon pickup and release advance smoothly at 30-144 Hz and keep a waiting line', () => {
-  for (const hz of [30, 48, 60, 90, 120, 144]) {
-    const r = fly(),
-      clock = new FixedClock();
-    assert.ok(r.place(65, 528, 295, 528));
-    let previous = r.camera,
-      speed;
-    for (let f = 0; f <= Math.floor((BALLOON_TIME + 0.23) * hz); f++) {
-      const a = clock.advance((1000 * f) / hz, (dt) => r.step(dt));
-      const pos = r.pc + (r.camera - r.pc) * a;
-      const velocity = (pos - previous) * hz;
-      if (f > 1) {
-        assert.ok(velocity > 0.5, 'frozen camera ' + hz + ' ' + f);
-        assert.ok(velocity < 560, 'camera jumped ' + velocity);
-        if (speed !== undefined)
-          assert.ok(Math.abs(velocity - speed) < 100, JSON.stringify({ hz, f, velocity, speed }));
-        speed = velocity;
-      }
-      previous = pos;
-      assert.ok(Math.abs(r.toScreen(r.line.mid) - 528) < 0.00001);
-    }
-    assert.equal(r.boost, 0);
-    assert.equal(r.score, Math.floor(r.peak / METER));
-    steps(r, 162);
-    assert.equal(r.bounces, 3);
-  }
-});
-test('Balloon uses the Android 210 × 32 ms timer and 23-unit travel, including the fractional last step', () => {
-  const r = fly();
-  const y = r.y;
-  assert.ok(Math.abs(BALLOON_TIME - 6.72) < 1e-8);
-  assert.ok(Math.abs(BALLOON_SPEED - 404.296875) < 1e-8);
-  steps(r, 242);
-  assert.ok(Math.abs(r.y - (y + BALLOON_SPEED * 242 * STEP)) < 1e-5);
-  r.collect({ kind: 'balloon' });
-  assert.ok(Math.abs(r.boost - BALLOON_TIME) < 1e-8);
-  const base = r.y;
-  steps(r, 806);
-  assert.ok(r.boost > 0 && r.boost < STEP);
-  assert.ok(Math.abs(r.y - r.camera - (242 + 54)) < 0.005);
-  steps(r, 1);
-  assert.equal(r.boost, 0);
-  const t = 807 * STEP - BALLOON_TIME;
-  assert.ok(Math.abs(r.y - (base + 807 * STEP * BALLOON_SPEED - 0.5 * GRAVITY * t * t)) < 1e-5);
-  assert.ok(Math.abs(r.vy - (BALLOON_SPEED - GRAVITY * t)) < 1e-4);
-});
-test('A drink is deliberate, never double-spent, preserves the reserved line, and does not count as a landing', () => {
-  const r = quiet();
-  r.quick();
-  steps(r, 140);
-  r.quick();
-  const next = r.line;
-  for (let i = 0; i < CUP_SIZE - 1; i++) r.collect({ kind: 'banana' });
-  assert.ok(!r.cupReady);
-  assert.equal(r.drink(), false);
-  const bunch = { kind: 'bunch' };
-  r.collect(bunch);
-  r.collect(bunch);
-  assert.equal(r.bananas, 6);
-  for (let i = 0; i < 10; i++) r.collect({ kind: 'bunch' });
-  assert.equal(r.charge, CAPACITY);
-  assert.ok(r.cupReady);
-  assert.equal(r.drink(), true);
-  assert.equal(r.drink(), false);
-  assert.equal(r.charge, 0);
-  assert.equal(r.bounces, 1);
-  assert.equal(r.line, next);
-  assert.equal(r.jump, 'juice');
-  steps(r, 250);
-  assert.ok(r.score > 55);
-});
-test('Web escape requires two strokes or releases on timeout. A shield and branches keep separate effects', () => {
-  const r = quiet();
-  r.quick();
-  steps(r, 165);
-  r.collect({ kind: 'web' });
-  const y = r.y;
-  steps(r, 96);
-  assert.equal(r.y, y);
-  for (let i = 0; i < 2; i++) {
-    r.beginStroke(230, 480, i);
-    r.moveStroke(92, 481, i);
-    r.endStroke(92, 481, i);
-  }
-  assert.equal(r.web, 0);
-  assert.ok(r.vy > 0);
-  assert.equal(r.line, null);
-  r.guard = 0;
-  r.collect({ kind: 'web' });
-  steps(r, 250);
-  assert.equal(r.web, 0);
-  assert.ok(r.vy < 0);
-  r.guard = 0;
-  r.collect({ kind: 'branch' });
-  assert.ok(r.shock > 0);
-  assert.ok(r.vy > 0);
-  r.collect({ kind: 'bubble' });
-  const v = r.vy;
-  r.collect({ kind: 'mine' });
-  assert.equal(r.vy, v);
-});
-test('100 seconds of practice and 30 long sessions keep the item pool bounded', () => {
-  const r = new Run({ seed: 187 });
-  r.quick();
-  steps(r, 120 * 100);
-  assert.equal(r.phase, 'play');
-  assert.equal(r.score, 23);
-  assert.equal(r.bounces, 1);
-  assert.ok(r.groundBounces > 55);
-  assert.ok(r.items.length < 40);
-  for (let n = 0; n < 30; n++) {
-    const z = new Run({ seed: n, height: [576, 666, 720, 780, 808, 921][n % 6] });
-    for (let i = 0; i < 120 * 90 && z.playing; i++) {
-      if (i % 175 === 0) z.place(60, z.h * 0.66, 300, z.h * 0.66);
-      if (i % 371 === 0 && z.cupReady) z.drink();
-      z.step(STEP);
-      assert.ok(Number.isFinite(z.x + z.y + z.camera + z.score + z.chaser));
-      assert.ok(z.items.length < 60);
-    }
-    assert.ok(z.bounces >= 3);
-    assert.ok(z.score >= 90);
-  }
-});
-
-test('Replay four Android recordings: tutorial locks the first stroke, then tilt controls direction and height', () => {
-  for (const [coords, metres, vx] of [
-    [[837, 1650, 243, 1650], 42, 0],
-    [[820, 1628, 234, 1684], 38, -265],
-    [[230, 1570, 862, 1730], 34, 575],
-    [[820, 1510, 260, 1780], 30, -860],
-  ]) {
-    let speed;
-    const r = new Run({
-      height: 808,
-      seed: 31,
-      emit(evt) {
-        if (evt === 'bounce' && r.bounces === 2) speed = r.vx;
+const until = (run, ok, limit = 500) => {
+  for (let i = 0; i < limit && !ok(); i++) run.step();
+  assert.ok(ok(), 'State did not arrive at height ' + run.score + ' after ' + run.time + ' s');
+};
+const digest = (data) => createHash('sha256').update(JSON.stringify(data)).digest('hex');
+function core() {
+  return new WebAssembly.Instance(module, {
+    env: {
+      atan2: Math.atan2,
+      service: () => {
+        throw Error('Unexpected remote or platform call');
       },
-    });
-    r.place(114, 533, 250, 577);
-    assert.equal(r.line.y1, r.line.y2);
-    steps(r, 202);
-    assert.equal(r.x, 180);
-    assert.equal(r.vx, 0);
-    r.place(...coords.map((x) => x / 3));
-    steps(r, 805);
-    assert.ok(Math.abs(speed - vx) < 16, String(speed));
-    assert.equal(r.score, metres);
+    },
+  }).exports;
+}
+
+test('The release exposes only the offline game API', () => {
+  const api = core();
+  assert.ok(api.memory instanceof WebAssembly.Memory);
+  assert.equal(api.debug, undefined);
+  assert.ok(
+    WebAssembly.Module.imports(module).every(
+      (x) => x.module === 'env' && ['atan2', 'service'].includes(x.name),
+    ),
+  );
+  assert.equal(DT, 32);
+  assert.equal(STEP, 0.032);
+  assert.equal(SCALE, 360 / 640);
+  assert.equal(typeof api.frame, 'function');
+  assert.equal(typeof api.pointer, 'function');
+});
+
+test('A five-gesture Android recording matches all 542 displayed states and effect cues', () => {
+  const reference = {
+    seed: -919053220,
+    dt: '02212222213221222122222231222222223221322222122222222222222212322212222222221222222222221222222222221222222212232222122221222222322212222322222122231222222222222221222222221222222232222222122222221222222221222213122222222222212222222122222221312221231222222222222222222212222222222222222222222213222122223122222132222212222222222222222122222221222131222212222322213212222222222122222222122222222222222222221222221222222222122212312232122222221222222122232222123122222222222212222122222222122222123222222222222213122222222222222221222222212223',
+    gestures: [
+      [67, 3, 200, 740],
+      [68, 4, 214, 740],
+      [68, 4, 236, 740],
+      [69, 4, 256, 740],
+      [70, 4, 276, 740],
+      [70, 4, 292, 740],
+      [71, 4, 312, 740],
+      [71, 4, 330, 740],
+      [72, 4, 346, 740],
+      [73, 4, 366, 740],
+      [73, 4, 384, 740],
+      [73, 4, 402, 740],
+      [74, 4, 420, 740],
+      [75, 4, 440, 740],
+      [75, 5, 432, 740],
+      [133, 3, 480, 682],
+      [134, 4, 464, 682],
+      [134, 4, 438, 682],
+      [134, 4, 416, 682],
+      [135, 4, 398, 682],
+      [136, 4, 376, 682],
+      [136, 4, 356, 682],
+      [137, 4, 336, 682],
+      [137, 4, 316, 682],
+      [138, 4, 294, 682],
+      [138, 4, 276, 682],
+      [139, 4, 254, 682],
+      [139, 4, 234, 682],
+      [140, 4, 212, 682],
+      [140, 4, 194, 682],
+      [141, 4, 172, 682],
+      [141, 4, 154, 682],
+      [141, 5, 162, 682],
+      [200, 3, 162, 682],
+      [201, 4, 178, 682],
+      [202, 4, 190, 682],
+      [202, 4, 214, 682],
+      [203, 4, 234, 682],
+      [203, 4, 254, 682],
+      [204, 4, 276, 682],
+      [204, 4, 296, 682],
+      [205, 4, 316, 682],
+      [205, 4, 336, 682],
+      [206, 4, 358, 682],
+      [207, 4, 376, 682],
+      [207, 4, 398, 682],
+      [207, 4, 416, 682],
+      [208, 4, 438, 682],
+      [208, 4, 458, 682],
+      [209, 4, 478, 682],
+      [209, 5, 480, 682],
+      [339, 3, 192, 690],
+      [339, 4, 208, 690],
+      [340, 4, 222, 690],
+      [341, 4, 244, 690],
+      [341, 4, 262, 690],
+      [342, 4, 282, 690],
+      [342, 4, 304, 690],
+      [343, 4, 322, 690],
+      [344, 4, 342, 690],
+      [345, 4, 360, 690],
+      [345, 4, 378, 690],
+      [346, 4, 398, 690],
+      [346, 4, 416, 690],
+      [347, 4, 438, 690],
+      [347, 5, 444, 690],
+      [412, 3, 176, 682],
+      [413, 4, 192, 682],
+      [413, 4, 218, 682],
+      [414, 4, 236, 682],
+      [414, 4, 260, 682],
+      [415, 4, 282, 682],
+      [415, 4, 302, 682],
+      [416, 4, 324, 682],
+      [416, 4, 346, 682],
+      [417, 4, 368, 682],
+      [418, 4, 392, 682],
+      [418, 4, 410, 682],
+      [419, 4, 432, 682],
+      [419, 4, 454, 682],
+      [419, 5, 462, 682],
+    ],
+    frames: 542,
+    fields: 14,
+    points: 81,
+    strokes: 5,
+    top: 232,
+    gems: 3,
+    chain: 1,
+    soundEvents: 37,
+    frameHash: 'df5f38ad766d5753772159c6032ea26316f305aa8b78d7a947bd2ec96d6be71c',
+    soundHash: '4c414b604af4dbc3a07e514e9962e483cb71adb56063a5556e42b27f40e253ac',
+  };
+  const c = core();
+  const v = new Int32Array(c.memory.buffer, c.status(), 40),
+    audio = new Int32Array(c.memory.buffer, c.sounds(), 400);
+  c.ready(reference.seed, 386, 47, 0);
+  c.status();
+  const rows = [],
+    sound = [];
+  let cursor = 0,
+    clock = 0;
+  for (let i = 0; i < reference.frames; i++) {
+    while (reference.gestures[cursor]?.[0] === i) {
+      const [, type, x, y] = reference.gestures[cursor++];
+      c.pointer(type, x, y);
+    }
+    const ticks = parseInt(reference.dt[i], 16);
+    if (ticks) c.frame(ticks * 16);
+    clock += ticks;
+    c.status();
+    assert.equal(v[0], clock);
+    assert.equal(v[17], 0, 'game error at step ' + i);
+    // Android sampled the closing timer immediately before the draw call
+    // advances it once. The browser exposes it immediately afterwards.
+    rows.push([
+      ...v.slice(1, 6),
+      ...v.slice(26, 30),
+      v[6],
+      v[9],
+      v[10],
+      v[11] - (v[11] > 0 ? 1 : 0),
+    ]);
+    for (let j = 0; j < v[22]; j++) if (audio[j * 4] === 1) sound.push([i, audio[j * 4 + 1]]);
+    c.drain();
+  }
+  assert.equal(cursor, reference.points);
+  assert.equal(digest(rows), reference.frameHash);
+  assert.equal(sound.length, reference.soundEvents);
+  assert.equal(digest(sound), reference.soundHash);
+  assert.equal(v[7], reference.top);
+  assert.equal(v[8], reference.gems);
+  assert.equal(v[12], reference.chain);
+});
+
+test('7,384 original gameplay frames match the independent Android logic run', () => {
+  const reference = {
+    seed: 2,
+    frames: 7384,
+    axis: [],
+    input: [
+      [41, [3, 194, 744, true], [4, 446, 744, true]],
+      [42, [5, 446, 744, true]],
+      [105, [3, 114, 674, true], [4, 526, 674, true]],
+      [106, [5, 526, 674, true]],
+      [173, [3, 114, 674, true], [4, 526, 674, true]],
+      [174, [5, 526, 674, true]],
+      [304, [3, 114, 674, true], [4, 526, 674, true]],
+      [305, [5, 526, 674, true]],
+      [347, [3, 556, 870], [5, 556, 870]],
+      [398, [3, 114, 674, true], [4, 526, 674, true]],
+      [399, [5, 526, 674, true]],
+      [466, [3, 114, 674, true], [4, 526, 674, true]],
+      [467, [5, 526, 674, true]],
+      [597, [3, 114, 674, true], [4, 526, 674, true]],
+      [598, [5, 526, 674, true]],
+      [679, [3, 114, 674, true], [4, 526, 674, true]],
+      [680, [5, 526, 674, true]],
+      [729, [3, 114, 674, true], [4, 526, 674, true]],
+      [730, [5, 526, 674, true]],
+      [808, [3, 556, 870], [5, 556, 870]],
+      [859, [3, 114, 674, true], [4, 526, 674, true]],
+      [860, [5, 526, 674, true]],
+      [943, [3, 114, 674, true], [4, 526, 674, true]],
+      [944, [5, 526, 674, true]],
+      [993, [3, 114, 674, true], [4, 526, 674, true]],
+      [994, [5, 526, 674, true]],
+      [1066, [3, 556, 870], [5, 556, 870]],
+      [1117, [3, 114, 674, true], [4, 526, 674, true]],
+      [1118, [5, 526, 674, true]],
+      [1196, [3, 114, 674, true], [4, 526, 674, true]],
+      [1197, [5, 526, 674, true]],
+      [1266, [3, 114, 674, true], [4, 526, 674, true]],
+      [1267, [5, 526, 674, true]],
+      [1348, [3, 556, 870], [5, 556, 870]],
+      [1399, [3, 114, 674, true], [4, 526, 674, true]],
+      [1400, [5, 526, 674, true]],
+      [1479, [3, 114, 674, true], [4, 526, 674, true]],
+      [1480, [5, 526, 674, true]],
+      [1548, [3, 114, 674, true], [4, 526, 674, true]],
+      [1549, [5, 526, 674, true]],
+      [1620, [3, 556, 870], [5, 556, 870]],
+      [1671, [3, 114, 674, true], [4, 526, 674, true]],
+      [1672, [5, 526, 674, true]],
+      [1728, [3, 182, 444, true], [4, 450, 444, true]],
+      [1729, [5, 450, 444, true]],
+      [1734, [3, 182, 444, true], [4, 450, 444, true]],
+      [1735, [5, 450, 444, true]],
+      [1740, [3, 182, 444, true], [4, 450, 444, true]],
+      [1741, [5, 450, 444, true]],
+      [1746, [3, 182, 444, true], [4, 450, 444, true]],
+      [1747, [5, 450, 444, true]],
+      [1748, [3, 556, 870], [5, 556, 870]],
+      [1798, [3, 110, 674, true], [4, 522, 674, true]],
+      [1799, [5, 522, 674, true]],
+      [1867, [3, 116, 674, true], [4, 528, 674, true]],
+      [1868, [5, 528, 674, true]],
+      [1998, [3, 116, 674, true], [4, 528, 674, true]],
+      [1999, [5, 528, 674, true]],
+      [2026, [3, 182, 444, true], [4, 450, 444, true]],
+      [2027, [5, 450, 444, true]],
+      [2032, [3, 182, 444, true], [4, 450, 444, true]],
+      [2033, [5, 450, 444, true]],
+      [2038, [3, 182, 444, true], [4, 450, 444, true]],
+      [2039, [5, 450, 444, true]],
+      [2044, [3, 182, 444, true], [4, 450, 444, true]],
+      [2045, [5, 450, 444, true]],
+      [2061, [3, 110, 674, true], [4, 522, 674, true]],
+      [2062, [5, 522, 674, true]],
+      [2130, [3, 110, 674, true], [4, 522, 674, true]],
+      [2131, [5, 522, 674, true]],
+      [2172, [3, 556, 870], [5, 556, 870]],
+      [2222, [3, 110, 674, true], [4, 522, 674, true]],
+      [2223, [5, 522, 674, true]],
+      [2270, [3, 188, 444, true], [4, 456, 444, true]],
+      [2271, [5, 456, 444, true]],
+      [2276, [3, 188, 444, true], [4, 456, 444, true]],
+      [2277, [5, 456, 444, true]],
+      [2282, [3, 188, 444, true], [4, 456, 444, true]],
+      [2283, [5, 456, 444, true]],
+      [2288, [3, 188, 444, true], [4, 456, 444, true]],
+      [2289, [5, 456, 444, true]],
+      [2305, [3, 116, 674, true], [4, 528, 674, true]],
+      [2306, [5, 528, 674, true]],
+      [2360, [3, 180, 444, true], [4, 448, 444, true]],
+      [2361, [5, 448, 444, true]],
+      [2366, [3, 180, 444, true], [4, 448, 444, true]],
+      [2367, [5, 448, 444, true]],
+      [2372, [3, 180, 444, true], [4, 448, 444, true]],
+      [2373, [5, 448, 444, true]],
+      [2378, [3, 180, 444, true], [4, 448, 444, true]],
+      [2379, [5, 448, 444, true]],
+      [2395, [3, 108, 674, true], [4, 520, 674, true]],
+      [2396, [5, 520, 674, true]],
+      [2499, [3, 556, 870], [5, 556, 870]],
+      [2549, [3, 108, 674, true], [4, 520, 674, true]],
+      [2550, [5, 520, 674, true]],
+      [2647, [3, 112, 674, true], [4, 526, 674, true]],
+      [2648, [5, 526, 674, true]],
+      [2702, [3, 112, 674, true], [4, 526, 674, true]],
+      [2703, [5, 526, 674, true]],
+      [2787, [3, 556, 870], [5, 556, 870]],
+      [2838, [3, 112, 674, true], [4, 526, 674, true]],
+      [2839, [5, 526, 674, true]],
+      [3192, [3, 556, 870], [5, 556, 870]],
+      [3242, [3, 112, 674, true], [4, 526, 674, true]],
+      [3243, [5, 526, 674, true]],
+      [3281, [3, 178, 444, true], [4, 446, 444, true]],
+      [3282, [5, 446, 444, true]],
+      [3287, [3, 178, 444, true], [4, 446, 444, true]],
+      [3288, [5, 446, 444, true]],
+      [3293, [3, 178, 444, true], [4, 446, 444, true]],
+      [3294, [5, 446, 444, true]],
+      [3299, [3, 178, 444, true], [4, 446, 444, true]],
+      [3300, [5, 446, 444, true]],
+      [3316, [3, 106, 674, true], [4, 518, 674, true]],
+      [3317, [5, 518, 674, true]],
+      [3394, [3, 556, 870], [5, 556, 870]],
+      [3444, [3, 106, 674, true], [4, 518, 674, true]],
+      [3445, [5, 518, 674, true]],
+      [3500, [3, 114, 674, true], [4, 528, 674, true]],
+      [3501, [5, 528, 674, true]],
+      [3552, [3, 114, 674, true], [4, 528, 674, true]],
+      [3553, [5, 528, 674, true]],
+      [3683, [3, 114, 674, true], [4, 528, 674, true]],
+      [3684, [5, 528, 674, true]],
+      [3748, [3, 114, 674, true], [4, 528, 674, true]],
+      [3749, [5, 528, 674, true]],
+      [3799, [3, 114, 674, true], [4, 528, 674, true]],
+      [3800, [5, 528, 674, true]],
+      [3856, [3, 556, 870], [5, 556, 870]],
+      [3906, [3, 114, 674, true], [4, 528, 674, true]],
+      [3907, [5, 528, 674, true]],
+      [3997, [3, 184, 444, true], [4, 452, 444, true]],
+      [3998, [5, 452, 444, true]],
+      [4003, [3, 184, 444, true], [4, 452, 444, true]],
+      [4004, [5, 452, 444, true]],
+      [4009, [3, 184, 444, true], [4, 452, 444, true]],
+      [4010, [5, 452, 444, true]],
+      [4015, [3, 184, 444, true], [4, 452, 444, true]],
+      [4016, [5, 452, 444, true]],
+      [4032, [3, 112, 674, true], [4, 524, 674, true]],
+      [4033, [5, 524, 674, true]],
+      [4084, [3, 112, 674, true], [4, 524, 674, true]],
+      [4085, [5, 524, 674, true]],
+      [4122, [3, 556, 870], [5, 556, 870]],
+      [4172, [3, 112, 674, true], [4, 524, 674, true]],
+      [4173, [5, 524, 674, true]],
+      [4232, [3, 112, 674, true], [4, 526, 674, true]],
+      [4233, [5, 526, 674, true]],
+      [4300, [3, 112, 674, true], [4, 526, 674, true]],
+      [4301, [5, 526, 674, true]],
+      [4432, [3, 112, 674, true], [4, 526, 674, true]],
+      [4433, [5, 526, 674, true]],
+      [4487, [3, 112, 674, true], [4, 526, 674, true]],
+      [4488, [5, 526, 674, true]],
+      [4519, [3, 184, 444, true], [4, 452, 444, true]],
+      [4520, [5, 452, 444, true]],
+      [4525, [3, 184, 444, true], [4, 452, 444, true]],
+      [4526, [5, 452, 444, true]],
+      [4531, [3, 184, 444, true], [4, 452, 444, true]],
+      [4532, [5, 452, 444, true]],
+      [4537, [3, 184, 444, true], [4, 452, 444, true]],
+      [4538, [5, 452, 444, true]],
+      [4554, [3, 112, 674, true], [4, 524, 674, true]],
+      [4555, [5, 524, 674, true]],
+      [4595, [3, 556, 870], [5, 556, 870]],
+      [4645, [3, 112, 674, true], [4, 524, 674, true]],
+      [4646, [5, 524, 674, true]],
+      [4705, [3, 176, 444, true], [4, 444, 444, true]],
+      [4706, [5, 444, 444, true]],
+      [4711, [3, 176, 444, true], [4, 444, 444, true]],
+      [4712, [5, 444, 444, true]],
+      [4717, [3, 176, 444, true], [4, 444, 444, true]],
+      [4718, [5, 444, 444, true]],
+      [4723, [3, 176, 444, true], [4, 444, 444, true]],
+      [4724, [5, 444, 444, true]],
+      [4740, [3, 104, 674, true], [4, 516, 674, true]],
+      [4741, [5, 516, 674, true]],
+      [4792, [3, 104, 674, true], [4, 516, 674, true]],
+      [4793, [5, 516, 674, true]],
+      [4922, [3, 104, 674, true], [4, 516, 674, true]],
+      [4923, [5, 516, 674, true]],
+      [4956, [3, 110, 674, true], [4, 522, 674, true]],
+      [4957, [5, 522, 674, true]],
+      [4977, [3, 110, 674, true], [4, 522, 674, true]],
+      [4978, [5, 522, 674, true]],
+      [5032, [3, 556, 870], [5, 556, 870]],
+      [5082, [3, 110, 674, true], [4, 522, 674, true]],
+      [5083, [5, 522, 674, true]],
+      [5111, [3, 112, 674, true], [4, 524, 674, true]],
+      [5112, [5, 524, 674, true]],
+      [5146, [3, 114, 674, true], [4, 526, 674, true]],
+      [5147, [5, 526, 674, true]],
+      [5175, [3, 62, 674, true], [4, 474, 674, true]],
+      [5176, [5, 474, 674, true]],
+      [5202, [3, 62, 674, true], [4, 474, 674, true]],
+      [5203, [5, 474, 674, true]],
+      [5229, [3, 62, 674, true], [4, 474, 674, true]],
+      [5230, [5, 474, 674, true]],
+      [5336, [3, 556, 870], [5, 556, 870]],
+      [5386, [3, 62, 674, true], [4, 474, 674, true]],
+      [5387, [5, 474, 674, true]],
+      [5450, [3, 102, 674, true], [4, 516, 674, true]],
+      [5451, [5, 516, 674, true]],
+      [5496, [3, 102, 674, true], [4, 516, 674, true]],
+      [5497, [5, 516, 674, true]],
+      [5589, [3, 102, 674, true], [4, 516, 674, true]],
+      [5590, [5, 516, 674, true]],
+      [5727, [3, 102, 674, true], [4, 516, 674, true]],
+      [5728, [5, 516, 674, true]],
+      [5796, [3, 556, 870], [5, 556, 870]],
+      [5846, [3, 108, 674, true], [4, 522, 674, true]],
+      [5847, [5, 522, 674, true]],
+      [5915, [3, 114, 674, true], [4, 528, 674, true]],
+      [5916, [5, 528, 674, true]],
+      [6010, [3, 556, 870], [5, 556, 870]],
+      [6060, [3, 114, 674, true], [4, 528, 674, true]],
+      [6061, [5, 528, 674, true]],
+      [6140, [3, 114, 674, true], [4, 526, 674, true]],
+      [6141, [5, 526, 674, true]],
+      [6192, [3, 114, 674, true], [4, 526, 674, true]],
+      [6193, [5, 526, 674, true]],
+      [6321, [3, 556, 870], [5, 556, 870]],
+      [6372, [3, 114, 674, true], [4, 526, 674, true]],
+      [6373, [5, 526, 674, true]],
+      [6453, [3, 114, 674, true], [4, 526, 674, true]],
+      [6454, [5, 526, 674, true]],
+      [6509, [3, 114, 674, true], [4, 526, 674, true]],
+      [6510, [5, 526, 674, true]],
+      [6517, [3, 556, 870], [5, 556, 870]],
+      [6846, [3, 114, 674, true], [4, 526, 674, true]],
+      [6847, [5, 526, 674, true]],
+      [6975, [3, 110, 674, true], [4, 522, 674, true]],
+      [6976, [5, 522, 674, true]],
+      [7105, [3, 116, 674, true], [4, 528, 674, true]],
+      [7106, [5, 528, 674, true]],
+      [7131, [3, 116, 674, true], [4, 528, 674, true]],
+      [7132, [5, 528, 674, true]],
+    ],
+    expected: '48948b964e14fdbc3d1c4dcf0946041b768f36f2d93921cac35d3eccaae31490',
+    height: 3987,
+    gems: 74,
+    progress: [73, 45, 3, 27, 32, 1],
+    rewards: 230,
+  };
+  const c = core(),
+    v = new Int32Array(c.memory.buffer, c.status(), 40);
+  const draw = new Int32Array(c.memory.buffer, c.graphics(), 2400 * 9);
+  const profile = new Uint32Array(c.memory.buffer, c.recordsPtr(), 8);
+  const jobs = new Set(),
+    poses = new Set(),
+    effects = new Set();
+  const audio = new Int32Array(c.memory.buffer, c.sounds(), 400);
+  const cmd = Number(Object.keys(gfx).find((i) => gfx[i] === 'DrawImage'));
+  const rows = [];
+  let cursor = 0,
+    axis = 0,
+    shield = 0,
+    rope = 0,
+    giant = 0;
+  c.ready(reference.seed, 0, 0, 0);
+  for (let i = 0; i < reference.frames; i++) {
+    if (reference.axis[axis]?.[0] === i) c.steer(reference.axis[axis++][1]);
+    if (reference.input[cursor]?.[0] === i) {
+      for (const e of reference.input[cursor++].slice(1)) c.pointer(...e);
+    }
+    c.frame(DT);
+    c.status();
+    assert.equal(v[17], 0, 'error at ' + i);
+    assert.equal(v[15], 0, 'premature result at ' + i);
+    assert.ok(v[21] < 2400);
+    for (let k = 0; k < v[22]; k++) if (audio[k * 4] === 1) effects.add(audio[k * 4 + 1]);
+    jobs.add(v[20]);
+    poses.add(v[4]);
+    let hash = 0,
+      count = 0;
+    for (let k = 0; k < 9 * v[21]; k += 9) {
+      const op = draw[k];
+      if (gfx[op] === 'pactDrawElements') shield++;
+      if (gfx[op] === 'pactDrawArrays') rope++;
+      if (op !== cmd) continue;
+      if (draw[k + 5] >= 540 && draw[k + 5] <= 546) {
+        giant++;
+        assert.ok(draw[k + 3] > 0 && draw[k + 4] > 0, 'empty lamp pose');
+      }
+      for (let a = 1; a < 9; a++) hash = (Math.imul(hash, 31) + draw[k + a]) | 0;
+      count++;
+    }
+    const s = Array.from(v);
+    // The oracle covers all four motion jobs, the scheduler and camera,
+    // platform and actor coordinates, score, wallet, and draw stream.
+    s[18] = s[19] = 0;
+    s[21] = count;
+    s[22] = hash;
+    s.push(...profile.slice(2, 6));
+    rows.push(s);
+    c.drain();
+  }
+  assert.equal(digest(rows), reference.expected);
+  assert.equal(cursor, reference.input.length);
+  assert.equal(v[7], reference.height);
+  assert.equal(v[8], reference.gems);
+  assert.deepEqual(Array.from(profile.slice(0, 6)), reference.progress);
+  assert.equal(v[36], reference.rewards);
+  assert.deepEqual([...jobs].sort(), [0, 1, 2, 3]);
+  assert.ok(rope > 0 && shield > 0 && giant > 0);
+  for (const id of [
+    3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 23, 24, 25, 32,
+  ])
+    assert.ok(effects.has(id), 'effect ' + id);
+  for (const pose of [3, 9, 11, 17, 22, 26, 29, 33, 37, 42, 46])
+    assert.ok(poses.has(pose), 'pose ' + pose);
+  c.frame(32);
+  c.status();
+  assert.equal(v[15], 1);
+});
+
+test('Physical time and final height agree at 30, 60, 90, 120 and 144 display frames per second', () => {
+  function runAt(hz) {
+    const r = start();
+    r.quick();
+    const clock = new FixedClock();
+    let n = 0;
+    for (let f = 0; f <= 4 * hz; f++) {
+      const alpha = clock.advance((1000 * f) / hz, () => {
+        if (n === 25) r.quick();
+        r.step();
+        n++;
+      });
+      assert.ok(alpha >= 0 && alpha <= 1);
+    }
+    return [r.score, r.y, r.x, r.bounces, r.camera, n];
+  }
+  const first = runAt(30);
+  assert.equal(first[3], 2);
+  assert.equal(first[5], 125);
+  for (const hz of [60, 90, 120, 144]) assert.deepEqual(runAt(hz), first);
+});
+
+test('Pausing or hiding a tab cannot fast-forward the game on return', () => {
+  const clock = new FixedClock();
+  let calls = 0;
+  clock.advance(123, () => calls++);
+  clock.advance(65123, () => calls++);
+  assert.equal(calls, 3);
+  clock.reset();
+  clock.advance(1500000, () => calls++);
+  assert.equal(calls, 3);
+});
+
+test('The opening pauses on the Android tutorial and waits without a forced launch', () => {
+  const r = start();
+  advance(r, 100);
+  assert.equal(r.waiting, true);
+  assert.equal(r.tutorial, true);
+  assert.equal(r.y, 367);
+  assert.equal(r.camera, 960);
+  const hold = [r.x, r.y, r.bounces];
+  advance(r, 120);
+  assert.deepEqual([r.x, r.y, r.bounces], hold);
+  r.place(97, r.hint - 25, 262, r.hint + 39);
+  advance(r, 1);
+  assert.deepEqual(Array.from(r.v.slice(26, 30)), [195, 217, 445, 217]);
+  advance(r, 62);
+  assert.equal(r.bounces, 1);
+  assert.equal(r.score, 23);
+});
+
+test('One early second stroke stays put and works before, during and after first contact', () => {
+  for (const height of [540, 576, 690, 785, 860])
+    for (const when of [0, 3, 10, 15, 24, 44, 66]) {
+      const r = start({ height });
+      r.quick();
+      advance(r, when);
+      const y = 0.689 * height;
+      r.place(297, y, 63, y);
+      const ref = [297, y, 63, y];
+      for (let i = 0; i < 132 && r.bounces < 2; i++) {
+        assert.ok(r.line, 'lost pending stroke ' + [height, when, i]);
+        assert.deepEqual([r.line.ax, r.line.ay, r.line.x, r.line.y], ref);
+        r.step();
+      }
+      assert.equal(r.bounces, 2, [height, when].join());
+      assert.equal(r.line, null);
+      advance(r, 40);
+      assert.ok(r.score > 23);
+    }
+});
+
+test('Tall viewports can reach a line below the 960-unit Android viewport', () => {
+  for (const height of [576, 720, 820, 890])
+    for (const bottom of [0.73, 0.8, 0.85, 0.89]) {
+      const r = start({ height });
+      r.quick();
+      advance(r, 25);
+      r.place(60, bottom * height, 300, bottom * height);
+      until(r, () => r.bounces === 2, 110);
+      assert.ok(Math.abs(r.foot - bottom * height) < 35, 'foot ' + [r.foot, bottom, height]);
+    }
+});
+
+test('A fixed off-centre stroke never pulls the player sideways or invents a contact', () => {
+  const r = start();
+  r.quick();
+  advance(r, 26);
+  r.place(10, 496, 120, 496);
+  advance(r, 108);
+  assert.equal(r.bounces, 1);
+  assert.equal(r.x, 180);
+  assert.ok(r.line);
+  assert.equal(r.line.y, 496);
+  assert.ok(r.foot < r.h);
+  r.place(60, 514, 310, 514);
+  until(r, () => r.bounces === 2);
+});
+
+test('Only releasing the matching pointer commits a draft. A blur only cancels the draft', () => {
+  const r = start();
+  r.quick();
+  advance(r, 32);
+  r.place(72, 540, 288, 540);
+  const old = r.line;
+  assert.ok(r.beginStroke(110, 451, 5));
+  r.moveStroke(245, 500, 29);
+  assert.equal(r.stroke.x, 110);
+  assert.equal(r.endStroke(240, 500, 29), false);
+  assert.equal(r.beginStroke(222, 222, 6), false);
+  r.cancelStroke(6);
+  assert.ok(r.stroke);
+  r.cancelStroke(5);
+  assert.equal(r.stroke, null);
+  assert.equal(r.line, old);
+  r.beginStroke(300, 580, 7);
+  r.moveStroke(60, 530, 7);
+  advance(r, 15);
+  assert.equal(r.line, old);
+  r.endStroke(60, 530, 7);
+  assert.notEqual(r.line, old);
+  assert.deepEqual([r.line.ax, r.line.ay, r.line.x, r.line.y], [300, 580, 60, 530]);
+});
+
+test('Invalid small horizontal and vertical drafts are rejected before a valid line is lost', () => {
+  const r = start();
+  r.quick();
+  advance(r, 25);
+  r.place(60, 497, 300, 497);
+  const valid = r.line;
+  assert.equal(r.place(166, 480, 194, 480), false);
+  assert.equal(r.place(160, 390, 160, 525), false);
+  assert.equal(r.line, valid);
+  assert.ok(r.message);
+  assert.ok(r.place(180, 497, 180, 497));
+  until(r, () => r.bounces === 2);
+});
+
+test('A held pointer can pass through the falling player without consuming a draft', () => {
+  const r = start();
+  r.quick();
+  advance(r, 25);
+  r.beginStroke(54, 535, 5);
+  r.moveStroke(302, 535, 5);
+  advance(r, 55);
+  assert.equal(r.bounces, 1);
+  assert.equal(r.line, null);
+  r.endStroke(303, 542, 5);
+  until(r, () => r.bounces === 2, 40);
+});
+
+test('Forward and reverse strokes agree, and a slope changes horizontal velocity', () => {
+  function at(y, flip = false) {
+    const r = start();
+    r.quick();
+    advance(r, 25);
+    if (flip) r.place(270, 490 + y, 90, 490 - y);
+    else r.place(90, 490 - y, 270, 490 + y);
+    advance(r, 79);
+    assert.equal(r.bounces, 2);
+    return [r.x, r.y, r.score];
+  }
+  assert.deepEqual(at(0), at(0, true));
+  assert.equal(at(0)[0], 180);
+  assert.ok(at(35)[0] < 180);
+  assert.ok(at(-35)[0] > 180);
+});
+
+test('Changing viewport height preserves both screen rows of a pending sloped line', () => {
+  const r = start();
+  r.quick();
+  advance(r, 58);
+  r.place(78, 430, 270, 545);
+  r.resize(864);
+  assert.equal(r.line.ay, 516);
+  assert.equal(r.line.y, 654);
+  assert.equal(r.line.ax, 78);
+  assert.equal(r.line.x, 270);
+  advance(r, 10);
+  assert.equal(r.line.sent, true);
+  r.resize(720);
+  assert.equal(r.line.ay, 430);
+  assert.equal(r.line.y, 545);
+  until(r, () => r.bounces === 2, 50);
+});
+
+test('Original touch events are live during the drag and advance in world coordinates', () => {
+  const r = start({ profile: { strict: true } });
+  advance(r, 54);
+  const y = r.hint;
+  r.beginStroke(108, y, 1);
+  r.moveStroke(246, y, 1);
+  advance(r, 3);
+  assert.equal(r.v[5], 2);
+  r.endStroke(250, y, 1);
+  assert.equal(r.v[5], 4);
+  advance(r, 28);
+  r.beginStroke(81, 486, 12);
+  r.moveStroke(279, 486, 12);
+  advance(r, 3);
+  r.endStroke(279, 486, 12);
+  const anchor = r.v[27];
+  assert.equal(r.v[5], 4);
+  assert.equal(r.line, null);
+  advance(r, 4);
+  assert.equal(r.v[27], anchor);
+  assert.notEqual(r.toScreen(anchor), 486);
+  advance(r, 41);
+  assert.equal(r.bounces, 1);
+  r.beginStroke(298, 541, 13);
+  r.moveStroke(69, 541, 13);
+  advance(r, 2);
+  r.endStroke(69, 541, 13);
+  until(r, () => r.bounces === 2, 45);
+});
+
+test('A double touch becomes one spring, even when both pointers lift on one tick', () => {
+  for (const strict of [false, true]) {
+    const r = start({ profile: { strict } });
+    r.quick();
+    advance(r, 65);
+    r.beginStroke(75, 490, 10);
+    r.beginStroke(285, 490, 11, true);
+    r.moveStroke(70, 490, 10);
+    r.moveStroke(290, 490, 11);
+    assert.ok(r.endStroke(70, 490, 10));
+    assert.equal(r.endStroke(290, 490, 11), false);
+    until(r, () => r.bounces === 2, 40);
+    advance(r, 25);
     assert.equal(r.bounces, 2);
   }
 });
 
-test('Every deployed offline cache entry matches the shipped game bytes', async () => {
-  const { readFile, readdir } = await import('node:fs/promises');
-  const { createHash } = await import('node:crypto');
-  const directory = new URL('../public/tools/escape-the-ape/', import.meta.url);
-  const script = await readFile(new URL('sw.js', directory), 'utf8');
-  const files = JSON.parse(script.match(/const files = (\{[\s\S]*?\});/)[1]);
-  const wanted = (await readdir(directory, { recursive: true, withFileTypes: true })).filter(
-    (d) =>
-      d.isFile() && !d.name.startsWith('.') && d.name !== 'sw.js' && !d.name.startsWith('card-'),
+test('The web controls displace the Android HUD touch areas, including the old pause area', () => {
+  const r = start({ profile: { strict: true } });
+  r.quick();
+  advance(r, 25);
+  r.beginStroke(52, r.margin + 42, 1);
+  r.moveStroke(207, 420, 1);
+  advance(r, 1);
+  r.cancelStroke(1);
+  assert.ok(r.playing);
+  assert.equal(r.v[17], 0);
+  assert.equal(r.v[5], 0);
+  r.beginStroke(60, 446, 2);
+  r.moveStroke(275, 446, 2);
+  r.endStroke(275, 446, 2);
+  advance(r, 1);
+  assert.equal(r.v[5], 4);
+});
+
+test('A centred third landing triggers the original combo and the matching achievements', () => {
+  const events = [];
+  const r = start({ seed: 2, height: 576, emit: (t, a) => events.push([t, a]) });
+  r.quick();
+  for (let i = 0; i < 290; i++) {
+    if (r.bounces && !r.line && !r.release) r.place(64, 397, 296, 397);
+    r.step();
+    if (r.maxChain === 3 && r.v[4] === 35) break;
+  }
+  assert.equal(r.maxChain, 3);
+  assert.ok(events.some(([t, k]) => t === 'effect' && k === 8));
+  const earned = events.filter((x) => x[0] === 'achievement').map((x) => x[1].id);
+  assert.deepEqual(earned, [0, 15]);
+  assert.equal(r.v[36], 20);
+  assert.equal(r.gems, r.v[8] + 20);
+});
+
+test('The original gauge consumes one charge and cannot be spent twice', () => {
+  const r = start({ seed: 2, height: 576 });
+  assert.equal(r.drink(), false);
+  r.quick();
+  for (let i = 0; i < 450 && !r.cupReady; i++) {
+    if (r.bounces && !r.line && !r.release) r.place(64, 0.69 * r.h, 296, 0.69 * r.h);
+    r.step();
+  }
+  assert.equal(r.v[9], 16);
+  assert.equal(r.charge, 4);
+  const b = r.bounces;
+  assert.ok(r.drink());
+  assert.equal(r.drink(), false);
+  assert.equal(r.v[9], 49);
+  advance(r, 8);
+  assert.equal(r.bounces, b);
+  assert.equal(r.v[14], 1);
+  assert.ok(r.line);
+});
+
+test('A stored achievement is not awarded again on a new run', () => {
+  const r = start({ profile: { earned: [0, 15], counts: [2, 0, 0, 0, 0, 0] } });
+  r.quick();
+  advance(r, 20);
+  r.quick();
+  advance(r, 119);
+  assert.ok(r.score > 30);
+  assert.equal(r.v[36], 0);
+  assert.equal(r.records[0], 4);
+});
+
+test('A natural fall finishes only once. A new seed resets the scene and camera', () => {
+  const events = [];
+  const r = start({ emit: (t) => events.push(t) });
+  r.quick();
+  advance(r, 26);
+  r.quick();
+  advance(r, 415);
+  assert.equal(r.phase, 'over');
+  assert.equal(events.filter((t) => t === 'end').length, 1);
+  assert.equal(events.filter((t) => t === 'results').length, 1);
+  assert.equal(r.quick(), false);
+  r.machine.reset(67);
+  const m = new Machine({ module, seed: 67 });
+  assert.deepEqual(r.machine.state, m.state);
+  assert.equal(m.state[3], 960);
+});
+
+test('Legacy scores, colors and wallet are kept separate from new offline progress', () => {
+  const save = cleanSave({
+    best: 335,
+    gems: 17,
+    owned: ['mint', 'cash', 'mint'],
+    selected: 'mint',
+    sound: false,
+    runs: 4,
+  });
+  assert.equal(save.best, 335);
+  assert.equal(barAt(save, 0), 0);
+  assert.equal(save.sound, false);
+  assert.equal(save.runs, 4);
+  assert.deepEqual(save.owned, ['river', 'mint']);
+  assert.ok(equip(save, 'citrus'));
+  assert.equal(save.gems, 12);
+  assert.ok(equip(save, 'citrus'));
+  assert.equal(save.gems, 12);
+  assert.equal(equip(save, 'grape'), false);
+  assert.equal(equip(save, 'unknown'), false);
+  assert.equal(cleanSave(null).selected, lines[0].id);
+  const broken = cleanSave({
+    levels: [-1, 99, '3'],
+    earned: [0, 28, 28, -7, 25, 26, 27],
+    gems: Infinity,
+    counts: [2.5],
+  });
+  assert.deepEqual(broken.earned, [0, 28]);
+  assert.deepEqual(broken.levels, [0, 6, 0]);
+  assert.equal(broken.gems, 0);
+  assert.equal(broken.counts[0], 0);
+});
+
+test('All offline upgrades charge the original prices and grant each final reward once', () => {
+  assert.equal(milestones.length, 29);
+  assert.deepEqual(
+    costs.map((a) => a[0]),
+    [500, 400, 200],
   );
-  const { fileURLToPath } = await import('node:url');
-  const path = await import('node:path');
-  const expected = wanted
-    .map((d) =>
-      path
-        .relative(fileURLToPath(directory), path.join(d.parentPath, d.name))
-        .split(path.sep)
-        .join('/'),
-    )
-    .sort();
-  assert.deepEqual(Object.keys(files).sort(), expected);
-  for (const [name, integrity] of Object.entries(files)) {
-    const bytes = await readFile(new URL(name, directory));
-    assert.equal(integrity, 'sha256-' + createHash('sha256').update(bytes).digest('base64'), name);
+  const low = cleanSave({ gems: 199 });
+  upgrade(low, 2);
+  assert.equal(low.gems, 199);
+  assert.equal(low.levels[2], 0);
+  const total = costs.flat().reduce((s, n) => s + n, 0);
+  const d = cleanSave({ gems: total });
+  for (let i = 0; i < 3; i++) for (const price of costs[i]) upgrade(d, i);
+  assert.deepEqual(d.levels, [7, 6, 7]);
+  assert.deepEqual(d.earned, [28, 29, 30, 31]);
+  assert.equal(d.gems, 450);
+  for (let i = 0; i < 3; i++) assert.deepEqual(upgrade(d, i), []);
+  assert.equal(d.gems, 450);
+  assert.equal(barAt(d, 10), 3);
+  function height(level) {
+    const r = start({ profile: { levels: [level, 0, 0] } });
+    r.quick();
+    advance(r, 25);
+    r.place(40, 490, 320, 490);
+    advance(r, 142);
+    return r.score;
+  }
+  assert.ok(height(7) > height(0));
+});
+
+test('Balloon tilt is opt-in and uses the device orientation and filtered game input', () => {
+  const tilt = new Tilt();
+  assert.equal(tilt.enabled, false);
+  assert.equal(tilt.direction(), 0);
+  assert.equal(tiltSample(35, 0, 0), 1);
+  assert.equal(tiltSample(-35, 0, 0), -1);
+  assert.equal(tiltSample(0, 90, 35), 1);
+  tilt.listening = true;
+  tilt.sample = 1;
+  assert.ok(tilt.direction() > 0 && tilt.direction() < 1);
+  for (let i = 0; i < 65; i++) tilt.direction();
+  assert.ok(tilt.direction() > 0.8);
+});
+
+test('Every sprite rectangle stays within the actual packed texture dimensions', () => {
+  for (const [name, table] of [
+    ['actors', rects],
+    ['sprites', frames],
+  ]) {
+    const buf = bytes('assets/' + name + '.webp');
+    const type = buf.toString('ascii', 12, 16);
+    let w, h;
+    if (type === 'VP8L') {
+      const bits = buf.readUInt32LE(21);
+      w = (bits & 16383) + 1;
+      h = ((bits >>> 14) & 16383) + 1;
+    } else if (type === 'VP8X') {
+      w = buf.readUIntLE(24, 3) + 1;
+      h = buf.readUIntLE(27, 3) + 1;
+    } else {
+      w = buf.readUInt16LE(26) & 16383;
+      h = buf.readUInt16LE(28) & 16383;
+    }
+    for (const [id, [x, y, a, b]] of Object.entries(table))
+      assert.ok(x >= 0 && y >= 0 && a > 0 && b > 0 && x + a <= w && y + b <= h, name + ' ' + id);
   }
 });
 
-test('Desktop mouse-up leaves both endpoints at their drawn coordinates through the downswing', () => {
-  for (const h of [540, 576, 620, 780, 808])
-    for (const [ax, ay, bx, by] of [
-      [76, 0.83, 284, 0.83],
-      [281, 0.82, 71, 0.72],
-      [116, 0.53, 230, 0.88],
-      [66, 0.69, 294, 0.69],
-    ]) {
-      const r = quiet(h);
-      r.quick();
-      steps(r, 188);
-      r.beginStroke(ax, ay * h, 21);
-      r.moveStroke(bx, by * h, 21);
-      assert.ok(r.endStroke(bx, by * h, 21));
-      const line = r.line;
-      const sy = ax < bx ? [ay * h, by * h] : [by * h, ay * h];
-      const check = () => {
-        assert.ok(Math.abs(r.toScreen(line.y1) - sy[0]) < 1e-6, 'left anchor moved');
-        assert.ok(Math.abs(r.toScreen(line.y2) - sy[1]) < 1e-6, 'right anchor moved');
-      };
-      for (let i = 0; i < 300 && r.line; i++) {
-        check();
-        r.step(STEP);
-      }
-      assert.equal(r.spent, line, 'the actual released line must be hit');
-      check();
-      assert.ok(Math.abs(r.toScreen(r.y) - h * (ay + ((by - ay) * (r.x - ax)) / (bx - ax))) < 1e-6);
-      steps(r, 60);
-      assert.equal(r.bounces, 2);
-    }
-});
-test('An off-centre line remains visible through a practice-floor miss until replaced', () => {
-  const r = quiet(576);
-  r.quick();
-  steps(r, 236);
-  r.place(15, 385, 126, 444);
-  const missed = r.line;
-  const start = r.camera;
-  for (let i = 0; i < 590; i++) {
-    r.step(STEP);
-    assert.equal(r.line, missed);
-    assert.ok(Math.abs(r.toScreen(missed.y1) - 385) < 1e-6);
-    assert.ok(Math.abs(r.toScreen(missed.y2) - 444) < 1e-6);
-  }
-  assert.equal(r.bounces, 1);
-  assert.ok(r.groundBounces > 1 && start - r.camera > 300);
-  r.place(95, 405, 265, 405);
-  assert.notEqual(r.line, missed);
-  steps(r, 270);
-  assert.equal(r.bounces, 2);
-});
-test('A steep released line retains its angle and a resize scales the two rows independently', () => {
-  const r = quiet(576);
-  r.quick();
-  steps(r, 107);
-  r.place(232, 485, 130, 307);
-  const s = r.line;
-  for (const next of [808, 640, 900, 576]) {
-    r.resize(next);
-    steps(r, 5);
-    assert.ok(Math.abs(r.toScreen(s.y1) - (307 * next) / 576) < 0.001);
-    assert.ok(Math.abs(r.toScreen(s.y2) - (485 * next) / 576) < 0.001);
-    assert.deepEqual([s.x1, s.x2], [130, 232]);
+test('Every file in the installable release is present and has a matching integrity digest', () => {
+  const worker = bytes('sw.js').toString();
+  const manifest = JSON.parse(worker.match(/const files = (\{[\s\S]*?\});/)[1]);
+  const dir = fileURLToPath(root);
+  const files = readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter(
+      (f) =>
+        f.isFile() && !f.name.startsWith('.') && f.name !== 'sw.js' && !f.name.startsWith('card-'),
+    )
+    .map((f) => path.relative(dir, path.join(f.parentPath, f.name)).split(path.sep).join('/'))
+    .sort();
+  assert.deepEqual(Object.keys(manifest).sort(), files);
+  assert.ok(files.includes('scene.wasm'));
+  for (const [name, integrity] of Object.entries(manifest)) {
+    assert.equal(
+      integrity,
+      'sha256-' + createHash('sha256').update(bytes(name)).digest('base64'),
+      name,
+    );
+    assert.ok(!/\.(apk|idsig|jks|so|keystore|o|log|elf|zip|env)$/i.test(name));
   }
 });

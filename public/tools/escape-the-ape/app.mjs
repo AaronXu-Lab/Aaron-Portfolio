@@ -1,6 +1,8 @@
-import { Run, FixedClock, W, lines, cleanSave, equip, clamp } from './engine.mjs';
-import { Painter, loadArt } from './paint.mjs';
+import { Run, FixedClock, W, lines, cleanSave, equip, clamp, upgrade, barAt } from './engine.mjs';
+import { Painter, loadArt } from './renderer.mjs';
+import { costs, milestones } from './progress.mjs';
 import { Effects } from './audio.mjs';
+import { Tilt } from './tilt.mjs';
 import { frames } from './sprites.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -44,6 +46,7 @@ function updateSave(edit) {
   return result;
 }
 const sound = new Effects(save.sound);
+const tilt = new Tilt();
 const clock = new FixedClock();
 let painter,
   run,
@@ -71,7 +74,15 @@ function cupState() {
   const hide = sheet || scene !== 'playing' || !run?.cupReady;
   if (cup.hidden !== !!hide) cup.hidden = !!hide;
 }
+function badgeCount() {
+  const unread = save.earned.filter((id) => !save.seen.includes(id)).length;
+  const badge = $('unread');
+  badge.hidden = unread === 0;
+  badge.textContent = String(unread);
+  $('best').setAttribute('aria-label', unread ? '我的纪录，' + unread + ' 项新成就' : '我的纪录');
+}
 function controls() {
+  badgeCount();
   cupState();
   $('install').hidden = scene !== 'menu' || installed();
   $('expand').hidden = !canExpand();
@@ -128,12 +139,14 @@ function loop(time) {
   requestFrame();
 }
 function step(dt) {
+  tilt.watch(run.playing && run.balloon);
+  const axis = tilt.direction();
   run.steering =
     left || right
       ? Number(right) - Number(left)
-      : run.stroke
+      : run.stroke && run.balloon
         ? clamp((run.stroke.x - 180) / 125, -1, 1)
-        : 0;
+        : axis;
   run.step(dt);
 }
 function requestFrame() {
@@ -141,6 +154,7 @@ function requestFrame() {
     frameId = requestAnimationFrame(loop);
 }
 function freeze() {
+  tilt.watch(false);
   if (frameId) cancelAnimationFrame(frameId);
   frameId = 0;
   clock.reset();
@@ -149,9 +163,10 @@ function freeze() {
   left = right = false;
 }
 function keepScore(countRun = false) {
-  if (!run || (!countRun && run.score <= save.best && run.maxChain <= save.combo)) return;
+  if (!run || (!countRun && run.score <= save.sceneBest && run.maxChain <= save.combo)) return;
   updateSave((current) => {
     current.best = Math.max(current.best, run.score);
+    current.sceneBest = Math.max(current.sceneBest, run.score);
     current.combo = Math.max(current.combo, run.maxChain);
     if (countRun) current.runs++;
   });
@@ -175,6 +190,7 @@ function dismiss() {
 function home() {
   freeze();
   keepScore();
+  run?.dispose();
   run = null;
   sound.stop();
   painter.effects.length = 0;
@@ -193,7 +209,9 @@ function start() {
   sound.play('menu');
   painter.effects.length = 0;
   safeArea();
+  run?.dispose();
   run = new Run({
+    profile: save,
     height: painter.h,
     best: save.best,
     seed: (Math.random() * 0xffffffff) >>> 0,
@@ -207,80 +225,62 @@ function start() {
 }
 function gameEvent(type, d) {
   switch (type) {
-    case 'line':
-      sound.play('line');
+    case 'effect':
+      sound.cue(d);
       break;
-    case 'land':
-      sound.play('land');
+    case 'photo':
+      sound.cue(33);
+      sound.cue(34);
       break;
-    case 'wall':
-      sound.play(run.fast ? 'wall3' : d.x < 180 ? 'wall' : 'wall2');
-      painter.burst(type, d, run);
+    case 'stopSound':
+      sound.stop();
       break;
-    case 'bounce':
-      sound.play(
-        d.superJump ? 'combo' : d.perfect ? 'good' : 'jump',
-        1 + Math.min(d.combo, 5) * 0.035,
-      );
-      if (run.bounces === 1 && !run.line) announce('再在悟空脚下划一条线，接住下一跳。');
-      if (d.combo > 1) announce('连续命中 ' + d.combo + ' 次');
-      painter.burst(type, d, run);
+    case 'stopEffect':
+      sound.halt(d);
       break;
-    case 'pick':
-      if (d.kind === 'gem') {
-        updateSave((current) => {
-          current.gems++;
-        });
-        sound.play('gem');
-      } else if (d.kind === 'bubble') sound.play('bubble');
-      else if (d.kind !== 'balloon') sound.play('banana', 1 + run.charge * 0.035);
-      painter.burst(type, d, run);
+    case 'coins':
+      updateSave((current) => {
+        current.gems += d;
+      });
       break;
-    case 'ground':
-      sound.play('land');
+    case 'counter':
+      updateSave((current) => {
+        current.counts[d]++;
+      });
       break;
-    case 'charged':
-      sound.play('charged');
-      announce('香蕉杯已满，点右下角或按 B 冲刺。');
-      break;
-    case 'juice':
-      announce('已使用香蕉杯冲刺');
-      sound.play('juice');
-      painter.burst(type, d, run);
-      break;
-    case 'struggle':
-    case 'free':
-      sound.play('cut');
-      painter.burst(type, d, run);
-      break;
-    case 'release':
-      announce('气球飞行结束');
-      sound.play('pop');
-      break;
-    case 'boost':
-      announce('气球起飞，按住左右两侧转向');
-      sound.play('boost');
-      painter.burst(type, d, run);
-      break;
-    case 'hit':
-      sound.play(d.kind === 'web' ? 'web' : d.kind === 'branch' ? 'branch' : 'hit');
-      if (d.kind === 'web') announce('快速横划两次，挣脱蛛网。');
-      painter.burst(type, d, run);
-      break;
-    case 'pop':
-      painter.burst(type, d, run);
+    case 'achievement':
+      updateSave((current) => {
+        if (current.earned.includes(d.id)) return;
+        current.earned.push(d.id);
+        current.gems += d.reward;
+      });
+      announce('达成「' + d.title + '」，获得 ' + d.reward + ' 颗钻石');
       break;
     case 'record':
-      sound.play('record');
-      painter.burst(type, d, run);
+      if (run.best) announce('超过了上次的最高纪录。');
+      break;
+    case 'message':
+      announce(d);
+      break;
+    case 'charged':
+      announce('能量饮料蓄满，点右下角或按 B。');
+      break;
+    case 'balloon':
+      announce(tilt.enabled ? '气球起飞，倾斜手机可以转向。' : '气球起飞，按住左右两侧可以转向。');
+      break;
+    case 'land':
+      if (d === 1 && !run.line) announce('在脚下画出下一根弹线。');
+      break;
+    case 'pause':
+      pause();
       break;
     case 'end':
       keepScore(true);
-      run?.cancelStroke();
+      run.cancelStroke();
+      cupPointer = null;
       $('pause').hidden = true;
       $('controls').hidden = true;
       cupState();
-      sound.play('catch');
       break;
     case 'results':
       result();
@@ -328,6 +328,7 @@ function resume() {
   clock.reset();
   sound.unlock();
   sound.play('close');
+  if (run.balloon) sound.cue(7);
   canvas.focus({ preventScroll: true });
   requestFrame();
   announce('继续游戏');
@@ -350,14 +351,15 @@ function pause() {
       '</div>',
     false,
   );
+  modeSwitch();
   action('home', '返回主菜单', home);
   action('retry', '重新开始', start);
   action('start', '继续游戏', resume, 'round resume');
 }
 function result() {
   if (!run) return;
-  sound.play('end');
   const record = run.score > run.best;
+  if (record) sound.cue(35);
   modal(
     'results',
     record ? '新纪录！' : '本次得分',
@@ -405,16 +407,66 @@ function result() {
   action('retry', '再来一次', start, 'primary');
   announce('本次 ' + run.score + ' 米，最佳 ' + save.best + ' 米。');
 }
+function modeSwitch() {
+  const group = document.createElement('div');
+  group.className = 'mode-choice';
+  group.setAttribute('role', 'group');
+  group.setAttribute('aria-label', '弹线模式');
+  const modes = ['固定弹线', '原版弹线'];
+  const note = document.createElement('small');
+  note.className = 'mode-note';
+  function update() {
+    const strict = run?.strict ?? save.strict;
+    for (const [i, b] of [...group.children].entries())
+      b.setAttribute('aria-pressed', String(!!i === strict));
+    note.textContent = strict
+      ? '沿虚线起跳。弹线随场景移动，建议下落时再画。'
+      : '可提前画线。线停在松手位置，等待悟空落下。';
+  }
+  for (const [i, name] of modes.entries()) {
+    const b = document.createElement('button');
+    b.textContent = name;
+    b.type = 'button';
+    b.onclick = () => {
+      updateSave((cur) => {
+        cur.strict = !!i;
+      });
+      if (run) run.setStrict(save.strict);
+      update();
+      announce('已选择' + name);
+    };
+    group.append(b);
+  }
+  update();
+  $('body').append(group, note);
+  if (tilt.supported) {
+    const button = document.createElement('button');
+    button.className = 'profile-link tilt';
+    button.type = 'button';
+    const label = () => {
+      button.setAttribute('aria-pressed', String(tilt.enabled));
+      button.textContent = tilt.enabled ? '倾斜控制气球已开启' : '使用手机倾斜控制气球';
+    };
+    label();
+    button.onclick = async () => {
+      button.disabled = true;
+      if (await tilt.toggle()) label();
+      else button.textContent = '未开启倾斜，仍可按住两侧转向';
+      button.disabled = false;
+    };
+    $('body').append(button);
+  }
+}
 function help() {
   modal(
     'help',
     '怎么玩',
-    '<div class="guide"><p><b>在脚下横划。</b>起跳后就能画下一条弹线，点一下也能放线。开局没接住还可以再试。</p>' +
-      '<p><b>用斜线转向。</b>首跳向上，从第二跳起会弹向较低的一端。连续三次落在线中央，触发超级跳。</p>' +
-      '<p><b>点香蕉杯冲刺。</b>每收集 4 根香蕉蓄满一层，最多三层。点右下角用掉能量。</p>' +
-      '<p>气泡护身，气球带你上升，飞行中按住左右两侧转向。被蛛网缠住时，快速横划两次。</p>' +
-      '<small>键盘用空格画线，按住 ← 或 → 改变角度。B 冲刺，P 暂停，M 切换声音。</small><small class="credit">原作 Com2uS · 非官方 H5 改编版</small></div>',
+    '<div class="guide"><p><b>在脚下横划。</b>左键拖动或用手指划，松开就能放线。也可以用双指确定两端。弹线至少要有约六分之一屏宽。</p>' +
+      '<p><b>瞄准中点。</b>连续命中中心触发强力连跳。注意树枝、蛛网和追上来的大猩猩。</p>' +
+      '<p><b>收集香蕉。</b>能量杯蓄满后点击饮用。乘气球时按住左右两侧控制方向。</p>' +
+      '<small>空格放线，方向键控制倾斜。B 喝饮料，P 暂停，M 切换声音。</small></div>',
   );
+  modeSwitch();
   action('start', '开始游戏', start, 'primary');
 }
 function scores() {
@@ -437,12 +489,125 @@ function scores() {
       (persistent ? '纪录保存在当前浏览器。' : '浏览器未开放存储，纪录只在本次游玩中保留。') +
       '</small>',
   );
+  const next = document.createElement('button');
+  next.className = 'profile-link';
+  next.textContent = '我的成就　' + save.earned.length + ' / ' + milestones.length;
+  next.onclick = achievements;
+  $('body').append(next);
   action('start', '开始游戏', start, 'primary');
+}
+function achievements(mark = true) {
+  modal(
+    'achievements',
+    '我的成就',
+    '<p>已完成 ' + save.earned.length + ' / ' + milestones.length + '</p><ul class="badges"></ul>',
+  );
+  const ul = $('body').querySelector('.badges');
+  for (const m of milestones) {
+    const done = save.earned.includes(m.id),
+      n = Math.min(m.goal, barAt(save, m.track));
+    const li = document.createElement('li');
+    li.className = done ? 'done' : '';
+    li.innerHTML =
+      '<div><b>' +
+      m.title +
+      '</b><small>' +
+      m.action +
+      ' ' +
+      number(m.goal) +
+      m.unit +
+      '</small><progress max="' +
+      m.goal +
+      '" value="' +
+      (done ? m.goal : n) +
+      '"></progress></div><span>' +
+      (done ? '已达成' : gem + ' ' + m.reward) +
+      '</span>';
+    ul.appendChild(li);
+  }
+  if (mark && save.earned.some((id) => !save.seen.includes(id)))
+    updateSave((cur) => {
+      cur.seen = cur.earned.slice();
+    });
+  badgeCount();
+  action(null, '回到纪录', scores, 'primary');
 }
 function shop() {
   modal(
     'shop',
-    '弹线商店',
+    '能力升级',
+    '<div>我的钻石　' +
+      gem +
+      '<b>' +
+      number(save.gems) +
+      '</b></div><ul class="shop-list upgrades"></ul>',
+  );
+  const ul = $('body').querySelector('ul');
+  const products = [
+    ['蹦床', '提升弹跳能力'],
+    ['能量饮料', '增强冲刺能力'],
+    ['迈达斯之手', '提高高级宝石出现机会'],
+  ];
+  for (const [i, [name, description]] of products.entries()) {
+    const current = save.levels[i],
+      price = costs[i][current];
+    const item = document.createElement('li');
+    item.innerHTML =
+      '<div><b>' +
+      name +
+      '</b><span class="lv">Lv.' +
+      (current + 1) +
+      '</span><small>' +
+      description +
+      '</small></div>';
+    const b = document.createElement('button');
+    b.innerHTML = price ? gem + number(price) : '已满级';
+    b.disabled = !price || save.gems < price;
+    b.type = 'button';
+    b.setAttribute(
+      'aria-label',
+      name + '，' + (price ? '花费 ' + price + ' 颗钻石升级' : '已满级'),
+    );
+    b.onclick = () => {
+      let advanced = false;
+      const bonuses = updateSave((cur) => {
+        if (cur.levels[i] !== current || cur.gems < price) return [];
+        advanced = true;
+        return upgrade(cur, i);
+      });
+      if (advanced) sound.play('gem');
+      shop();
+      if (advanced) {
+        const message =
+          name +
+          '已升至 ' +
+          (current + 2) +
+          ' 级' +
+          (bonuses.length
+            ? '，成就奖励 ' + bonuses.reduce((sum, badge) => sum + badge.reward, 0) + ' 颗钻石'
+            : '');
+        $('body').querySelector('.buy-note').textContent = message;
+        announce(message);
+      }
+    };
+    item.append(b);
+    ul.append(item);
+  }
+  const hint = document.createElement('small');
+  hint.className = 'buy-note';
+  hint.textContent = '用游戏里收集的钻石升级。';
+  $('body').append(hint);
+  const other = document.createElement('button');
+  other.className = 'profile-link';
+  other.textContent = '弹线配色';
+  other.onclick = colors;
+  $('body').append(other);
+  action('start', '开始游戏', start, 'primary');
+}
+function colors() {
+  modal(
+    'colors',
+    '弹线配色',
     '<div>我的钻石　' +
       gem +
       ' <b>' +
@@ -472,24 +637,30 @@ function shop() {
     );
     b.addEventListener('click', () => {
       if (!updateSave((current) => equip(current, s.id))) {
-        shop();
+        colors();
         return;
       }
       sound.play('gem');
       rope = s;
-      shop();
+      colors();
       announce('已使用' + s.name + '弹线');
     });
     row.append(b);
     ul.append(row);
   }
   action('start', '开始游戏', start, 'primary');
+  const other = document.createElement('button');
+  other.className = 'profile-link';
+  other.textContent = '能力升级';
+  other.onclick = shop;
+  $('body').append(other);
 }
 function toggleSound() {
   updateSave((current) => {
     current.sound = !current.sound;
   });
   sound.set(save.sound);
+  if (save.sound && run?.balloon && !sheet) sound.cue(7);
   sound.play('menu');
   controls();
 }
@@ -565,13 +736,17 @@ function pointer(e) {
   };
 }
 function begin(e) {
-  if (!run?.playing || sheet || e.isPrimary === false || e.button !== 0) return;
+  if (!run?.playing || sheet || e.button !== 0) return;
+  const dual = e.pointerType === 'touch' && !!run.stroke && !cupPointer;
+  if (e.isPrimary === false && !dual) return;
   e.preventDefault();
   sound.unlock();
   const { x, y } = pointer(e);
-  run.cancelStroke();
-  cupPointer = e.currentTarget === cup ? { id: e.pointerId, x, y } : null;
-  if (!cupPointer) run.beginStroke(x, y, e.pointerId);
+  if (!dual) {
+    run.cancelStroke();
+    cupPointer = e.currentTarget === cup ? { id: e.pointerId, x, y } : null;
+  }
+  if (!cupPointer && !run.beginStroke(x, y, e.pointerId, dual)) return;
   try {
     canvas.setPointerCapture(e.pointerId);
   } catch {
@@ -592,7 +767,13 @@ cup.addEventListener('click', (e) => {
   if (e.detail === 0) useJuice();
 });
 function trackStroke(e) {
-  if (!run?.playing || sheet || (run.stroke?.id !== e.pointerId && cupPointer?.id !== e.pointerId))
+  if (
+    !run?.playing ||
+    sheet ||
+    (run.stroke?.id !== e.pointerId &&
+      run.stroke?.other !== e.pointerId &&
+      cupPointer?.id !== e.pointerId)
+  )
     return;
   const { x, y } = pointer(e);
   if (cupPointer) {
@@ -613,7 +794,7 @@ window.addEventListener('pointerup', (e) => {
     else run.place(from.x, from.y, x, y);
     return;
   }
-  if (run.stroke?.id !== e.pointerId) return;
+  if (run.stroke?.id !== e.pointerId && run.stroke?.other !== e.pointerId) return;
   const { x, y } = pointer(e);
   run.endStroke(x, y, e.pointerId);
 });
@@ -725,7 +906,9 @@ window.addEventListener('storage', (e) => {
   if (run && run.playing) run.best = Math.max(save.best, run.best);
   if (!painter) return;
   controls();
+  if (sheet === 'achievements') achievements(false);
   if (sheet === 'shop') shop();
+  else if (sheet === 'colors') colors();
   else if (sheet === 'scores') scores();
   else if (run && sheet) paint(1);
 });
