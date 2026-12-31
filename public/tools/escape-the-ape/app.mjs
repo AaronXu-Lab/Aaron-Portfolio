@@ -4,6 +4,7 @@ import { createMenus } from './menus.mjs';
 import { Effects } from './audio.mjs';
 import { Tilt } from './tilt.mjs';
 import { art } from './menu-view.mjs';
+import { bindDrawing } from './drawing.mjs';
 
 const $ = (id) => document.getElementById(id);
 const cup = $('cup');
@@ -55,7 +56,6 @@ let painter,
   scene = 'loading',
   returnFocus,
   installPrompt;
-let cupPointer = null;
 let left = false,
   right = false;
 let rope = lines.find((s) => s.id === save.selected);
@@ -169,8 +169,7 @@ function freeze() {
   if (frameId) cancelAnimationFrame(frameId);
   frameId = 0;
   clock.reset();
-  run?.cancelStroke();
-  cupPointer = null;
+  cancelInput();
   left = right = false;
 }
 function keepScore(countRun = false) {
@@ -290,8 +289,7 @@ function gameEvent(type, d) {
       break;
     case 'end':
       keepScore(true);
-      run.cancelStroke();
-      cupPointer = null;
+      cancelInput();
       $('pause').hidden = true;
       $('controls').hidden = true;
       cupState();
@@ -549,33 +547,6 @@ for (const [id, handler] of Object.entries({
 sheets.addEventListener('click', (e) => {
   if (e.target === sheets && sheet !== 'pause') closeModal();
 });
-function pointer(e) {
-  const rect = canvas.getBoundingClientRect();
-  return {
-    x: clamp(((e.clientX - rect.left) * W) / rect.width, 6, W - 6),
-    y: clamp(((e.clientY - rect.top) * painter.h) / rect.height, 16, painter.h - 12),
-  };
-}
-function begin(e) {
-  if (!run?.playing || sheet || e.button !== 0) return;
-  const dual = e.pointerType === 'touch' && !!run.stroke && !cupPointer;
-  if (e.isPrimary === false && !dual) return;
-  e.preventDefault();
-  sound.unlock();
-  const { x, y } = pointer(e);
-  if (!dual) {
-    run.cancelStroke();
-    cupPointer = e.currentTarget === cup ? { id: e.pointerId, x, y } : null;
-  }
-  if (!cupPointer && !run.beginStroke(x, y, e.pointerId, dual)) return;
-  try {
-    canvas.setPointerCapture(e.pointerId);
-  } catch {
-    /* window receives the release */
-  }
-}
-canvas.addEventListener('pointerdown', begin);
-cup.addEventListener('pointerdown', begin);
 function useJuice() {
   if (run?.playing && !sheet && run.drink()) {
     cupState();
@@ -584,48 +555,15 @@ function useJuice() {
   }
   return false;
 }
-cup.addEventListener('click', (e) => {
-  if (e.detail === 0) useJuice();
+
+const cancelInput = bindDrawing({
+  canvas,
+  cup,
+  getRun: () => run,
+  blocked: () => !!sheet,
+  unlock: () => sound.unlock(),
+  useJuice,
 });
-function trackStroke(e) {
-  if (
-    !run?.playing ||
-    sheet ||
-    (run.stroke?.id !== e.pointerId &&
-      run.stroke?.other !== e.pointerId &&
-      cupPointer?.id !== e.pointerId)
-  )
-    return;
-  const { x, y } = pointer(e);
-  if (cupPointer) {
-    if (Math.hypot(x - cupPointer.x, y - cupPointer.y) < 15) return;
-    run.beginStroke(cupPointer.x, cupPointer.y, e.pointerId);
-    cupPointer = null;
-  }
-  run.moveStroke(x, y, e.pointerId);
-}
-window.addEventListener('pointermove', trackStroke);
-window.addEventListener('pointerup', (e) => {
-  if (!run?.playing || sheet) return;
-  if (cupPointer?.id === e.pointerId) {
-    const { x, y } = pointer(e),
-      from = cupPointer;
-    cupPointer = null;
-    if (Math.hypot(x - from.x, y - from.y) < 15) useJuice();
-    else run.place(from.x, from.y, x, y);
-    return;
-  }
-  if (run.stroke?.id !== e.pointerId && run.stroke?.other !== e.pointerId) return;
-  const { x, y } = pointer(e);
-  run.endStroke(x, y, e.pointerId);
-});
-// The window still receives moves and up after a capture transfer. Only a
-// real cancel, blur or explicit pause should discard an unfinished stroke.
-window.addEventListener('pointercancel', (e) => {
-  if (cupPointer?.id === e.pointerId) cupPointer = null;
-  run?.cancelStroke(e.pointerId);
-});
-canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 window.addEventListener('keydown', (e) => {
   if (e.altKey || e.metaKey || e.ctrlKey || scene === 'loading') return;
   const k = e.code;
@@ -706,8 +644,7 @@ window.addEventListener('keyup', (e) => {
 });
 function leave() {
   left = right = false;
-  run?.cancelStroke();
-  cupPointer = null;
+  cancelInput();
   sound.stop();
   keepScore();
   pause();
