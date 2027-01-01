@@ -73,4 +73,6 @@ npm run add:post -- ~/Desktop/当-App-开始融化(二).md
 
 登录后点击「新建文章」，填写标题和正文，选择「保存为草稿」或「发布文章」。Vditor 使用 IR 模式，文章保存为 Markdown。已发布文章会出现在博客列表、详情和首页的最近文章中，已发布文章可以更新，也可以在弹窗确认后删除。草稿也可以删除。通过文件导入的存量文章继续通过原来的 Markdown 工作流维护。
 
+后台发布的文章在详情页会自动多出一个「直接写的」标签，用来和文件导入的文章区分。标签由 `workers/blog/content.mjs` 的 `tagsHTML` 在展示时加上，不写进数据库，也不需要在后台手动填写。
+
 线上入口为 `/blog/admin/`。首次启用需在主站 Worker 所属 Cloudflare 账号创建 `aaron-portfolio-blog` D1 和同账户的 `aaron-portfolio-blog-media` R2，将 D1 ID 填入 `wrangler.jsonc`，执行 `wrangler d1 migrations apply BLOG_DB --remote`，并通过 `npx wrangler secret bulk .dev.vars.blog` 将两个 `BLOG_ACCESS_KEY_*` 值设为 `aaron-portfolio` Worker secrets。应用数据库迁移后再使用主站现有部署流程。上传的配图有公开访问地址。

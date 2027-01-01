@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>xuweinan.com / Promo 15s</title>
+<style>
+  @font-face { font-family: 'InterV'; src: url(assets/inter-latin-wght-normal.woff2) format('woff2'); font-weight: 100 900; }
+  @font-face { font-family: 'JBM'; src: url(assets/jetbrains-mono-latin-wght-normal.woff2) format('woff2'); font-weight: 100 800; }
+  html, body { margin: 0; height: 100%; background: #000; display: grid; place-items: center; }
+  canvas { width: min(100vw, 177.78vh); height: auto; display: block; }
+  canvas { cursor: pointer; }
+  /* 播放控制：默认隐藏，悬停、键盘聚焦或暂停时出现；触屏设备常显 */
+  #bar { position: fixed; left: 50%; bottom: calc((100vh - min(100vh, 56.25vw)) / 2 + min(4vh, 2.25vw)); transform: translateX(-50%) translateY(6px); display: flex; gap: 6px; padding: 6px;
+    border-radius: 999px; background: oklch(0.2 0.012 264 / .72); border: 1px solid oklch(0.95 0.003 264 / .16);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); opacity: 0; transition: opacity .2s ease, transform .2s ease; }
+  #bar[hidden] { display: none; }
+  body:hover #bar, #bar:focus-within, body.paused #bar { opacity: 1; transform: translateX(-50%); }
+  @media (hover: none) { #bar { opacity: 1; transform: translateX(-50%); } }
+  #bar button { width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent;
+    color: oklch(0.95 0.003 264); cursor: pointer; transition: background-color .15s ease, transform .15s ease; }
+  #bar button:hover { background: oklch(0.95 0.003 264 / .14); }
+  #bar button:active { transform: scale(.92); background: oklch(0.95 0.003 264 / .22); }
+  #bar button:focus-visible { outline: 2px solid oklch(0.7 0.15 262); outline-offset: 2px; }
+  #bar svg { width: 20px; height: 20px; fill: currentColor; }
+  .i-play, body.paused .i-pause, .i-exit, body.full .i-enter { display: none; }
+  body.paused .i-play, body.full .i-exit { display: block; }
+  @media (prefers-reduced-motion: reduce) { #bar, #bar button { transition: none; } }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<div id="bar" hidden>
+  <button id="pp" type="button" aria-label="暂停">
+    <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+    <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a.6.6 0 0 0 .92.5l10.5-6.8a.6.6 0 0 0 0-1L8.92 4.7A.6.6 0 0 0 8 5.2z"/></svg>
+  </button>
+  <button id="fs" type="button" aria-label="全屏">
+    <svg class="i-enter" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h5v2H7v3H5zM14 5h5v5h-2V7h-3zM5 14h2v3h3v2H5zM17 14h2v5h-5v-2h3z"/></svg>
+    <svg class="i-exit" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h2v5H5V8h3zM14 5h2v3h3v2h-5zM5 14h5v5H8v-3H5zM14 14h5v2h-3v3h-2z"/></svg>
+  </button>
+</div>
+<script>
+'use strict';
+/* ────────────────────────────────────────────────────────────
+   xuweinan.com  ·  15s promo  ·  60fps · 1920×1080
+   一个点贯穿全片：光标 → 句号 → 指针 → 图标的源头 → 网址里的那个点
+   全片是时间 t 的纯函数；素材全部来自网站本身。
+   ──────────────────────────────────────────────────────────── */
+const W = 1920, H = 1080, FPS = 60, DUR = 15, CX = W / 2, CY = H / 2;
+const out = document.getElementById('c'), octx = out.getContext('2d');
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const sub = mk(W, H), sctx = sub.getContext('2d');
+const acc = mk(W, H), actx = acc.getContext('2d');
+const small = mk(W / 4, H / 4), smctx = small.getContext('2d');
+
+const TAU = Math.PI * 2, PI = Math.PI;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const lerp = (a, b, u) => a + (b - a) * u;
+const E = {
+  outExpo: u => u >= 1 ? 1 : 1 - Math.pow(2, -10 * u),
+  inExpo: u => u <= 0 ? 0 : Math.pow(2, 10 * u - 10),
+  inCubic: u => u * u * u,
+  outCubic: u => 1 - Math.pow(1 - u, 3),
+  outQuart: u => 1 - Math.pow(1 - u, 4),
+  inOutCubic: u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2,
+  inOutQuint: u => u < .5 ? 16 * u ** 5 : 1 - Math.pow(-2 * u + 2, 5) / 2,
+  outBack: (u, s = 1.70158) => 1 + (s + 1) * Math.pow(u - 1, 3) + s * Math.pow(u - 1, 2),
+};
+const spring = (u, damp = 7, freq = 14) => u <= 0 ? 0 : 1 - Math.exp(-damp * u) * Math.cos(freq * u);
+function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+/* ── site tokens (global.css) ── */
+const BGD = [0.155, 0.012, 264], LIGHT = [0.972, 0.004, 264], INK = [0.95, 0.003, 264], TXT = [0.24, 0.012, 264];
+const ACC = [0.7, 0.15, 262], ACCL = [0.58, 0.18, 262];
+const ok = (c, a = 1) => `oklch(${c[0].toFixed(4)} ${c[1].toFixed(4)} ${c[2].toFixed(2)} / ${a})`;
+const mix = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
+const SANS = (px, w = 800) => `${w} ${px}px InterV, "PingFang SC", sans-serif`;
+const MONO = (px, w = 500) => `${w} ${px}px JBM, "SF Mono", "PingFang SC", monospace`;
+function label(c, s, x, y, { px = 13, a = .55, align = 'left', sp = 1.5, font = MONO, col = INK, w } = {}) {
+  c.font = font(px, w); c.letterSpacing = sp + 'px'; c.textAlign = align; c.textBaseline = 'alphabetic';
+  c.fillStyle = ok(col, a); c.fillText(s, align === 'right' ? x + sp : x, y); c.letterSpacing = '0px';
+}
+function ring(c, x, y, r, style, w = 1.5) { if (r <= 0) return; c.beginPath(); c.arc(x, y, r, 0, TAU); c.strokeStyle = style; c.lineWidth = w; c.stroke(); }
+function disc(c, x, y, r, style) { if (r <= 0) return; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = style; c.fill(); }
+function rrect(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2))); }
+function cover(c, img, x, y, w, h) { const ir = img.width / img.height, r = w / h; let sw = img.width, sh = img.height, sx = 0, sy = 0; if (ir > r) { sw = sh * r; sx = (img.width - sw) / 2; } else { sh = sw / r; } c.drawImage(img, sx, sy, sw, sh, x, y, w, h); }
+
+/* ── assets ── */
+const IMG = {};
+const load = (k, src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => { IMG[k] = i; res(); }; i.onerror = () => rej(new Error('img ' + src)); i.src = src; });
+// 封面、图标、插画直接引用网站现有文件；首页截图是制作当天的快照
+const ICONS = ['/tools/quickread/icon-192.png', '/tools/comic-manga/icon-192.png', '/tools/wardrobe/icon-192.png', '/tools/prompt-lab/pelican-v4-192.png', '/tools/stash/icon-192.png', '/tools/flypy/icon-192.png', '/tools/focus-forest/icon.svg', '/tools/grid-breakpoint/icon.svg', '/tools/travel-maps/travel-logo.png', '/tools/mesh-gradient/icon.svg', '/tools/motion-lab/icon-192.png', '/tools/escape-the-ape/icon.webp', '/tools/giant-boulder-of-death/icon.png', '/tools/gold-miner/icon.webp', '/tools/flying-ninja-cat/icon.png', '/tools/candy-match/icon.svg', '/media/products/mastergo2figma.png', '/media/products/seal-note-icon.png', '/media/products/comic-manga-icon.jpg', '/media/products/lyoon-garment-icon.png'];
+window.ready = Promise.all([
+  load('home', 'assets/home.webp'), load('case0', '/media/soia-work-case/workspace-cover.webp'), load('case1', '/media/followup/overview.jpg'), load('case2', '/media/comic/collection.jpg'), load('hero', '/media/home/hero-illustration.webp'),
+  ...ICONS.map((src, i) => load('ic' + i, src)),
+  document.fonts.load('800 100px InterV'), document.fonts.load('500 20px JBM'), document.fonts.load('600 40px "PingFang SC"'),
+]).then(() => { layout(); return true; });
+
+/* ════════════════ layout (measured once fonts are in) ════════════════ */
+const L = {};
+const HW = 2160, HH = 1350;                       // home screenshot, image px
+const H_X = 186, H_B1 = 313, H_B2 = 460, H_W1 = 1094, H_DOT = [998, 452], H_NAV = [1689, 51];
+function layout() {
+  const c = sctx;
+  // 01 headline, sized to land exactly on the real page's headline (match cut)
+  L.s0 = 1.12; L.x0 = 190; L.y1 = 486; L.y2 = L.y1 + (H_B2 - H_B1) * L.s0;
+  c.font = SANS(150); c.letterSpacing = '-4.5px';
+  L.hpx = 150 * (H_W1 * L.s0) / c.measureText('Design with Code,').width;
+  L.track = -4.5 * L.hpx / 150;
+  c.font = SANS(L.hpx); c.letterSpacing = L.track + 'px';
+  L.l1 = 'Design with Code,'; L.l2 = 'Think with AI';
+  L.adv1 = Array.from({ length: L.l1.length + 1 }, (_, i) => c.measureText(L.l1.slice(0, i)).width);
+  L.adv2 = Array.from({ length: L.l2.length + 1 }, (_, i) => c.measureText(L.l2.slice(0, i)).width);
+  L.rD = 14.5; L.pd = [L.x0 + L.adv2[L.l2.length] + 6 + L.rD, L.y2 - L.rD];
+  c.letterSpacing = '0px';
+  // 05 url
+  c.font = SANS(156); c.letterSpacing = '-5px';
+  L.ux = 146; L.uy = 600; L.uw = c.measureText('xuweinan').width; L.rU = 16;
+  L.ud = [L.ux + L.uw + 8 + L.rU, L.uy - L.rU]; L.ucom = L.ud[0] + L.rU + 8;
+  c.letterSpacing = '0px';
+}
+
+/* ════════════════ 01  你好 ════════════════ */
+function typeLine(c, str, adv, n, x, y, accentFrom = 99) {
+  c.font = SANS(L.hpx); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.letterSpacing = '0px';
+  for (let i = 0; i < str.length; i++) {
+    const age = n - i; if (age <= 0) break;
+    const e = E.outExpo(clamp(age / 3));
+    c.fillStyle = ok(i >= accentFrom ? ACC : INK, clamp(age * 1.4));
+    c.fillText(str[i], x + adv[i], y + (1 - e) * 26);
+  }
+}
+function sA(c, t) {
+  for (const t0 of [0.3, 0.58]) { const p = prog(t, t0, t0 + 1.2); if (p > 0 && p < 1) ring(c, CX, CY, lerp(12, 240, E.outExpo(p)), ok(ACC, (1 - p) * .5), 1.5); }
+  const ka = prog(t, 1.0, 1.4);
+  if (ka > 0) label(c, 'Aaron Xu  /  设计工程师', L.x0 + 4, L.y1 - 186 + (1 - E.outExpo(ka)) * 10, { px: 20, a: .6 * ka, sp: 2 });
+  const n1 = L.l1.length * prog(t, 1.12, 1.95), n2 = L.l2.length * prog(t, 2.08, 2.68);
+  typeLine(c, L.l1, L.adv1, n1, L.x0, L.y1);
+  typeLine(c, L.l2, L.adv2, n2, L.x0, L.y2, 11);
+  // the point → caret → full stop
+  const capH = L.hpx * .74, born = spring(prog(t, 0.25, 1.1));
+  const mv = E.inOutCubic(prog(t, 0.72, 1.1));                      // centre → start of line 1
+  const nl = E.inOutCubic(prog(t, 1.95, 2.08));                     // line 1 → line 2
+  const fin = spring(prog(t, 2.68, 3.05), 7, 13), fl = prog(t, 2.68, 2.8);
+  let x = lerp(CX, L.x0 + 4, mv), y = lerp(CY, L.y1 - capH / 2, mv), w = lerp(20, 9, mv), h = lerp(20, capH + 18, mv);
+  if (mv >= 1) {
+    x = L.x0 + L.adv1[Math.min(L.l1.length, Math.ceil(n1))] + 12;
+    if (nl > 0) { x = lerp(x, L.x0 + 4, nl); y = lerp(L.y1 - capH / 2, L.y2 - capH / 2, nl); h *= 1 - .5 * Math.sin(PI * nl); }
+    if (nl >= 1) x = L.x0 + L.adv2[Math.min(L.l2.length, Math.ceil(n2))] + 12;
+    if (fl > 0) { x = lerp(x, L.pd[0], fin); y = lerp(L.y2 - capH / 2, L.pd[1], fin); w = lerp(9, L.rD * 2, fin); h = lerp(capH + 18, L.rD * 2, fin); }
+  }
+  w *= born; h *= born;
+  rrect(c, x - w / 2, y - h / 2, w, h, w / 2); c.fillStyle = ok(ACC); c.fill();
+}
+
+/* ════════════════ 02  首页（真实页面截图） ════════════════ */
+function homeView(t) {
+  const p = E.inOutCubic(prog(t, 3.62, 4.5));
+  const s1 = .556, s = Math.exp(lerp(Math.log(L.s0), Math.log(s1), p)) * (1 + .012 * prog(t, 4.5, 5.3));
+  const ox0 = L.x0 - H_X * L.s0, oy0 = L.y1 - H_B1 * L.s0;
+  const cx = lerp(ox0 + HW / 2 * L.s0, CX, p), cy = lerp(oy0 + HH / 2 * L.s0, 566, p) - 1200 * E.inCubic(prog(t, 5.28, 5.66));
+  return { p, s, ox: cx - HW / 2 * s, oy: cy - HH / 2 * s };
+}
+function sB(c, t) {
+  const v = homeView(t), ip = prog(t, 3.05, 3.62);
+  c.save();
+  if (ip < 1) { c.beginPath(); c.arc(L.pd[0], L.pd[1], lerp(L.rD, 2300, E.inOutCubic(ip)), 0, TAU); c.clip(); }
+  const m = lerp(1000, 0, v.p), x = v.ox - m * v.s, y = v.oy - m * v.s, w = (HW + 2 * m) * v.s, h = (HH + 2 * m) * v.s, rad = 24 * v.p;
+  if (v.p > .05) { c.save(); c.shadowColor = `rgba(0,0,0,${.55 * v.p})`; c.shadowBlur = 110 * v.p; c.shadowOffsetY = 46 * v.p; rrect(c, x, y, w, h, rad); c.fillStyle = ok(LIGHT); c.fill(); c.restore(); }
+  c.save(); rrect(c, x, y, w, h, rad); c.clip();
+  c.fillStyle = ok(LIGHT); c.fillRect(x, y, w, h);
+  c.imageSmoothingQuality = 'high'; c.drawImage(IMG.home, v.ox, v.oy, HW * v.s, HH * v.s);
+  c.restore();
+  if (v.p > .3) { rrect(c, x, y, w, h, rad); c.strokeStyle = ok(INK, .16 * v.p); c.lineWidth = 1; c.stroke(); }
+  c.restore();
+  const la = prog(t, 4.3, 4.7) * (1 - prog(t, 5.2, 5.32));
+  if (la > 0) {
+    label(c, 'https://www.xuweinan.com', x + 4, y - 20, { px: 14, a: .6 * la });
+    label(c, 'Astro  ·  Cloudflare Workers', x + w - 4, y - 20, { px: 14, a: .38 * la, align: 'right' });
+  }
+  // the point, now a pointer: full stop → nav「项目」→ click
+  const ap = spring(prog(t, 3.62, 4.2), 8, 14);
+  if (ap > 0) {
+    const mv = E.inOutCubic(prog(t, 4.45, 5.0));
+    const ix = lerp(H_DOT[0], H_NAV[0], mv), iy = lerp(H_DOT[1], H_NAV[1] + 26, mv) - Math.sin(PI * mv) * 90;
+    const px = v.ox + ix * v.s, py = v.oy + iy * v.s, ck = t - 5.06;
+    const sc = ck > 0 ? 1 - .3 * Math.exp(-14 * ck) * Math.cos(20 * ck) : 1;
+    if (ck > 0 && ck < .7) { const q = ck / .7; ring(c, px, py, lerp(12, 74, E.outExpo(q)), ok(ACCL, (1 - q) * .9), 2); }
+    disc(c, px, py, 13 * ap * sc, ok(LIGHT)); disc(c, px, py, 10 * ap * sc, ok(ACCL));
+  }
+}
+
+/* ════════════════ 03  项目 ════════════════ */
+const CASES = [
+  { cat: '设计工程', title: 'Soiawork', sub: '在 AI 时代，重新设计自己的工作方式', tags: ['Design Agent', 'AaronUI', '设计工程'] },
+  { cat: 'AI 产品设计', title: 'Followup.AI', sub: '基于 AI Agent 工作流的项目管理平台', tags: ['B端 SaaS', '设计系统', 'AI Agent'] },
+  { cat: '独立设计 & 开发产品', title: '漫漫书架', sub: '独立设计并开发的 iPad 漫画应用', tags: ['SwiftUI', 'ComfyUI', '★ 4.8 App Store'] },
+];
+function sC(c, t) {
+  const enter = 1 - E.outExpo(prog(t, 5.4, 6.1));
+  const pos = E.inOutQuint(prog(t, 6.62, 7.12)) + E.inOutQuint(prog(t, 7.66, 8.16)) + 1.6 * E.inCubic(prog(t, 8.62, 8.98));
+  const cw = 900, ch = 562, cx = 850, cy0 = 262;
+  CASES.forEach((k, i) => {
+    const d = i - pos, y = cy0 + d * 900 + enter * 1150;
+    if (y > H + 40 || y + ch < -40) return;
+    const sc = 1 - .1 * Math.min(1, Math.abs(d));
+    c.save(); c.translate(cx + cw / 2, y + ch / 2); c.scale(sc, sc); c.translate(-cw / 2, -ch / 2);
+    c.save(); c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 90; c.shadowOffsetY = 40; rrect(c, 0, 0, cw, ch, 22); c.fillStyle = ok(BGD); c.fill(); c.restore();
+    c.save(); rrect(c, 0, 0, cw, ch, 22); c.clip(); c.imageSmoothingQuality = 'high'; cover(c, IMG['case' + i], 0, 0, cw, ch); c.restore();
+    rrect(c, 0, 0, cw, ch, 22); c.strokeStyle = ok(INK, .16); c.lineWidth = 1; c.stroke();
+    c.restore();
+  });
+  CASES.forEach((k, i) => {
+    const d = i - pos, a = clamp(1 - Math.abs(d) * 2.4) * (i === 0 ? prog(t, 5.62, 5.95) : 1);
+    if (a <= 0) return;
+    const dy = d * 150 + (i === 0 ? (1 - E.outExpo(prog(t, 5.62, 6.2))) * 40 : 0), x = 160;
+    label(c, `0${i + 1}   /   ${k.cat}`, x + 30, 418 + dy, { px: 16, a: .95 * a, col: ACC, sp: 2 });
+    c.font = SANS(92); c.letterSpacing = '-2.5px'; c.textAlign = 'left'; c.fillStyle = ok(INK, a); c.fillText(k.title, x - 4, 528 + dy); c.letterSpacing = '0px';
+    c.font = SANS(30, 500); c.fillStyle = ok(INK, .7 * a); c.fillText(k.sub, x, 592 + dy);
+    let tx = x; c.font = MONO(14);
+    for (const tg of k.tags) {
+      c.font = MONO(14); const tw = c.measureText(tg).width + 28;
+      rrect(c, tx, 642 + dy, tw, 34, 17); c.strokeStyle = ok(INK, .24 * a); c.lineWidth = 1; c.stroke();
+      c.fillStyle = ok(INK, .72 * a); c.textAlign = 'left'; c.fillText(tg, tx + 14, 664 + dy); tx += tw + 10;
+    }
+  });
+  // the point marks the current case and hops on every change
+  const inn = spring(prog(t, 5.5, 6.1), 8, 14), outp = E.inOutCubic(prog(t, 8.55, 8.95));
+  let hop = 0; for (const th of [6.62, 7.66]) { const q = prog(t, th, th + .5); if (q > 0 && q < 1) hop = Math.sin(PI * q) * 34; }
+  const dx = lerp(lerp(H_NAV[0] * .556 + 360, 168, inn), GRID.cx, outp), dy = lerp(lerp(200, 412, inn) - hop, GRID.cy, outp) - Math.sin(PI * outp) * 120;
+  if (t < 8.98) disc(c, dx, dy, lerp(10, 11, outp), ok(ACC));
+}
+
+/* ════════════════ 04  造物 ════════════════ */
+const GRID = { cx: 1370, cy: 548, cell: 146, size: 116 };
+const COUNTS = [[11, '个小工具'], [5, '个小游戏'], [27, '个自写 Skill'], [111, '篇博客']];
+function sD(c, t) {
+  const exit = prog(t, 11.45, 11.9);
+  // left: the site's own line + four live counts
+  const ha = E.outExpo(prog(t, 9.05, 9.7)) * (1 - prog(t, 11.45, 11.7));
+  if (ha > 0) {
+    c.font = SANS(44, 700); c.textAlign = 'left'; c.fillStyle = ok(INK, ha); c.fillText('工作之外，我也会自己做些东西。', 160, 318 + (1 - ha) * 18);
+    label(c, 'PWA  ·  iOS  ·  FIGMA PLUGIN  ·  AGENT SKILL', 162, 362, { px: 13, a: .45 * ha, sp: 2.5 });
+  }
+  COUNTS.forEach(([n, unit], i) => {
+    const t0 = 9.25 + i * .13, p = prog(t, t0, t0 + .9), a = clamp(p * 4) * (1 - prog(t, 11.45 + i * .04, 11.72 + i * .04));
+    if (a <= 0) return;
+    const x = 160 + (i % 2) * 360, y = 560 + ((i / 2) | 0) * 230, e = E.outExpo(p);
+    c.save(); c.beginPath(); c.rect(x - 20, y - 150, 360, 170); c.clip();
+    c.font = SANS(138); c.letterSpacing = '-5px'; c.textAlign = 'left'; c.fillStyle = ok(INK, a);
+    c.fillText(String(Math.round(n * e)), x - 6, y + (1 - e) * 150); c.letterSpacing = '0px'; c.restore();
+    c.font = SANS(26, 500); c.fillStyle = ok(INK, .62 * a); c.textAlign = 'left'; c.fillText(unit, x, y + 50);
+    c.fillStyle = ok(ACC, a); c.fillRect(x, y + 74, 34 * e, 3);
+  });
+  // right: 20 real icons, thrown out of the point and pulled back into it
+  for (let i = 0; i < 20; i++) {
+    const col = i % 5, row = (i / 5) | 0;
+    const gx = GRID.cx + (col - 2) * GRID.cell, gy = GRID.cy + (row - 1.5) * GRID.cell;
+    const dist = Math.hypot(col - 2, row - 1.5);
+    const a = spring(prog(t, 8.98 + dist * .07, 9.75 + dist * .07), 6.5, 11);
+    const b = E.inExpo(prog(t, 11.45 + (2.6 - dist) * .04, 11.86 + (2.6 - dist) * .04));
+    const k = a * (1 - b); if (k <= .002) continue;
+    const fl = Math.sin(t * 1.7 + i * 1.3) * 3 * (1 - b);
+    const x = lerp(GRID.cx, gx, k), y = lerp(GRID.cy, gy, k) + fl, s = GRID.size * Math.min(1.15, k), rot = (1 - Math.min(1, a)) * (i % 2 ? .5 : -.5);
+    c.save(); c.translate(x, y); c.rotate(rot);
+    c.save(); c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 30; c.shadowOffsetY = 14; rrect(c, -s / 2, -s / 2, s, s, s * .235); c.fillStyle = ok([0.22, 0.012, 264]); c.fill(); c.restore();
+    c.save(); rrect(c, -s / 2, -s / 2, s, s, s * .235); c.clip(); c.imageSmoothingQuality = 'high';
+    const im = IMG['ic' + i], ar = im.width / im.height, dw = ar >= 1 ? s : s * ar, dh = ar >= 1 ? s / ar : s;
+    c.drawImage(im, -dw / 2, -dh / 2, dw, dh); c.restore();
+    rrect(c, -s / 2, -s / 2, s, s, s * .235); c.strokeStyle = ok(INK, .14); c.lineWidth = 1; c.stroke();
+    c.restore();
+  }
+  const bp = prog(t, 8.98, 9.5); if (bp > 0 && bp < 1) ring(c, GRID.cx, GRID.cy, lerp(12, 430, E.outExpo(bp)), ok(ACC, (1 - bp) * .6), 1.5);
+  const back = prog(t, 11.78, 11.95); if (back > 0) disc(c, GRID.cx, GRID.cy, 11 * spring(back, 5, 9), ok(ACC));
+}
+
+/* ════════════════ 05  来访 ════════════════ */
+const QR = ["1111111011000010001111111","1000001010101000101000001","1011101010010101101011101","1011101000111101101011101","1011101011110010101011101","1000001001111000001000001","1111111010101010101111111","0000000001001100100000000","1001111111111011110010111","1011000100011111010111110","1010001100101101101101001","1010010000011001000101111","0100111111010011001000001","1110000011001011110010010","1101111010000011011011111","1000010100101010010101101","1000001111111101111110110","0000000011110001100010110","1111111011001010101010001","1000001010010101100010001","1011101011011011111110000","1011101010101110101000011","1011101001010101110011111","1000001000010011000110111","1111111010101000110001001"];
+function sE(c, t) {
+  const ip = prog(t, 11.95, 12.55);
+  c.save();
+  if (ip < 1) { c.beginPath(); c.arc(GRID.cx, GRID.cy, lerp(11, 2300, E.inOutCubic(ip)), 0, TAU); c.clip(); }
+  c.fillStyle = ok(LIGHT); c.fillRect(0, 0, W, H);
+  // illustration
+  const ia = E.outExpo(prog(t, 12.5, 13.4));
+  if (ia > 0) { c.globalAlpha = clamp(ia * 1.6); c.imageSmoothingQuality = 'high'; c.drawImage(IMG.hero, 1050, 548 + (1 - ia) * 46, 760, 760 * 620 / 1094); c.globalAlpha = 1; }
+  const ka = prog(t, 12.5, 12.9);
+  if (ka > 0) label(c, 'Aaron Xu  /  设计工程师', 150, 300 + (1 - E.outExpo(ka)) * 10, { px: 19, a: .62 * ka, sp: 2, col: TXT });
+  // hello line (site copy)
+  const hp = prog(t, 12.55, 13.2);
+  if (hp > 0) {
+    const e = E.outExpo(hp);
+    c.save(); c.beginPath(); c.rect(130, 340, 1100, 76); c.clip();
+    c.font = SANS(46, 600); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+    let x = 148; const y = 396 + (1 - e) * 70;
+    for (const [s, col] of [['你好，我是 Aaron，一个', TXT], ['懂技术的设计师', ACCL], ['。', TXT]]) { c.fillStyle = ok(col); c.fillText(s, x, y); x += c.measureText(s).width; }
+    c.restore();
+  }
+  // the point writes the address and stays in it
+  const a = E.inOutCubic(prog(t, 12.42, 12.86)), s = E.inOutQuint(prog(t, 12.86, 13.55));
+  const x0 = L.ux - 30;
+  let dx = lerp(GRID.cx, x0, a), dy = lerp(GRID.cy, L.ud[1], a) + Math.sin(PI * a) * 60;
+  dx = lerp(dx, L.ud[0], s);
+  const r = lerp(11, L.rU, s);
+  c.font = SANS(156); c.letterSpacing = '-5px'; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+  if (s > 0) {
+    c.save(); c.beginPath(); c.rect(L.ux - 40, L.uy - 190, Math.max(0, dx - r - 6 - (L.ux - 40)), 260); c.clip();
+    c.fillStyle = ok(TXT); c.fillText('xuweinan', L.ux, L.uy); c.restore();
+  }
+  const cp = prog(t, 13.58, 14.2);
+  if (cp > 0) {
+    const e = E.outExpo(cp);
+    c.save(); c.beginPath(); c.rect(L.ucom - 10, L.uy - 170, 500, 215); c.clip();
+    c.fillStyle = ok(TXT); c.fillText('com', L.ucom, L.uy + (1 - e) * 190); c.restore();
+  }
+  c.letterSpacing = '0px';
+  const land = t - 13.53;
+  if (land > 0 && land < 1) { const p = prog(land, 0, .9); ring(c, L.ud[0], L.ud[1], lerp(L.rU, 96, E.outExpo(p)), ok(ACCL, (1 - p) * .85), 2); }
+  const pop = land > 0 ? 1 + .3 * Math.exp(-9 * land) * Math.cos(24 * land) : 1;
+  if (ip > .2) disc(c, dx, dy, r * pop, ok(ACCL));
+  // nav
+  ['项目', '造物', '博客', '联系我'].forEach((n, i) => {
+    const p = E.outExpo(prog(t, 13.85 + i * .07, 14.45 + i * .07)); if (p <= 0) return;
+    c.font = SANS(25, 500); c.textAlign = 'left'; c.fillStyle = ok(TXT, .7 * p); c.fillText(n, 150 + i * 118, 690 + (1 - p) * 14);
+  });
+  const lp = E.outExpo(prog(t, 13.8, 14.4));
+  if (lp > 0) { c.fillStyle = ok(TXT, .16); c.fillRect(150, 640, 440 * lp, 1); }
+  // 网站二维码（https://www.xuweinan.com，纠错等级 M），沿对角线逐格出现
+  const qp = prog(t, 13.75, 14.35);
+  if (qp > 0) {
+    const n = QR.length, m = 7, qx = 150, qy = 738;
+    c.fillStyle = ok(TXT);
+    for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) {
+      if (QR[r][k] !== '1') continue;
+      const e = E.outExpo(clamp(qp * 2.2 - (r + k) / (2 * n - 2) * 1.2));
+      if (e <= 0) continue;
+      const w = m * e + .4;
+      c.fillRect(qx + k * m + (m - w) / 2, qy + r * m + (m - w) / 2, w, w);
+    }
+    const ta = E.outExpo(prog(t, 14.0, 14.5)), tx = qx + n * m + 28;
+    c.font = SANS(26, 600); c.textAlign = 'left'; c.fillStyle = ok(TXT, .9 * ta); c.fillText('扫码访问', tx, qy + 74 + (1 - ta) * 10);
+    label(c, 'www.xuweinan.com', tx, qy + 108, { px: 15, a: .6 * ta, col: TXT, sp: 1.5 });
+    label(c, 'Design with Code, Think with AI.', tx, qy + 136, { px: 13, a: .4 * ta, col: TXT, sp: 1.2 });
+  }
+  c.restore();
+}
+
+/* ════════════════ composition ════════════════ */
+function scene(c, t) {
+  if (t < 3.64) sA(c, t);
+  if (t >= 3.05 && t < 5.7) sB(c, t);
+  if (t >= 5.38 && t < 9.0) sC(c, t);
+  if (t >= 8.95 && t < 12.0) sD(c, t);
+  if (t >= 11.95) sE(c, t);
+}
+const CH = [[0.2, '你好', 'HELLO'], [3.05, '首页', 'HOME'], [5.4, '项目', 'WORK'], [8.95, '造物', 'MAKE'], [11.95, '来访', 'VISIT']];
+const lightAt = t => Math.max(prog(t, 3.3, 3.42) * (1 - prog(t, 3.9, 4.05)), prog(t, 12.2, 12.36));
+function hud(c, t, f) {
+  const a = prog(t, .15, .7); if (a <= 0) return;
+  const col = mix(INK, TXT, lightAt(t)), o = { col };
+  label(c, 'AARON XU  /  XUWEINAN.COM', 72, 80, { a: .62 * a, ...o });
+  label(c, 'DESIGN WITH CODE, THINK WITH AI', 72, 102, { px: 11, a: .36 * a, ...o });
+  const ss = Math.floor(f / FPS), ff = f % FPS;
+  label(c, `00:${String(ss).padStart(2, '0')}:${String(ff).padStart(2, '0')}`, W - 72, 80, { a: .62 * a, align: 'right', ...o });
+  label(c, '/ 00:15:00', W - 72, 102, { px: 11, a: .36 * a, align: 'right', ...o });
+  let ci = 0; for (let i = 0; i < CH.length; i++) if (t >= CH[i][0]) ci = i;
+  const cs = CH[ci][0], p = E.outExpo(prog(t, cs, cs + .45)), y = H - 64 + (1 - p) * 12;
+  label(c, '0' + (ci + 1), 72, y, { a: .85 * a * p, ...o });
+  c.font = `500 15px "PingFang SC", sans-serif`; c.textAlign = 'left'; c.fillStyle = ok(col, .85 * a * p); c.fillText(CH[ci][1], 112, y + 1);
+  label(c, CH[ci][2], 160, y, { a: .5 * a * p, sp: 2.5, ...o });
+  const sw = 56, gap = 8, n = CH.length, x0 = W - 72 - (sw * n + gap * (n - 1));
+  for (let i = 0; i < n; i++) {
+    const s0 = i === 0 ? 0 : CH[i][0], s1 = i === n - 1 ? DUR : CH[i + 1][0], x = x0 + i * (sw + gap);
+    c.fillStyle = ok(col, .2 * a); c.fillRect(x, H - 70, sw, 2);
+    const q = prog(t, s0, s1); if (q > 0) { c.fillStyle = ok(i === ci ? mix(ACC, ACCL, lightAt(t)) : col, (i === ci ? 1 : .7) * a); c.fillRect(x, H - 70, sw * q, 2); }
+  }
+}
+const grain = (() => {
+  const tiles = []; const r = rng(7);
+  for (let k = 0; k < 4; k++) {
+    const g = mk(256, 256), x = g.getContext('2d'), im = x.createImageData(256, 256);
+    for (let i = 0; i < im.data.length; i += 4) { const v = (r() + r()) * 127.5 | 0; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
+    x.putImageData(im, 0, 0); tiles.push(g);
+  }
+  return tiles;
+})();
+const vig = (() => { const g = octx.createRadialGradient(CX, CY, 700, CX, CY, 1200); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.5)'); return g; })();
+
+function renderFrame(f, S = 12, shutter = .85) {
+  for (let k = 0; k < S; k++) {
+    const t = (f + (k / S) * shutter) / FPS;
+    sctx.setTransform(1, 0, 0, 1, 0, 0); sctx.globalAlpha = 1; sctx.globalCompositeOperation = 'source-over';
+    sctx.fillStyle = ok(BGD); sctx.fillRect(0, 0, W, H);
+    scene(sctx, t);
+    actx.globalAlpha = 1 / (k + 1); actx.drawImage(sub, 0, 0);
+  }
+  const t = f / FPS, lt = lightAt(t);
+  octx.globalAlpha = 1; octx.globalCompositeOperation = 'source-over'; octx.drawImage(acc, 0, 0);
+  smctx.filter = 'blur(7px)'; smctx.drawImage(acc, 0, 0, W / 4, H / 4); smctx.filter = 'none';
+  octx.globalCompositeOperation = 'screen'; octx.globalAlpha = .16; octx.drawImage(small, 0, 0, W, H);
+  octx.globalCompositeOperation = 'source-over'; octx.globalAlpha = .68 * (1 - .8 * lt);
+  octx.fillStyle = vig; octx.fillRect(0, 0, W, H); octx.globalAlpha = 1;
+  hud(octx, t, f);
+  const r = rng(1000 + f); const pat = octx.createPattern(grain[f % 4], 'repeat');
+  const ox = (r() * 256) | 0, oy = (r() * 256) | 0;
+  octx.save(); octx.globalCompositeOperation = 'overlay'; octx.globalAlpha = lerp(.1, .06, lt); octx.translate(-ox, -oy); octx.fillStyle = pat; octx.fillRect(0, 0, W + 256, H + 256); octx.restore();
+}
+window.renderFrame = renderFrame;
+window.frameData = (f, type = 'image/png', q) => { renderFrame(f); return out.toDataURL(type, q); };
+
+if (!location.search.includes('render')) window.ready.then(() => {
+  // 页面内播放：进入视口才播；悬停（或键盘聚焦、触屏）时出现播放暂停与全屏按钮，点击画面也能暂停。
+  // 系统开启「减弱动态效果」时停在最后一帧，点播放后才动。
+  const LAST = DUR * FPS - 1, HOLD = 3, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const bar = document.getElementById('bar'), pp = document.getElementById('pp'), fs = document.getElementById('fs');
+  let pos = 0, prev = 0, drawn = -1, raf = 0, visible = false, paused = reduce;
+  const draw = f => { if (f !== drawn) { renderFrame(f, 2); drawn = f; } };
+  const tick = now => {
+    pos += Math.min(.1, Math.max(0, (now - prev) / 1000)); prev = now;
+    if (pos > DUR + HOLD) pos = 0;
+    draw(Math.min(LAST, Math.floor(pos * FPS)));
+    raf = requestAnimationFrame(tick);
+  };
+  const sync = () => {
+    const run = visible && !paused && !document.hidden;
+    if (run && !raf) { prev = performance.now(); raf = requestAnimationFrame(tick); }
+    if (!run && raf) { cancelAnimationFrame(raf); raf = 0; }
+    document.body.classList.toggle('paused', paused);
+    pp.setAttribute('aria-label', paused ? '播放' : '暂停'); pp.title = paused ? '播放' : '暂停';
+  };
+  const toggle = () => { paused = !paused; if (!paused && pos >= DUR) pos = 0; sync(); };
+  draw(LAST);
+  out.addEventListener('click', toggle); pp.addEventListener('click', toggle);
+  if (document.fullscreenEnabled) {
+    const label = () => { const on = !!document.fullscreenElement; document.body.classList.toggle('full', on); fs.setAttribute('aria-label', on ? '退出全屏' : '全屏'); fs.title = on ? '退出全屏' : '全屏'; };
+    fs.addEventListener('click', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}));
+    document.addEventListener('fullscreenchange', label); label();
+  } else fs.hidden = true;
+  bar.hidden = false;
+  document.addEventListener('visibilitychange', sync);
+  new IntersectionObserver(es => { visible = es[0].isIntersecting; sync(); }, { threshold: .25 }).observe(out);
+  sync();
+});
+</script>
+</body>
+</html>

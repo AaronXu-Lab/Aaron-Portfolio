@@ -1,5 +1,5 @@
 import { body, bytes, cookie, fail, HTTPError, json, login, session } from './auth.mjs';
-import { byDate, escape, filtersHTML, formatDate, listHTML, markdown, neighborsHTML, publicPost, recentHTML, replace, slug } from './content.mjs';
+import { byDate, escape, filtersHTML, formatDate, listHTML, markdown, neighborsHTML, publicPost, recentHTML, replace, slug, tagsHTML } from './content.mjs';
 
 const apiPrefix = '/api/blog/';
 const template = '/blog/__online-template/';
@@ -206,7 +206,7 @@ async function publicPage(request, env, url, path) {
         ['.post-meta time', { element(el) { el.setAttribute('datetime', post.published_at); el.setInnerContent(formatDate(new Date(post.published_at))); } }],
         ['.post-meta .cat', { element(el) { if (post.category) el.setInnerContent(post.category); else el.remove(); } }],
         replace('.post-meta .min', () => `约 ${post.minutes} 分钟`),
-        replace('.post-head .tags', (s) => JSON.parse(post.tags).map((tag) => `<span class="chip"${s}>${escape(tag)}</span>`).join('')),
+        replace('.post-head .tags', (s) => tagsHTML(JSON.parse(post.tags), s)),
         replace('.post .prose', () => markdown(post.body)),
         nav,
       ];

@@ -161,6 +161,13 @@ const data = post?.data ?? { title: '博客文章', excerpt: '', date: new Date(
     padding: 4px 12px;
   }
 
+  /* 后台直接写下并发布的文章专属标签（由 workers/blog 在线上模板里插入） */
+  .tags .chip.direct {
+    color: var(--accent-strong);
+    background: var(--surface-accent);
+    border-color: var(--accent-border);
+  }
+
   .post-foot {
     margin-top: clamp(44px, 6vw, 64px);
     padding-top: 32px;

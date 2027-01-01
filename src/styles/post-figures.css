@@ -187,3 +187,8 @@
   .post-entry:is(:hover, :focus-visible) .post-preview { translate: 0 0; }
 }
 @media print, (hover: none), (max-width: 680px) { .post-preview { display: none; } }
+
+/* Canvas 短片（public/blog-assets/motion-study/），画面固定 16:9 */
+.pf-film { padding: 0; overflow: hidden; }
+.pf-film iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; background: var(--band-bg); }
+.pf-film figcaption { padding: var(--library-space-12) var(--library-space-20); font-size: 13px; color: var(--text-3); }

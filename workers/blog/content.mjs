@@ -16,6 +16,12 @@ export { slug };
 
 const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => entities[char]);
+// 后台直接写下并发布的文章，展示时统一带上这个标签；它不写进数据库，所以存量文章和新文章都有，也删不掉。
+export const DIRECT_TAG = '直接写的';
+export function tagsHTML(tags, s = '') {
+  const chips = tags.filter((tag) => tag !== DIRECT_TAG).map((tag) => `<span class="chip"${s}>${escape(tag)}</span>`);
+  return [...chips, `<span class="chip direct" title="在网站后台直接写下并发布"${s}>${DIRECT_TAG}</span>`].join('');
+}
 export const postURL = (post) => '/blog/' + encodeURIComponent(post.slug) + '/';
 export const byDate = (a, b) => b.published_at.localeCompare(a.published_at) || a.slug.localeCompare(b.slug);
 
